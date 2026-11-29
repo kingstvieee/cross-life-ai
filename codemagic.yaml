@@ -142,6 +142,15 @@ workflows:
       - name: Validate and stage the protected DIGGITSTAAR master
         script: |
           set -eu
+          if [ "${STAAR_PRIVATE_AUTHORED_ROOM_QA_ALLOWED:-}" = 1 ]; then
+            protected="${HOME}/.staar-native-room-qa"
+            stage="$protected/assets"
+            mkdir -m 700 "$protected"
+            python3 scripts/stage-authored-room-transfer.py "$stage"
+            export STAAR_DIGGITSTAAR_MASTER_PATH="$stage/studio.jpeg"
+            export STAAR_PRIVATE_PORTAL_ARTWORK_AUTHORIZED=1
+            printf '%s\n' "STAAR_PRIVATE_AUTHORED_ROOM_QA=1" "STAAR_AUTHORED_ROOM_DIRECTORY=$stage" >> "$CM_ENV"
+          fi
           if [ "${STAAR_PRIVATE_PORTAL_ARTWORK_AUTHORIZED:-}" != 1 ]; then
             echo "BLOCKED: exact owner-authorized DIGGITSTAAR master missing from the protected runner." >&2
             exit 1
@@ -243,6 +252,10 @@ workflows:
     integrations: *staar_hub_apple_integration
     environment:
       <<: *staar_hub_signing_environment
+      groups:
+        - staar-private-110
+        - staar-winged-review
+        - staar-room-stage-one-run
       vars:
         <<: *staar_hub_signing_vars
         STAAR_PRIVATE_AUTHORED_ROOM_QA_ALLOWED: '1'
