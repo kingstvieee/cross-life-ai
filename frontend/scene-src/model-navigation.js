@@ -1,15 +1,15 @@
-import { fallbackActions } from './navigation.js';
+import { fallbackActions, modelRoomTools } from './navigation.js';
 
 // GLTFLoader preserves authored glTF extras in userData. Assets may request only
 // actions already exposed by this world's accessible controls, never arbitrary URLs.
 export function modelControls(root, world) {
-  const allowed = new Set(fallbackActions(world).map(([, action]) => action));
+  const allowed = new Set([...fallbackActions(world).map(([, action]) => action), ...(Object.hasOwn(modelRoomTools, world) ? modelRoomTools[world] : [])]);
   const controls = [];
   root.traverse(node => {
     const action = node.userData?.staarAction;
     if (typeof action !== 'string' || !allowed.has(action)) return;
     const label = node.userData?.staarLabel;
-    controls.push({ node, action, label: typeof label === 'string' && label.trim() ? label.trim().slice(0, 100) : fallbackActions(world).find(([, a]) => a === action)[0] });
+    controls.push({ node, action, label: typeof label === 'string' && label.trim() ? label.trim().slice(0, 100) : fallbackActions(world).find(([, a]) => a === action)?.[0] ?? action });
   });
   return controls;
 }

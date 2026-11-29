@@ -1,3 +1,4 @@
+import { roomViewFov } from './room-camera-fit.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -60,6 +61,7 @@ if (guardianPresentation) {
 const immersiveHub = world === 'hub' && !guardianPresentation;
 const reduced =window.STAAR_REDUCE_GUARDIAN_MOTION === true || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const readOnly = window.STAAR_SCENE_READ_ONLY === true;
+const approvedRoomOnly = !readOnly && world !== 'hub' && window.STAAR_APPROVED_ROOM_ONLY === true;
 const canvas = document.querySelector('canvas');
 const session = window.STAAR_SCENE_SESSION || '';
 const report = (type, data = {}) => {
@@ -68,7 +70,7 @@ const report = (type, data = {}) => {
   if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(event));
   else parent.postMessage(event, '*');
 };
-const addNavigationFallback = () => {
+const addNavigationFallback = (actionsOverride = null) => {
   // A failed hub must show its accessible fallback controls again.
   document.body.classList.remove('hub-immersive');
   document.querySelector('#hub-caption')?.remove();
@@ -76,7 +78,7 @@ const addNavigationFallback = () => {
   if (!actions) return;
   actions.replaceChildren();
   document.querySelector('footer').style.display='';
-  for (const [label, action] of readOnly ? [] : fallbackActions(world)) {
+  for (const [label, action] of readOnly ? [] : actionsOverride ?? fallbackActions(world)) {
     const button = document.createElement('button');
     button.textContent = label;
     button.addEventListener('click', () => report('select', { action }));
@@ -135,8 +137,15 @@ if (renderer) {
   let guardianArrivalPending = false;
   let presentationFlightActive = false;
   let frame=0, visible=!document.hidden, firstFrameReady=false, lastFrameAt=null, activeSeconds=0;
+  let hubPortalDeparting = false;
   let hubGuardianFlight = null; // immersive hub: {flight, guardian, active} once the Guardian model is mounted
   let importedControls = [];
+  let roomFraming = null;
+  function updateRoomFraming() {
+    if (!roomFraming) return;
+    camera.fov = roomViewFov(roomFraming, camera.aspect);
+    camera.updateProjectionMatrix();
+  }
   let walkController = null;
   let guardianFaceMotion = null;
   let mountedGuardianFaceSha256 = null;
@@ -406,7 +415,7 @@ if (renderer) {
   function island(x,y,z,r=2,mat=green) {mesh(new T.ConeGeometry(r,r*1.6,7),black,x,y-r*.8,z);cylinder(x,y+.02,z,r,.15,mat);waterfall(x+r*.4,y-1.7,z+r*.6,3.5);}
 
 
-  function approvedArmoredGuardian() {
+  function approvedArmoredGuardian(roomAnchor = null) {
     // The binary is bundled offline ONLY after build-time face/armour/signoff verification.
     // Without that file, the original Guardian remains the sole visible identity.
     // Separate private device-only route. This review model is explicitly
@@ -414,14 +423,14 @@ if (renderer) {
     // runtime; its real binary hash is checked by build.mjs at staging time.
     const internalHomeReview = window.STAAR_INTERNAL_HOME_REVIEW === true && Boolean(window.ReactNativeWebView);
     const internalQaRoute = !guardianPresentation && window.STAAR_GUARDIAN_QA === true;
-    const internal=world==='hub' && (internalQaRoute || internalHomeReview) &&
+    const internal=(world==='hub' || Boolean(roomAnchor)) && (internalQaRoute || internalHomeReview) &&
       window.STAAR_PRIVATE_GUARDIAN_QA_MODEL?.schema==='staar-b250-private-internal-iphone-qa-v1' &&
       window.STAAR_PRIVATE_GUARDIAN_QA_MODEL?.internalQaOnly===true &&
       window.STAAR_PRIVATE_GUARDIAN_QA_MODEL?.productionApproved===false &&
       window.STAAR_PRIVATE_GUARDIAN_QA_MODEL?.physicalIphoneCertified===false
         ? window.STAAR_PRIVATE_GUARDIAN_QA_MODEL : null;
     const fit=window.STAAR_LOCAL_WINGED_GUARDIAN_QA;
-    const wingedQa=world==='hub' && fit?.schema==='staar-winged-fit-v1' && fit.internalQaOnly===true &&
+    const wingedQa=(world==='hub' || Boolean(roomAnchor)) && fit?.schema==='staar-winged-fit-v1' && fit.internalQaOnly===true &&
       fit.productionApproved===false && fit.physicalIphoneCertified===false &&
       (fit.localOnly===true ? window.STAAR_GUARDIAN_QA===true : fit.localOnly===false && Boolean(internal) && internalHomeReview)
       ? fit : null;
@@ -463,7 +472,7 @@ if (renderer) {
         // V4 private visual study only: retain the exact source GLB and its hash.
         // Correct the misleading pale titanium material values without touching the face,
         // skeleton, textures, animation clips or production-approved rendering path.
-        if (internal && immersiveHub) {
+        if (internal && (immersiveHub || roomAnchor)) {
           const palette = {
             B229_VARIANT_black_titanium_no_silver: [0x232832, .88, .27],
             B247_Layered_Forged_Chrome_CINEMATIC_CHROME: [0x252a33, .86, .25],
@@ -504,7 +513,7 @@ if (renderer) {
         }else bounds.setFromObject(guardian);
         const dimensions=bounds.getSize(new T.Vector3());
         if(!Number.isFinite(dimensions.y)||dimensions.y<=.01||dimensions.y>10000){disposeModel(guardian);unavailable();return;}
-        const scale=Math.min((internal && immersiveHub ? 3.15 : 3.65)/dimensions.y,4.5/Math.max(dimensions.x,dimensions.z,.1));
+        const scale=Math.min((roomAnchor ? 1.8 : internal && immersiveHub ? 3.15 : 3.65)/dimensions.y,4.5/Math.max(dimensions.x,dimensions.z,.1));
         guardian.scale.setScalar(scale);
         // Centre approved full armour above the existing Guardian plinth, never crop the emblem.
         const centre=bounds.getCenter(new T.Vector3());
@@ -524,6 +533,7 @@ if (renderer) {
           }
           guardian.position.set(-anchor.x*scale,HUB_STAGE_TOP-bounds.min.y*scale,-anchor.z*scale);
         }
+        let roomLandingActive = false;
         if (guardianPresentation) {
           const flight = new T.Group();
           scene.add(flight);
@@ -595,11 +605,32 @@ if (renderer) {
           // facing the viewer. He flies in and lands on the pedestal (hubGuardianArrival).
           const flight = new T.Group(); hubStage.mount.add(flight); flight.add(guardian);
           hubGuardianFlight = {flight, guardian, active: !reduced, wingPose};
+        } else if (roomAnchor) {
+          const companionMount = new T.Group();
+          companionMount.position.copy(roomAnchor);
+          guardian.position.set(-centre.x*scale,-bounds.min.y*scale,-centre.z*scale);
+          companionMount.add(guardian);
+          scene.add(companionMount);
+          if (!reduced) {
+            roomLandingActive = true;
+            let began;
+            const altitude = .75;
+            companionMount.position.y += altitude;
+            wingPose?.(false, 0);
+            animated.push(time => {
+              if (!roomLandingActive) return;
+              began ??= time;
+              const progress = Math.min(1, (time - began) / .65);
+              companionMount.position.y = roomAnchor.y + altitude * (1 - guardianFlightDistance(progress));
+              wingPose?.(true, progress);
+              if (progress === 1) roomLandingActive = false;
+            });
+          } else wingPose?.(true, 1);
         } else {
           scene.add(guardian);
         }
         const bodyMotion = createModelMotion(guardian,model.animations,{guardian:true,reducedMotion:reduced});
-        const flightOwnsPose = () => presentationFlightActive || hubGuardianFlight?.active === true;
+        const flightOwnsPose = () => hubPortalDeparting || roomLandingActive || presentationFlightActive || hubGuardianFlight?.active === true;
         modelMotions.push({
           update(delta,visible) {
             if (!flightOwnsPose() && guardianLocomotion?.snapshot().phase === 'idle') bodyMotion.update(delta,visible);
@@ -1450,10 +1481,37 @@ if (renderer) {
       if (reduced) { st.yaw = st.target; st.vel = 0; } else st.vel = velocity;
       ui.set(i); ui.announce(i); report('focus', {action: 'world:' + ids[i]}); draw();
     }
-    function enter(i) {
-      const now = performance.now(); if (now - st.lastEnter < 900) return; st.lastEnter = now;
+    const portalFlightTarget = new T.Vector3();
+    let departure = null;
+    animated.push(time => {
+      if (!departure) return;
+      const { portal, flight, wingPose } = departure;
+      if (departure.complete) {
+        flight.position.set(0, 0, 0);
+        flight.rotation.set(0, 0, 0);
+        wingPose?.(true, 1);
+        hubPortalDeparting = false; departure = null;
+        return;
+      }
+      departure.start ??= time;
+      const t = Math.min(1, (time - departure.start) / .48);
+      portal.lifted.getWorldPosition(portalFlightTarget);
+      flight.parent.worldToLocal(portalFlightTarget);
+      flight.position.copy(portalFlightTarget).multiplyScalar(.9 * guardianFlightDistance(t));
+      flight.position.y += 1.35 * Math.sin(Math.PI * t);
+      flight.rotation.z = -.23 * Math.sin(Math.PI * t);
+      wingPose?.(false, t);
+      if (t === 1) { departure.complete = true; report('select', {action: 'world:' + portal.id}); }
+    });
+    function enter(i, allowFlight = false) {
+      const now = performance.now(); if (departure || now - st.lastEnter < 900) return; st.lastEnter = now;
       const portal = hubPortals[i]; portal.flash = 1; if (!reduced) st.push = 0;
-      report('select', {action: 'world:' + portal.id}); draw();
+      const actor = hubGuardianFlight;
+      if (allowFlight && !reduced && actor?.flight.visible && !actor.active && !readOnly) {
+        departure = {portal, flight: actor.flight, wingPose: actor.wingPose, start: null, complete: false};
+        hubPortalDeparting = true;
+      } else report('select', {action: 'world:' + portal.id});
+      draw();
     }
     const skipIntro = () => { if (st.intro) { st.introT = HUB_INTRO_SECONDS; update(0); } };
     function step(direction) { skipIntro(); ui.interacted(); focus(st.focus + direction); }
@@ -1491,7 +1549,7 @@ if (renderer) {
       if (target === 'stage') { st.pulse = 1; draw(); return; }
       if (!intendedPortal) return;
       ui.interacted();
-      enter(target);
+      enter(target, true);
     }
 
     // Touch: one finger turns the ring (with inertia and snap), two fingers pinch the
@@ -1697,7 +1755,7 @@ if (renderer) {
     const [w, h] = viewportSize();
     if (!force && w === viewWidth && h === viewHeight) return;
     viewWidth = w; viewHeight = h;
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    camera.aspect = w / h; camera.updateProjectionMatrix(); updateRoomFraming();
     renderer.setSize(w, h, false);
     if (hubBloom && !hubBloom.resize()) hubDropBloom();
     if (immersiveHub) hubFrame();
@@ -1784,15 +1842,53 @@ if (renderer) {
   }
   function studio() {shell();stars();for(const x of[-8.5,8.5]){island(x,5.5,-6,2.2,black);tree(x,-6,material('#c56b15'),5.6,.8);waterfall(x-.3,2.6,-4.5,5.6);}plinth(0,-2.5,3);const g=new T.Group();g.position.set(0,3.5,-2.5);scene.add(g);mesh(new T.TorusGeometry(1.7,.16,12,64,Math.PI),chrome,0,0,0,g);for(const s of[-1,1]){cylinder(s*1.7,-.2,0,.65,.35,chrome,g).rotation.z=Math.PI/2;cylinder(s*1.48,-.2,0,.54,.25,material('#5d2e1b',.05,.65),g).rotation.z=Math.PI/2;ring(s*1.9,-.2,0,.45,.025,amber,false,g).rotation.y=Math.PI/2;}animated.push(t=>{if(!reduced)g.rotation.y=t*Math.PI*2/30;});box(0,.8,2.2,10,.3,2.2);for(let i=0;i<30;i++){const x=-4.7+i*.32;box(x,.98,2.6,.04,.03,.65,black);box(x,1.02,2.6+Math.sin(i)*.25,.12,.08,.15,white);for(let j=0;j<3;j++)cylinder(x,1,1.7+j*.18,.035,.06,j%2?blue:amber);}for(const x of[-3.6,0,3.6]){box(x,1.65,1.4,2.7,1.3,.15,black);for(let i=0;i<20;i++)box(x-1.2+i*.126,1.6,1.49,.035,.1+Math.abs(Math.sin(i*2.1+x))*.8,.02,x===0?amber:blue);}for(const x of[-5.6,5.6]){box(x,1.45,1.3,.9,2.9,.8,black);for(const y of[.7,1.5,2.3]){cylinder(x,y,1.73,.28,.05,gold).rotation.x=Math.PI/2;sphere(x,y,1.79,.12,black).scale.z=.4;}}panel('Music library','conversation:0',-4.5,2.4,-2,amber);panel('AI tools & studio','connections',4.5,2.4,-2);panel('Plan a release','conversation:1',0,.7,4.5,amber,4);}
   const previewBaseline=new Set(scene.children);
-  ({hub,home,work,creativity:()=>dreams(),wellbeing:health,relationships:()=>singles?singlesLounge():love(),events:village,style:closet,staarverse,staarsonic:studio,diggitstaar})[world]();
+  if (!approvedRoomOnly) ({hub,home,work,creativity:()=>dreams(),wellbeing:health,relationships:()=>singles?singlesLounge():love(),events:village,style:closet,staarverse,staarsonic:studio,diggitstaar})[world]();
   const previewWorldObjects=scene.children.filter(object=>!previewBaseline.has(object));
+  let mountedApprovedRoom = null;
+  let roomFramingInputs = null;
+  function frameCorners(box, viewInverse) {
+    const result = [];
+    for (const x of [box.min.x,box.max.x]) for (const y of [box.min.y,box.max.y]) for (const z of [box.min.z,box.max.z]) {
+      result.push(new T.Vector3(x,y,z).applyMatrix4(viewInverse).toArray());
+    }
+    return result;
+  }
+  function mountLockedRoomArtwork(onReady, onFailure) {
+    const source = window.STAAR_LOCKED_ROOM_ARTWORK;
+    if (typeof source !== 'string' || !/^data:image\/(png|jpeg);base64,/.test(source)) { onFailure(); return; }
+    new T.TextureLoader().load(source, texture => {
+      if (disposed) { texture.dispose(); return; }
+      const aspect = texture.image?.width / texture.image?.height;
+      if (!Number.isFinite(aspect) || aspect <= 0) { texture.dispose();onFailure();return; }
+      texture.colorSpace = T.SRGBColorSpace;
+      // The original, uncropped image is part of the set. It is not a button,
+      // a replacement floor or a substitute for the modeled room and controls.
+      const width = Math.min(11, 5.8 * aspect), height = width / aspect;
+      const artworkWall = new T.Mesh(new T.PlaneGeometry(width, height),
+        new T.MeshBasicMaterial({ map: texture, toneMapped: false }));
+      artworkWall.name = 'Exact locked portal artwork';
+      artworkWall.position.set(0, height/2 + .75, -7.4);
+      scene.add(artworkWall);
+      // Fit the uncropped original as well as controls on the narrow phone canvas.
+      const {viewInverse,points} = roomFramingInputs ?? {};
+      if (viewInverse && points) {
+        const extents = new T.Box3().setFromObject(artworkWall);
+        roomFraming = [...points, ...frameCorners(extents, viewInverse)];
+        updateRoomFraming();
+      }
+      onReady();
+    }, undefined, onFailure);
+  }
+  const reportRoomImportFailure = () => {
+    if (!disposed && approvedRoomOnly) report('unavailable');
+  };
   function importApprovedWorld() {
     if(world==='hub'||readOnly)return;
     const variant=world==='relationships' ? (singles?'singles':'realm') :
       ({home:'residence',work:'command',creativity:'dream',wellbeing:'health',events:'village',style:'closet',staarverse:'universe',staarsonic:'studio',diggitstaar:'workstation'})[world];
-    const qaWorld=worldQaEnabled&&window.STAAR_PRIVATE_WORLDS_QA?.[world+'-'+variant];
+    const qaWorld=!approvedRoomOnly&&worldQaEnabled&&window.STAAR_PRIVATE_WORLDS_QA?.[world+'-'+variant];
     const asset=qaWorld?.internalQaOnly===true&&qaWorld?.productionApproved===false ? qaWorld : window.STAAR_APPROVED_WORLD_ASSETS?.[world+'-'+variant];
-    if(!asset?.glbBase64)return;
+    if(!asset?.glbBase64){reportRoomImportFailure();return;}
     if(worldQaEnabled){
       try{worldPhysicsQa=createWorldPhysicsProbe({worldKey:world+'-'+variant,
         modelSha256:asset.modelSha256});}catch{worldPhysicsQa=null;}
@@ -1801,7 +1897,7 @@ if (renderer) {
       const raw=atob(asset.glbBase64), bytes=new Uint8Array(raw.length);
       for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
       offlineGltfLoader().parse(bytes.buffer,'',gltf=>{
-        if(!gltf?.scene)return;
+        if(!gltf?.scene){reportRoomImportFailure();return;}
         if(disposed){disposeModel(gltf.scene);return;}
         const model=gltf.scene;
         const nav=gltf?.parser?.json?.extras?.staarNavigationCandidate;
@@ -1814,7 +1910,7 @@ if (renderer) {
         // and scale calculations, not only in the rendered scene.
         model.updateMatrixWorld(true);
         const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
-        if(!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.y,size.z)<=.01){disposeModel(model);return;}
+        if(!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.y,size.z)<=.01){disposeModel(model);reportRoomImportFailure();return;}
         const scale=Math.min(20/Math.max(size.x,size.z,.1),12/Math.max(size.y,.1),8);
         model.scale.setScalar(scale);
         const centre=bounds.getCenter(new T.Vector3());
@@ -1827,11 +1923,58 @@ if (renderer) {
         importedControls=modelControls(model,world);
         clickable.push(...importedControls.map(control=>control.node));
         scene.add(model);
+        if (approvedRoomOnly) {
+          // Approved portal entry must use the imported room, never the blockout.
+          // Default orbit only; a validated navigation/collision setup can replace it.
+          camera.position.set(0, Math.min(3, size.y * scale / 3), Math.max(3, size.z * scale / 3));
+          controls.target.set(0, Math.min(2, size.y * scale / 4), 0);
+          function authoredPoint(key) {
+            const matches = [];
+            model.traverse(node => { if (node.userData[key] === true && !node.isMesh) matches.push(node); });
+            if (matches.length !== 1) return null;
+            const point = matches[0].getWorldPosition(new T.Vector3());
+            return [point.x, point.y, point.z].every(Number.isFinite) ? point : null;
+          }
+          const eye = authoredPoint('staarCameraEye'), target = authoredPoint('staarCameraTarget');
+          if (eye && target && eye.distanceTo(target) >= 1 && eye.distanceTo(target) < 25) {
+            camera.position.copy(eye); controls.target.copy(target);
+          }
+          controls.update(); controls.saveState();
+          camera.updateMatrixWorld(true);
+          const viewInverse = camera.matrixWorldInverse.clone();
+          const points = importedControls.flatMap(c => frameCorners(new T.Box3().setFromObject(c.node), viewInverse));
+          const contact = authoredPoint('staarGuardianAnchor');
+          if (contact) {
+            const low = contact.clone().add(new T.Vector3(-.7,0,-.35));
+            const high = contact.clone().add(new T.Vector3(.7,2.55,.35));
+            points.push(...frameCorners(new T.Box3(low, high),viewInverse));
+          }
+          roomFramingInputs = {viewInverse,points};
+          roomFraming = points;
+          updateRoomFraming();
+          const announceRoom = () => {
+            mountedApprovedRoom = { worldKey: world+'-'+variant, modelSha256: asset.modelSha256 };
+            requestDraw();
+          };
+          // Standard signed rooms wait for the exact art before promising readiness.
+          // A separate geometry-only local reviewer has no user assets or app access.
+          if (window.STAAR_LOCAL_GEOMETRY_REVIEW === true && !window.ReactNativeWebView) announceRoom();
+          else mountLockedRoomArtwork(announceRoom, reportRoomImportFailure);
+          // Only a unique, authored non-mesh marker in the approved model may
+          // place Guardian. Never guess from the room's overall bounding floor.
+          const anchors = [];
+          model.traverse(node => { if (node.userData.staarGuardianAnchor === true && !node.isMesh) anchors.push(node); });
+          if (anchors.length === 1) {
+            const position = anchors[0].getWorldPosition(new T.Vector3());
+            if ([position.x, position.y, position.z].every(Number.isFinite)) approvedArmoredGuardian(position);
+          }
+        }
         modelMotions.push(createModelMotion(model,gltf.animations,{reducedMotion:reduced}));
         // Mobile LODs must load a separately hash-verified collision proxy.
         // If it is missing or cannot parse, never enable free 3D walking.
         const updateWalkStatus=enabled=>{
-          addNavigationFallback();
+          const realButtons = approvedRoomOnly ? importedControls.map(control => [control.label,control.action]) : null;
+          addNavigationFallback(realButtons);
           document.querySelector('#status').textContent=enabled
             ? '3D walking enabled · WASD, arrow keys, or touch controls'
             : '3D world loaded · navigation controls below (walking unavailable)';
@@ -1856,8 +1999,8 @@ if (renderer) {
           updateWalkStatus(enableTaggedWalking(model,gltf));
         }
         requestDraw();
-      },()=>{/* Keep working preview scene when offline GLB parsing fails. */});
-    }catch{/* Never lose functional preview navigation on model failure. */}
+      },reportRoomImportFailure);
+    }catch{reportRoomImportFailure();}
   }
   importApprovedWorld();
   controls.update();controls.saveState();
@@ -1890,7 +2033,10 @@ if (renderer) {
         if(guardianNeckPoseQa)guardianDeviceQa.recordNeckPose(guardianNeckPoseQa.snapshot());
       }
       // A scene is ready only after WebGL has successfully drawn its first frame.
-      if(!firstFrameReady){firstFrameReady=true;report('ready',{geometry:true,objects:scene.children.length});}
+      if(!firstFrameReady && (!approvedRoomOnly || mountedApprovedRoom)){
+        firstFrameReady=true;
+        report('ready',{geometry:true,objects:scene.children.length,...mountedApprovedRoom});
+      }
       // Reduce Motion renders on demand; keep drawing only while a gesture or snap is in flight.
       if(!reduced || walkController?.pressedCount() || hubRig?.busy())requestDraw();
     } catch {

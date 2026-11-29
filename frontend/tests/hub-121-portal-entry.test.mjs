@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -28,13 +29,26 @@ test('public guest renderer neither sends tool events nor receives Guardian/worl
   }
 });
 
-test('a genuine tap on any visible ring card requests entry immediately', () => {
-  const renderer=read('../scene-src/worlds.js');
+test('a visible ring card opens in one tap, but the stage, empty space and unlit cards do not', () => {
+  const renderer = read('../scene-src/worlds.js');
   const tap = renderer.slice(renderer.indexOf('function tap(x, y)'), renderer.indexOf('// Touch: one finger'));
-  assert.match(tap, /const target = pick\(x, y\)/);
-  assert.match(tap, /if \(target === null\) return;/);
-  assert.match(tap, /enter\(target\);/);
-  assert.doesNotMatch(tap, /if \(target === st\.focus|else focus\(target\)/);
+  function exercise(target, intro, ignite) {
+    const calls = [];
+    const st = { intro, pulse: 0 };
+    const context = {
+      pick: () => target, st, hubPortals: [{ ignite }],
+      skipIntro: () => { st.intro = false; }, draw: () => {},
+      ui: { interacted: () => calls.push('interaction') },
+      enter: index => calls.push(index),
+    };
+    runInNewContext(tap + '\ntap(10, 10);', context);
+    return { calls, pulse: st.pulse };
+  }
+  assert.deepEqual(exercise(0, true, .3).calls, ['interaction', 0]);
+  assert.deepEqual(exercise(0, false, 0).calls, ['interaction', 0]);
+  assert.deepEqual(exercise(0, true, .1).calls, []);
+  assert.deepEqual(exercise(null, true, 0).calls, []);
+  assert.deepEqual(exercise('stage', true, 0), { calls: [], pulse: 1 });
 });
 
 import { portalDestination, sceneAction } from '../src/scene-events.ts';

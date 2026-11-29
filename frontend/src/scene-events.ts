@@ -1,3 +1,7 @@
+const localRoomTools: Record<string, readonly string[]> = {
+  work: ['work-focus'], wellbeing: ['checkins', 'petcare'], relationships: ['relationship-notes'],
+  events: ['community-discovery'], staarsonic: ['track-sheet'], diggitstaar: ['diggit-campaign'],
+};
 const worlds = new Set(['hub', 'home', 'work', 'creativity', 'wellbeing', 'relationships', 'events', 'style', 'staarverse', 'staarsonic', 'diggitstaar']);
 /** The selected portal is a local identifier, never a redirect URL or a private action. */
 export function portalDestination(value: unknown): string | null {
@@ -13,7 +17,7 @@ export function sceneAction(value: unknown, world: string): string | null {
   if (world === 'hub') return action.startsWith('world:') && portalDestination(action.slice(6)) ? action : null;
   if (!worlds.has(world)) return null;
   if (action === 'connections' || /^conversation:[012]$/.test(action)) return action;
-  return world === 'home' && action === 'checkins' ? action : null;
+  return (world === 'home' && action === 'checkins') || localRoomTools[world]?.includes(action) ? action : null;
 }
 
 /** Host-side fallback when the sandboxed 3D WebView cannot load. No provider/device execution. */

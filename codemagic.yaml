@@ -88,7 +88,7 @@ workflows:
           - STAARWatch_AppStore_CertNov19_2026_11_23
         certificates:
           - STAAR QA 109 Distribution
-      vars:
+      vars: &staar_hub_signing_vars
         EAS_BUILD_PROFILE: production
         STAAR_INTERNAL_TESTFLIGHT_GUARDIAN: '1'
         STAAR_INTERNAL_HOME_REVIEW: '1'
@@ -241,7 +241,11 @@ workflows:
     triggering:
       events: []
     integrations: *staar_hub_apple_integration
-    environment: *staar_hub_signing_environment
+    environment:
+      <<: *staar_hub_signing_environment
+      vars:
+        <<: *staar_hub_signing_vars
+        STAAR_PRIVATE_AUTHORED_ROOM_QA_ALLOWED: '1'
     scripts: *staar_hub_signing_scripts
     # The signed binary remains on the temporary builder. The app, artwork
     # and build logs are not exported as Codemagic artifacts on this lane.

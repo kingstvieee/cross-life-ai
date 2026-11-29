@@ -1,3 +1,4 @@
+import { createGuardianRigOwner } from '@/src/guardian-rig-owner';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Speech from "expo-speech";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioSource } from "expo-audio";
@@ -32,7 +33,7 @@ type AudioContextValue = AudioSettings & {
   speechPhase: "idle" | "speaking" | "waiting" | "muted";
   voicePlaybackActive: boolean;
   guardianAudioFrame: GuardianAudioFrame | null;
-  setGuardianRigHash: (sha: string | null) => void;
+  guardianRigOwner: ReturnType<typeof createGuardianRigOwner>;
   stopSpeech: () => void;
   activeAmbient: AmbientKey | null;
   update: (patch: Partial<AudioSettings>) => void;
@@ -110,6 +111,7 @@ export function StaarAudioProvider({ children }: PropsWithChildren) {
     setGuardianAudioFrame(null);
   },[]);
 
+  const guardianRigOwner = useMemo(() => createGuardianRigOwner(setGuardianRigHash), [setGuardianRigHash]);
   const companion = user?.companion;
   useEffect(() => { stopServerSpeech(); return stopServerSpeech; }, [companion]);
   const [settings, setSettings] = useState<AudioSettings>(DEFAULT_SETTINGS);
@@ -473,10 +475,10 @@ export function StaarAudioProvider({ children }: PropsWithChildren) {
   const value = useMemo(() => ({
     ...settings, speechQuiet, accountSpeechQuiet, audioHydrated, setAccountSpeechQuiet, speakGuestWelcome,
     speechPhase, voicePlaybackActive, voiceNotice,
-    guardianAudioFrame,setGuardianRigHash,
+    guardianAudioFrame,guardianRigOwner,
     activeAmbient, update, setSpeechQuiet, toggleAmbient, playAmbient,
     stopAmbient, playCue, speak, stopSpeech, stopAll,
-  }), [activeAmbient, guardianAudioFrame, setGuardianRigHash, playAmbient, playCue,
+  }), [activeAmbient, guardianAudioFrame, guardianRigOwner, playAmbient, playCue,
        settings, setSpeechQuiet, speak, speakGuestWelcome, speechQuiet, accountSpeechQuiet, audioHydrated,
        setAccountSpeechQuiet, speechPhase, voicePlaybackActive,
        voiceNotice, stopSpeech, stopAll, stopAmbient, toggleAmbient, update]);

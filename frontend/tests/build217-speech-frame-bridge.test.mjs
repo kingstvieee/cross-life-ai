@@ -58,7 +58,7 @@ test('Build 217 web and native hosts forward only account-audible scene packets'
  for(const source of [native,web]){
    assert.match(source,/guardianWireFrame\(allowed\?\(guardianAudioFrame\?\?audio\.guardianAudioFrame\):null,session\)/);
    assert.match(source,/audio\.voicePlaybackActive/);
-   assert.match(source,/audio\.setGuardianRigHash/);
+   assert.match(source,/registerGuardianRig/);
    assert.match(source,/audio\.speechQuiet/);
    assert.match(source,/onLoad/);
  }

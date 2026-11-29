@@ -1,11 +1,11 @@
 import { glow } from "@/lib/staarwardd/shadow";
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/src/auth';
 import { PORTAL_IDS, portalMeta } from '@/src/theme';
-import { COMPANIONS, CompanionId, speakCompanion, stopCompanion } from '@/src/companions';
+import { companionForSetup } from '@/src/onboarding-companion';
 
 const AUTONOMY = [
   { id: 'suggest', name: 'SUGGEST', desc: 'Guardian recommends. You act.' },
@@ -19,17 +19,15 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [portals, setPortals] = useState<string[]>([...PORTAL_IDS]);
   const [autonomy, setAutonomy] = useState<'suggest'|'assist'|'proactive'>('assist');
-  const [companion, setCompanion] = useState<CompanionId>(user?.companion ?? 'atlas');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => () => { void stopCompanion(); }, []);
 
   const next = async () => {
-    if (step === 3) {
+    if (step === 2) {
       if (saving) return;
       setSaving(true); setError('');
       try {
-        await patchProfile({ portals_enabled: portals, autonomy, companion, onboarding_complete: true });
+        await patchProfile({ portals_enabled: portals, autonomy, companion: companionForSetup(user?.companion, user?.onboarding_complete), onboarding_complete: true });
         router.replace('/hub');
       } catch (e) { setError(e instanceof Error ? e.message : 'Setup could not be saved. Please try again.'); }
       finally { setSaving(false); }
@@ -41,7 +39,7 @@ export default function Onboarding() {
   return (
     <SafeAreaView style={styles.root} testID="onboarding-root">
       <ScrollView contentContainerStyle={{ padding: 24, flexGrow: 1 }}>
-        <Text style={styles.kicker}>STAAR HUB · SETUP {step + 1} / 4</Text>
+        <Text style={styles.kicker}>STAAR HUB · SETUP {step + 1} / 3</Text>
         {step === 0 && (
           <View>
             <Text style={styles.h}>Welcome.</Text>
@@ -87,38 +85,11 @@ export default function Onboarding() {
             ))}
           </View>
         )}
-        {step === 3 && (
-          <View>
-            <Text style={styles.h}>Choose your companion.</Text>
-            <Text style={styles.p}>The same abilities and account history. Two distinct presences. Guardian remains the central system.</Text>
-            {user?.companion === 'guardian' && (
-              <Pressable accessibilityRole="radio" accessibilityState={{ checked: companion === 'guardian' }}
-                onPress={() => { setCompanion('guardian'); void stopCompanion(); }}
-                style={[styles.card, companion === 'guardian' && styles.cardOn]}>
-                <Text style={styles.cardTitle}>Guardian (keep current)</Text>
-                <Text style={styles.cardDesc}>Central system only.</Text>
-              </Pressable>
-            )}
-            {COMPANIONS.map((c) => (
-              <View key={c.id} style={[styles.card, companion === c.id && styles.cardOn]}>
-                <Pressable accessibilityRole="radio" accessibilityState={{ checked: companion === c.id }}
-                  testID={`companion-${c.id}`} onPress={() => { setCompanion(c.id); void stopCompanion(); }}>
-                  <Text style={styles.cardTitle}>{c.name}</Text>
-                  <Text style={styles.cardDesc}>{c.desc}</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Preview ${c.name} voice`}
-                  onPress={() => { void speakCompanion(c.preview, c.id).catch(() => setError('Voice preview is unavailable on this device.')); }}
-                  style={{ paddingVertical: 12 }}><Text style={styles.p}>Hear {c.name}</Text></Pressable>
-              </View>
-            ))}
-            <Text style={styles.p}>Preview uses an AI companion voice. Listen before choosing; voice quality still needs your approval.</Text>
-          </View>
-        )}
       </ScrollView>
       {error ? <Text accessibilityRole="alert" style={[styles.p, { paddingHorizontal: 24 }]}>{error}</Text> : null}
 
       <Pressable accessibilityRole="button" disabled={saving} style={styles.cta} onPress={next} testID="onboarding-next-btn">
-        <Text style={styles.ctaText}>{saving ? 'SAVING' : step === 3 ? 'ENTER HUB' : 'CONTINUE'}</Text>
+        <Text style={styles.ctaText}>{saving ? 'SAVING' : step === 2 ? 'ENTER HUB' : 'CONTINUE'}</Text>
       </Pressable>
     </SafeAreaView>
   );

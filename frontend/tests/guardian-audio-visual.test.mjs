@@ -26,7 +26,7 @@ test('Guardian avatar speaking state follows actual voice, not speech requests',
   assert.match(provider, /\[user\?\.user_id\]/);
   const scene = read('../components/staarwardd/world-scene.tsx');
   assert.match(hub, /<WorldScene world="hub" embedded/);
-  assert.match(scene, /const allowed=audio.master&&audio.voice&&!audio.speechQuiet&&audio.voicePlaybackActive/);
+  assert.match(scene, /const allowed=audio.guardianRigOwner\.owns\(session\)&&audio.master&&audio.voice&&!audio.speechQuiet&&audio.voicePlaybackActive/);
   assert.match(scene, /guardianWireFrame\(allowed\?\(guardianAudioFrame\?\?audio.guardianAudioFrame\):null,session\)/);
   assert.match(hub, /audio\.voicePlaybackActive/);
   assert.match(hub, /audio\.speechPhase !== 'idle'/);

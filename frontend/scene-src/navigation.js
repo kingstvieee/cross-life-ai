@@ -9,3 +9,6 @@ export function fallbackActions(world) {
   if (world === 'home') actions.push(['Daily check-in', 'checkins']);
   return actions;
 }
+
+// Imported controls may open only these existing local tool screens.
+export const modelRoomTools = { work:['work-focus'], wellbeing:['checkins','petcare'], relationships:['relationship-notes'], events:['community-discovery'], staarsonic:['track-sheet'], diggitstaar:['diggit-campaign'] };

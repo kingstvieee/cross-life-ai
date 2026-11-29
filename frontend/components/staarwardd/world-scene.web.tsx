@@ -1,3 +1,4 @@
+import { useForegroundGuardianRig } from './use-foreground-guardian-rig';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { worldSceneHtml } from '@/generated/world-runtime';
 import { useStaarAudio } from '@/lib/staarwardd/audio-provider';
@@ -7,26 +8,22 @@ import { shouldDispatchSceneAction, type SceneDispatch } from '@/src/scene-actio
 
 export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFrame = null, embedded = false, onSceneReady,
   guardianPresentation = false, reduceGuardianMotion = false, readOnly = false, onGuardianModelReady,
-  onGuardianArrival, onGuardianUnavailable }: { world: string; variant?: 'realm' | 'singles'; onAction: (action: string) => void; guardianAudioFrame?: GuardianAudioFrame | null;
+  onGuardianArrival, onGuardianUnavailable, approvedRoomOnly = false, onSceneUnavailable }: { world: string; variant?: 'realm' | 'singles'; onAction: (action: string) => void; guardianAudioFrame?: GuardianAudioFrame | null;
   embedded?: boolean; readOnly?: boolean; onSceneReady?: () => void; guardianPresentation?: boolean; reduceGuardianMotion?: boolean;
-  onGuardianModelReady?: (modelSha256: string) => void; onGuardianArrival?: () => void; onGuardianUnavailable?: () => void }) {
+  onGuardianModelReady?: (modelSha256: string) => void; onGuardianArrival?: () => void; onGuardianUnavailable?: () => void; approvedRoomOnly?: boolean; onSceneUnavailable?: () => void }) {
   const iframe = useRef<HTMLIFrameElement | null>(null);
   const audio=useStaarAudio();
   const lastDispatch = useRef<SceneDispatch | null>(null);
   const sceneReady = useRef(false);
   const [retryCount, setRetryCount] = useState(0);
-  const session = useMemo(() => `${Date.now()}_${Math.random().toString(36).slice(2)}`, [world, variant, retryCount, guardianPresentation, reduceGuardianMotion, readOnly]);
-  useEffect(()=>{
-    if (readOnly) return;
-    audio.setGuardianRigHash(null);
-    return ()=>audio.setGuardianRigHash(null);
-  },[world,variant,session,audio.setGuardianRigHash,readOnly]);
+  const session = useMemo(() => `${Date.now()}_${Math.random().toString(36).slice(2)}`, [world, variant, retryCount, guardianPresentation, reduceGuardianMotion, readOnly, approvedRoomOnly]);
+  const registerGuardianRig = useForegroundGuardianRig(session, !readOnly && (world === 'hub' || approvedRoomOnly));
 
-  const html = useMemo(() => worldSceneHtml(world, variant, session, false, false, guardianPresentation, reduceGuardianMotion, readOnly), [world, variant, session, guardianPresentation, reduceGuardianMotion, readOnly]);
+  const html = useMemo(() => worldSceneHtml(world, variant, session, false, false, guardianPresentation, reduceGuardianMotion, readOnly, approvedRoomOnly), [world, variant, session, guardianPresentation, reduceGuardianMotion, readOnly, approvedRoomOnly]);
   const [failedScene, setFailedScene] = useState<string | null>(null);
   const pushGuardianFrame=()=>{
     if(readOnly)return;
-    const allowed=audio.master&&audio.voice&&!audio.speechQuiet&&audio.voicePlaybackActive;
+    const allowed=audio.guardianRigOwner.owns(session)&&audio.master&&audio.voice&&!audio.speechQuiet&&audio.voicePlaybackActive;
     iframe.current?.contentWindow?.postMessage(
       guardianWireFrame(allowed?(guardianAudioFrame??audio.guardianAudioFrame):null,session),'*');
   };
@@ -60,8 +57,8 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
       }
       if (readOnly) return;
       if(event.data?.source === 'staar-scene-v1'&&event.data.type === 'guardian-face-ready'&&
-        world==='hub'&&event.data.world===world&&typeof event.data.modelSha256==='string'){
-        audio.setGuardianRigHash(event.data.modelSha256);
+        (world==='hub'||approvedRoomOnly)&&event.data.world===world&&typeof event.data.modelSha256==='string'){
+        registerGuardianRig(event.data.modelSha256);
         onGuardianModelReady?.(event.data.modelSha256);
         return;
       }
@@ -73,9 +70,10 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
       if (action) { const next = { world, action, atMs: Date.now() }; if (shouldDispatchSceneAction(lastDispatch.current, next)) { lastDispatch.current = next; onAction(action); } }
     };
     window.addEventListener('message', receive); return () => window.removeEventListener('message', receive);
-  }, [onAction, world, sceneKey, session, audio.setGuardianRigHash, guardianPresentation,
+  }, [onAction, world, sceneKey, session, registerGuardianRig, approvedRoomOnly, guardianPresentation,
     onSceneReady, onGuardianModelReady, onGuardianArrival, onGuardianUnavailable, readOnly]);
-  if (failed && guardianPresentation) return null;
+  useEffect(() => { if (failed && approvedRoomOnly) onSceneUnavailable?.(); }, [failed, approvedRoomOnly, onSceneUnavailable]);
+  if (failed && (guardianPresentation || approvedRoomOnly)) return null;
   if (failed) return <div role="region" aria-label="Safe world navigation"
     style={{ padding: 22, background: '#030713', color: '#D6DFEC', minHeight: 420 }}>
     <p role="alert" style={{ color: '#F2DFB4', fontWeight: 700 }}>3D preview unavailable</p>
