@@ -8,6 +8,8 @@ import { bindCheckinAccount } from '@/src/checkins';
 import { relationshipNotesMode } from '@/src/relationship-notes';
 
 type Note = {factId:string; revision:number; portal:string; text:string; sourceId:string; sourceSpan:string};
+type NotesPage = {records: Note[]; memoryVersion: number; nextOffset: number | null};
+type NotesCursor = Pick<NotesPage, 'memoryVersion' | 'nextOffset'>;
 const PORTALS = ['home','work','creativity','wellbeing','relationships','community','style'];
 const CORE = '/api/guardian/core/workflows/rsf-fabric-sourcing';
 export default function GuardianTools() {
@@ -28,6 +30,7 @@ function GuardianToolsAccount({relationshipOnly}: {relationshipOnly: boolean}) {
   const [portal,setPortal] = useState(relationshipOnly ? 'relationships' : (user?.portals_enabled?.[0] || 'work'));
   const [recordsReady,setRecordsReady] = useState(false);
   const [notes,setNotes] = useState<Note[]>([]);
+  const [notesCursor, setNotesCursor] = useState<NotesCursor | null>(null);
   const [events,setEvents] = useState<any[]>([]);
   const [overview,setOverview] = useState<any>(null);
   const [text,setText] = useState('');
@@ -38,30 +41,64 @@ function GuardianToolsAccount({relationshipOnly}: {relationshipOnly: boolean}) {
   const [notice,setNotice] = useState('');
   const checked = useCallback(async(path:string,init?:RequestInit)=>{
     const response=await api(path,init);
-    if (relationshipOnly && (response.status === 401 || response.status === 403)) {
+    if (path.startsWith('/api/guardian/life-map/records') && (response.status === 401 || response.status === 403)) {
       setNotes([]); setRecordsReady(false); setEditing(null); setRemoving(null); setText(''); setSource('Personal note');
-      throw new Error('Relationship notes are unavailable for this account.');
+      setNotesCursor(null);
+      throw new Error(relationshipOnly ? 'Relationship notes are unavailable for this account.' : 'Life Map notes are unavailable for this account.');
     }
-    if(!response.ok) { const data=await response.json().catch(()=>({})); throw new Error(data.detail === 'memory_revision_conflict' ? 'This note changed elsewhere. Reload before correcting it.' : `Guardian could not complete this request (${response.status}).`); }
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      if (data.detail === 'memory_page_changed') {
+        setNotes([]); setRecordsReady(false); setNotesCursor(null);
+        throw new Error('Life Map notes changed elsewhere. Refresh saved state to load them again.');
+      }
+      throw new Error(data.detail === 'memory_revision_conflict' ? 'This note changed elsewhere. Reload before correcting it.' : `Guardian could not complete this request (${response.status}).`);
+    }
     return response.json();
   },[api,relationshipOnly]);
+  const readNotes = useCallback(async (cursor?: NotesCursor): Promise<NotesPage> => {
+    const pagePortal = relationshipOnly ? 'relationships' : portal;
+    const continuation = cursor ? `&memory_version=${cursor.memoryVersion}` : '';
+    const page = await checked(`/api/guardian/life-map/records?portal=${encodeURIComponent(pagePortal)}&offset=${cursor?.nextOffset ?? 0}${continuation}`);
+    const legacyPage = !cursor && page.memoryVersion === undefined && page.nextOffset === undefined;
+    const memoryVersion = legacyPage ? 0 : page.memoryVersion;
+    const nextOffset = legacyPage ? null : page.nextOffset;
+    if (!Array.isArray(page.records) || !Number.isInteger(memoryVersion) ||
+        (nextOffset !== null && (!Number.isInteger(nextOffset) || nextOffset <= (cursor?.nextOffset ?? 0)))) {
+      throw new Error('Life Map notes could not be verified.');
+    }
+    return { memoryVersion, nextOffset, records: page.records.filter((record: Note | null) => record?.portal === pagePortal) };
+  }, [checked, portal, relationshipOnly]);
   const load=useCallback(async()=>{
+    setRecordsReady(false);
+    setNotesCursor(null);
     if (relationshipOnly) {
-      setRecordsReady(false);
-      const memory=await checked(`/api/guardian/life-map/records?portal=relationships`);
-      if (!Array.isArray(memory.records)) throw new Error('Relationship notes could not be verified.');
-      setNotes(memory.records.filter((record: Note | null) => record?.portal === 'relationships'));
+      const memory = await readNotes();
+      setNotes(memory.records); setNotesCursor(memory);
       setRecordsReady(true);
       return;
     }
-    const [memory,inbox,state]=await Promise.all([checked(`/api/guardian/life-map/records?portal=${encodeURIComponent(portal)}`),checked('/api/guardian/life-map/notifications'),checked('/api/guardian/life-map/overview')]);
-    setNotes(memory.records);setEvents(inbox.events);setOverview(state);
+    const [memory,inbox,state]=await Promise.all([readNotes(),checked('/api/guardian/life-map/notifications'),checked('/api/guardian/life-map/overview')]);
+    setNotes(memory.records); setNotesCursor(memory); setRecordsReady(true); setEvents(inbox.events); setOverview(state);
     audio.setAccountSpeechQuiet(state.speechQuiet === true);
-  },[checked,portal,audio.setAccountSpeechQuiet,relationshipOnly]);
+  },[checked,readNotes,audio.setAccountSpeechQuiet,relationshipOnly]);
   useEffect(()=>{let active=true;setBusy(true);load().catch(e=>{if(active)setNotice(e.message);}).finally(()=>{if(active)setBusy(false);});return()=>{active=false;};},[load]);
   async function perform(task:()=>Promise<unknown>) {setBusy(true);setNotice('');try{await task();await load();}catch(e){setNotice(e instanceof Error?e.message:'The request failed.');}finally{setBusy(false);}}
+  async function loadMoreNotes() {
+    if (busy || !notesCursor || notesCursor.nextOffset === null) return;
+    setBusy(true); setNotice('');
+    try {
+      const page = await readNotes(notesCursor);
+      setNotes(current => [...current, ...page.records]);
+      setNotesCursor(page);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Life Map notes could not be loaded.');
+    } finally {
+      setBusy(false);
+    }
+  }
   const save=()=>perform(async()=>{
-    if (relationshipOnly && !recordsReady) throw new Error('Load your relationship notes before saving.');
+    if (!recordsReady) throw new Error('Load your Life Map notes before saving.');
     if(!text.trim() || !source.trim()) throw new Error('Add the note and its source first.');
     await checked('/api/guardian/life-map/records',{method:'PUT',body:JSON.stringify({fact_id:editing?.factId || `note-${Date.now()}-${Math.random().toString(36).slice(2)}`,portal,text:text.trim(),source_id:source.trim(),source_span:text.trim(),expected_revision:editing?.revision || 0})});
     setText('');setEditing(null);setSource('Personal note');setNotice('Saved with source and revision.');
@@ -83,14 +120,15 @@ function GuardianToolsAccount({relationshipOnly}: {relationshipOnly: boolean}) {
       <Text style={s.copy}>{overview?.voiceConfigured ? 'Server voice is configured; playback is verified per attempt.' : 'Server voice is not configured. Installed device speech is available as a labelled fallback.'}</Text>
       {!!audio.voiceNotice && <Text style={s.notice}>{audio.voiceNotice}</Text>}
     </View>}
-    <View style={s.card}><Text style={s.heading}>Life Map</Text>{!relationshipOnly && <View style={s.tabs}>{PORTALS.map(p=><Pressable key={p} accessibilityRole="button" accessibilityState={{selected:portal===p}} disabled={busy || !user?.portals_enabled.includes(p)} onPress={()=>{setPortal(p);setEditing(null);setText('');setRemoving(null);}} style={[s.tab,portal===p && s.selected]}><Text style={s.label}>{p === 'community' ? 'Village' : p}</Text></Pressable>)}</View>}
+    <View style={s.card}><Text style={s.heading}>Life Map</Text>{!relationshipOnly && <View style={s.tabs}>{PORTALS.map(p=><Pressable key={p} accessibilityRole="button" accessibilityState={{selected:portal===p}} disabled={busy || !user?.portals_enabled.includes(p)} onPress={()=>{setPortal(p);setNotes([]);setRecordsReady(false);setNotesCursor(null);setEditing(null);setText('');setRemoving(null);}} style={[s.tab,portal===p && s.selected]}><Text style={s.label}>{p === 'community' ? 'Village' : p}</Text></Pressable>)}</View>}
       <Text style={s.copy}>These are your recorded claims, with sources—not automatically verified facts. Corrections replace old context; deleting a note removes its content from Life Map retrieval.</Text>
-      <TextInput accessibilityLabel="Life Map note" placeholder="What should Guardian remember?" placeholderTextColor="#858F9D" multiline value={text} onChangeText={setText} maxLength={8000} editable={!relationshipOnly || (recordsReady && !busy)} style={[s.input,{minHeight:90}]}/>
-      <TextInput accessibilityLabel="Note source" placeholder="Source" placeholderTextColor="#858F9D" value={source} onChangeText={setSource} maxLength={200} editable={!relationshipOnly || (recordsReady && !busy)} style={s.input}/>
-      <Pressable accessibilityRole="button" disabled={busy || (relationshipOnly && !recordsReady)} onPress={save} style={s.button}><Text style={s.buttonText}>{editing ? `Save correction · revision ${editing.revision+1}` : 'Save note'}</Text></Pressable>
+      <TextInput accessibilityLabel="Life Map note" placeholder="What should Guardian remember?" placeholderTextColor="#858F9D" multiline value={text} onChangeText={setText} maxLength={8000} editable={recordsReady && !busy} style={[s.input,{minHeight:90}]}/>
+      <TextInput accessibilityLabel="Note source" placeholder="Source" placeholderTextColor="#858F9D" value={source} onChangeText={setSource} maxLength={200} editable={recordsReady && !busy} style={s.input}/>
+      <Pressable accessibilityRole="button" disabled={busy || !recordsReady} onPress={save} style={s.button}><Text style={s.buttonText}>{editing ? `Save correction · revision ${editing.revision+1}` : 'Save note'}</Text></Pressable>
       {editing && <Pressable accessibilityRole="button" onPress={()=>{setEditing(null);setText('');setSource('Personal note');}}><Text style={s.link}>Cancel correction</Text></Pressable>}
-      {notes.length===0 && (!relationshipOnly || recordsReady) && <Text style={s.copy}>No current notes in this portal.</Text>}
-      {(!relationshipOnly || recordsReady) && notes.map(note=><View key={note.factId} style={s.note}><Text selectable style={s.label}>{note.text}</Text><Text style={s.copy}>{note.sourceId} · revision {note.revision}</Text><View style={s.row}><Pressable accessibilityRole="button" disabled={busy} onPress={()=>{setEditing(note);setText(note.text);setSource(note.sourceId);}}><Text style={s.link}>Correct</Text></Pressable><Pressable accessibilityRole="button" disabled={busy} onPress={()=>setRemoving(note.factId)}><Text style={s.link}>Delete</Text></Pressable></View>{removing===note.factId && <View><Text style={s.copy}>Remove this note and its stored revisions? External copies and backups are outside this deletion.</Text><View style={s.row}><Pressable accessibilityRole="button" onPress={()=>perform(async()=>{await checked('/api/guardian/life-map/records/'+encodeURIComponent(note.factId),{method:'DELETE'});setRemoving(null);})}><Text style={s.link}>Confirm deletion</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>setRemoving(null)}><Text style={s.link}>Keep note</Text></Pressable></View></View>}</View>)}
+      {notes.length === 0 && recordsReady && <Text style={s.copy}>No current notes in this portal.</Text>}
+      {recordsReady && notes.map(note=><View key={note.factId} style={s.note}><Text selectable style={s.label}>{note.text}</Text><Text style={s.copy}>{note.sourceId} · revision {note.revision}</Text><View style={s.row}><Pressable accessibilityRole="button" disabled={busy} onPress={()=>{setEditing(note);setText(note.text);setSource(note.sourceId);}}><Text style={s.link}>Correct</Text></Pressable><Pressable accessibilityRole="button" disabled={busy} onPress={()=>setRemoving(note.factId)}><Text style={s.link}>Delete</Text></Pressable></View>{removing===note.factId && <View><Text style={s.copy}>Remove this note and its stored revisions? External copies and backups are outside this deletion.</Text><View style={s.row}><Pressable accessibilityRole="button" onPress={()=>perform(async()=>{await checked('/api/guardian/life-map/records/'+encodeURIComponent(note.factId),{method:'DELETE'});setRemoving(null);})}><Text style={s.link}>Confirm deletion</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>setRemoving(null)}><Text style={s.link}>Keep note</Text></Pressable></View></View>}</View>)}
+      {recordsReady && notesCursor?.nextOffset != null && <Pressable accessibilityRole="button" disabled={busy} onPress={() => void loadMoreNotes()} style={s.button}><Text style={s.buttonText}>Load more notes</Text></Pressable>}
     </View>
     {!relationshipOnly && <View style={s.card}><Text style={s.heading}>Notification inbox</Text>{events.length===0 && <Text style={s.copy}>No notifications recorded.</Text>}{[...events].reverse().slice(0,30).map(event=><View key={event.key} style={s.note}><Text style={s.label}>{event.kind==='greetings'?'Arrival greeting':'Check-in'} · {event.state}</Text><Text style={s.copy}>{event.evidence==='client-playback-report'?'Playback status reported by this app.':'No completed playback has been reported.'}</Text>{['failed','uncertain'].includes(event.state)&&<Pressable accessibilityRole="button" disabled={busy} onPress={()=>perform(()=>checked(`/api/guardian/life-map/notifications/${event.key}/retry`,{method:'POST'}))}><Text style={s.link}>Retry playback</Text></Pressable>}</View>)}</View>}
     {!relationshipOnly && <View style={s.card}><Text style={s.heading}>Delegated action status</Text><Text style={s.copy}>{overview?.workerConfigured?'A trusted worker is configured. Each provider action still requires scoped authority and readback.':'No trusted external worker is configured. External execution is unavailable; no action is presented as completed.'}</Text><Text style={s.copy}>Unknown, sent and provider-reported states are not verification.</Text><Pressable accessibilityRole="button" onPress={()=>router.push('/guardian-view')}><Text style={s.link}>Open action evidence</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>router.push('/device-checks')}><Text style={s.link}>Voice and device status</Text></Pressable></View>}

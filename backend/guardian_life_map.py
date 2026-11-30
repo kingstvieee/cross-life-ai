@@ -12,6 +12,7 @@ import secrets
 from datetime import timedelta
 
 PORTALS = frozenset(('home', 'work', 'creativity', 'wellbeing', 'relationships', 'community', 'style'))
+RECORD_PAGE_SIZE = 50
 
 
 def _rank_records(state, portals, query):
@@ -91,10 +92,23 @@ class LifeMapStore:
         return await self._change(user_id, operation)
 
     async def recall(self, user_id, *, portal, query):
+        page = await self.recall_page(user_id, portal=portal, query=query, offset=0)
+        return page['records']
+
+    async def recall_page(self, user_id, *, portal, query, offset, expected_version=None):
         if portal not in PORTALS:
             raise ValueError('invalid_portal')
         state = await self.snapshot(user_id)
-        return _rank_records(state, {portal}, query)[:50]
+        version = state.get('memoryVersion', 0)
+        if expected_version is not None and expected_version != version:
+            raise ValueError('memory_page_changed')
+        records = _rank_records(state, {portal}, query)
+        page_end = offset + RECORD_PAGE_SIZE
+        return {
+            'records': records[offset:page_end],
+            'memoryVersion': version,
+            'nextOffset': page_end if page_end < len(records) else None,
+        }
 
     async def enqueue(self, user_id, *, key, kind, decision):
         if kind not in ('greetings', 'checkIns') or not key or len(key) > 300:

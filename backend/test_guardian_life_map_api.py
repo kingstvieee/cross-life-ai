@@ -30,6 +30,47 @@ def test_account_scoped_api_lifecycle():
     assert client.post(root + '/notifications', headers=headers, json={'kind': 'greetings'}).json()['queued'] is False
 
 
+def test_life_map_pages_are_bounded_account_scoped_and_revision_checked():
+    db = FakeDB()
+
+    async def authenticate(header):
+        if header not in ('Bearer owner', 'Bearer other', 'Bearer guest'):
+            raise HTTPException(401, 'invalid_session')
+        return {'user_id': header.split()[1], 'is_demo': header == 'Bearer guest', 'portals_enabled': ['work']}
+
+    app = FastAPI()
+    install_guardian_core(app, db=db, get_current_user=authenticate)
+    client = TestClient(app)
+    route = '/api/guardian/life-map/records'
+    owner = {'Authorization': 'Bearer owner'}
+    record = {'portal': 'work', 'text': 'Weekly plan', 'source_id': 'note', 'source_span': 'Weekly plan'}
+
+    for index in range(51):
+        assert client.put(route, headers=owner, json={**record, 'fact_id': f'note-{index:02}'}).status_code == 200
+
+    first = client.get(route, headers=owner, params={'portal': 'work', 'offset': 0})
+    assert first.headers['cache-control'] == 'private, no-store'
+    page = first.json()
+    assert len(page['records']) == 50
+    assert page['nextOffset'] == 50
+    continuation = {'portal': 'work', 'offset': 50, 'memory_version': page['memoryVersion']}
+    last = client.get(route, headers=owner, params=continuation).json()
+    assert [note['factId'] for note in last['records']] == ['note-50']
+    assert last['nextOffset'] is None
+    assert client.get(route, headers=owner, params={'portal': 'work', 'offset': 50}).status_code == 422
+    assert client.get(route, headers={'Authorization': 'Bearer guest'}, params=continuation).status_code == 403
+    assert client.get(route, headers={'Authorization': 'Bearer other'}, params=continuation).status_code == 409
+    assert client.get(route, headers=owner, params={**continuation, 'portal': 'home'}).status_code == 403
+
+    assert client.delete(route + '/note-00', headers=owner).status_code == 200
+    stale = client.get(route, headers=owner, params=continuation)
+    assert stale.status_code == 409
+    assert stale.json() == {'detail': 'memory_page_changed'}
+    refreshed = client.get(route, headers=owner, params={'portal': 'work', 'offset': 0}).json()
+    assert refreshed['records'][0]['factId'] == 'note-01'
+    assert refreshed['nextOffset'] is None
+
+
 def test_overview_and_receipt_do_not_claim_provider_execution():
     import asyncio
     from guardian_life_map import LifeMapStore

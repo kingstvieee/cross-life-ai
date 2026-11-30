@@ -19,7 +19,9 @@ test('signed-in Love Realm opens the real permission-checked notes workflow with
   const tools=readFileSync(new URL('../app/guardian-tools.tsx',import.meta.url),'utf8');
   assert.match(portal,/world === 'relationships' && variant === 'realm' && relationshipNotesMode/);
   assert.match(portal,/button\('Relationship notes',[^\n]+pathname: '\/guardian-tools', params: \{ view: 'relationship-notes' \}/);
-  assert.match(tools,/if \(relationshipOnly\) \{\s*setRecordsReady\(false\);\s*const memory=await checked\(\x60\/api\/guardian\/life-map\/records\?portal=relationships\x60\);/);
+  assert.match(tools,/if \(relationshipOnly\) \{\s*const memory = await readNotes\(\);[\s\S]*?return;\s*\}\s*const \[memory,inbox,state\]/);
+  assert.match(tools,/const pagePortal = relationshipOnly \? 'relationships' : portal;/);
+  assert.match(tools,/Load more notes/);
   assert.match(tools,/portal,text:text\.trim\(\),source_id:source\.trim\(\)/);
   assert.match(tools,/!relationshipOnly && <View style=\{s\.tabs\}/);
   assert.match(tools,/mode === 'unavailable'.*Relationship notes are unavailable/s);
