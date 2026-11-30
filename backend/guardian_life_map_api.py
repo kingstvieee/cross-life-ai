@@ -29,6 +29,10 @@ class NotificationInput(BaseModel):
     event_id: str = Field(default='', max_length=200)
 
 
+def public_notification(event):
+    return {key: value for key, value in event.items() if key != 'deliveryTokenHash'}
+
+
 def life_map_router(*, db, get_current_user):
     def prevent_caching(response: Response):
         response.headers['Cache-Control'] = 'private, no-store'
@@ -86,13 +90,16 @@ def life_map_router(*, db, get_current_user):
             if not body.event_id:
                 raise HTTPException(422, 'event_id_required')
             key = 'check-in:' + body.event_id
-        return await memory().enqueue(current['user_id'], key=key, kind=body.kind, decision=decision)
+        result = await memory().enqueue(current['user_id'], key=key, kind=body.kind, decision=decision)
+        if 'event' in result:
+            result['event'] = public_notification(result['event'])
+        return result
 
     @router.get('/notifications')
     async def inbox(authorization: Optional[str] = Header(None)):
         current = await user(authorization)
         events = await memory().notifications(current['user_id'])
-        return {'events': [{k:v for k,v in e.items() if k != 'deliveryTokenHash'} for e in events], 'delivery': 'client-playback-reports'}
+        return {'events': [public_notification(event) for event in events], 'delivery': 'client-playback-reports'}
 
     @router.get('/overview')
     async def overview(authorization: Optional[str] = Header(None)):

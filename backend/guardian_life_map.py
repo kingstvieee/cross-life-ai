@@ -78,11 +78,14 @@ class LifeMapStore:
     async def delete(self, user_id, fact_id):
         def operation(state):
             found = False
+            changed = False
             for record in state['records']:
                 if record['factId'] == fact_id:
                     found = True
-                    record.update(text='', sourceSpan='', sourceId='', status='deleted')
-            if found:
+                    if record['status'] != 'deleted' or any(record.get(key) for key in ('text', 'sourceSpan', 'sourceId')):
+                        record.update(text='', sourceSpan='', sourceId='', status='deleted')
+                        changed = True
+            if changed:
                 state['memoryVersion'] = state.get('memoryVersion', 0) + 1
             return {'deleted': found, 'scope': 'life-map-records-and-retrieval', 'externalCopiesDeleted': False}
         return await self._change(user_id, operation)
@@ -157,7 +160,8 @@ class LifeMapStore:
                 raise ValueError('invalid_delivery_receipt')
             if event['state'] not in ('claimed', 'uncertain', outcome):
                 raise ValueError('delivery_state_conflict')
-            event.update(state=outcome, reportedAt=datetime.now(timezone.utc).isoformat(), evidence='client-playback-report')
+            if event['state'] != outcome:
+                event.update(state=outcome, reportedAt=datetime.now(timezone.utc).isoformat(), evidence='client-playback-report')
             return {'state': outcome, 'evidence': 'client-playback-report'}
         return await self._change(user_id, operation)
 

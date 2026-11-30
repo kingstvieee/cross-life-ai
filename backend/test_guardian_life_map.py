@@ -93,6 +93,10 @@ def test_memory_context_respects_privacy_and_corrections_invalidate_history_epoc
     assert run(store.snapshot('owner'))['memoryVersion'] > before
     assert run(store.context(user, 'meeting')) == []
 
+    after_delete = run(store.snapshot('owner'))['memoryVersion']
+    assert run(store.delete('owner', 'note'))['deleted'] is True
+    assert run(store.snapshot('owner'))['memoryVersion'] == after_delete
+
 
 def test_stale_greeting_expires_without_playback():
     from datetime import datetime, timedelta

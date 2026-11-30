@@ -47,15 +47,21 @@ def test_overview_and_receipt_do_not_claim_provider_execution():
     assert overview.status_code == 200
     assert overview.json()['consent'].get('greetings') is False
     store = LifeMapStore(db.guardian_life_map)
-    event = asyncio.run(store.enqueue('owner', key='receipt', kind='greetings', decision={'allowed':True}))['event']
+    event = asyncio.run(store.enqueue('owner', key='check-in:receipt', kind='checkIns', decision={'allowed':True}))['event']
     key = event['key']
     assert client.post(root + '/notifications/' + key + '/claim', headers={'Authorization':'Bearer other'}).status_code == 404
     assert client.post(root + '/notifications/' + key + '/claim', headers=headers).json()['claimed'] is False
     grant = asyncio.run(store.claim_notification('owner', key, {'allowed':True}))
+    duplicate = client.post(root + '/notifications', headers=headers, json={'kind': 'checkIns', 'event_id': 'receipt'}).json()
+    assert duplicate['reason'] == 'duplicate'
+    assert 'deliveryTokenHash' not in duplicate['event']
     response = client.post(root + '/notifications/' + key + '/receipt', headers=headers, json={'token':grant['token'], 'outcome':'played'})
     assert response.json() == {'state':'played', 'evidence':'client-playback-report'}
     inbox = client.get(root + '/notifications', headers=headers).json()
     assert 'deliveryTokenHash' not in inbox['events'][0]
+    replay = client.post(root + '/notifications/' + key + '/receipt', headers=headers, json={'token':grant['token'], 'outcome':'played'})
+    assert replay.json() == response.json()
+    assert client.get(root + '/notifications', headers=headers).json() == inbox
 
 
 def test_relationship_notes_surface_is_private_and_respects_revoked_portal_access():
