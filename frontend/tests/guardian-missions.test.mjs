@@ -173,7 +173,7 @@ test('SH-321 verifies that missing, failed and passed evidence never look alike'
 
 test('mission detail screen displays and routes the three new presentation fields', () => {
   const source = readFileSync(new URL('../app/guardian-missions.tsx', import.meta.url), 'utf8');
-  assert.match(source, /missionDetailPresentation\(selected\)/);
+  assert.match(source, /missionDetailPresentation\(selected, clock\)/);
   assert.match(source, /selectedOrigin\.label/);
   assert.match(source, /openMission\(selectedOrigin\.id\)/);
   assert.match(source, /detailPresentation\?\.preview/);
