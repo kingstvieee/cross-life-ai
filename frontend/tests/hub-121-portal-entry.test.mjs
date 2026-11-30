@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('guest portal selection opens a local read-only world, leaving sign-in explicit', () => {
@@ -29,12 +30,35 @@ test('public guest renderer neither sends tool events nor receives Guardian/worl
 });
 
 test('a genuine tap on any visible ring card requests entry immediately', () => {
-  const renderer=read('../scene-src/worlds.js');
+  const renderer = read('../scene-src/worlds.js');
   const tap = renderer.slice(renderer.indexOf('function tap(x, y)'), renderer.indexOf('// Touch: one finger'));
-  assert.match(tap, /const target = pick\(x, y\)/);
-  assert.match(tap, /if \(target === null\) return;/);
-  assert.match(tap, /enter\(target\);/);
-  assert.doesNotMatch(tap, /if \(target === st\.focus|else focus\(target\)/);
+  function tapRing(target, { intro = false, ignite = 1 } = {}) {
+    const entries = [];
+    const state = { intro, pulse: 0 };
+    let interactions = 0;
+    runInNewContext(`${tap}\ntap(10, 20);`, {
+      st: state,
+      hubPortals: worldIds.map(() => ({ ignite })),
+      pick: (x, y) => {
+        assert.deepEqual([x, y], [10, 20]);
+        return target;
+      },
+      skipIntro: () => { state.intro = false; },
+      draw: () => {},
+      ui: { interacted: () => { interactions += 1; } },
+      enter: index => entries.push(index),
+    });
+    return { entries, interactions, pulse: state.pulse };
+  }
+  for (const [index, id] of worldIds.entries()) {
+    const expected = { entries: [index], interactions: 1, pulse: 0 };
+    assert.deepEqual(tapRing(index), expected, id);
+    assert.deepEqual(tapRing(index, { intro: true, ignite: 0.25 }), expected, id);
+  }
+  const noEntry = { entries: [], interactions: 0, pulse: 0 };
+  assert.deepEqual(tapRing(null), noEntry);
+  assert.deepEqual(tapRing(0, { intro: true, ignite: 0.24 }), noEntry);
+  assert.deepEqual(tapRing('stage'), { ...noEntry, pulse: 1 });
 });
 
 import { portalDestination, sceneAction } from '../src/scene-events.ts';
