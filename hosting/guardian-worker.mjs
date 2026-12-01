@@ -1,5 +1,5 @@
 // Same-origin browser session boundary. Provider credentials remain on the API host.
-export const BACKEND = 'https://cross-life-ai.emergent.host';
+export const BACKEND = 'https://staarwardd-guardian-production.onrender.com';
 const COOKIE = '__Host-staar_web_session';
 const PUBLIC = new Set(['/api/auth/providers']);
 const SESSION = `${COOKIE}=`;
