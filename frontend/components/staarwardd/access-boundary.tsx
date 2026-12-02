@@ -1,29 +1,71 @@
-import { Fragment, useEffect, useState } from "react";
-import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-import { usePathname, useRouter } from "expo-router";
+import { useRootNavigationState, useRouter } from "expo-router";
 import { useAuth } from "@/src/auth";
 import { backendUrl } from "@/src/backend-config";
 import { enabledLoginProviders } from "@/src/login-provider-availability";
 import { useStartupReplay } from "./startup-film";
-import { PORTALS, PREVIEW_WORLDS } from "@/lib/staarwardd/portal-data";
+import { PORTALS } from "@/lib/staarwardd/portal-data";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Onboarding from '@/app/onboarding';
 import { BlurView } from 'expo-blur';
+import { StaarAudioProvider } from '@/lib/staarwardd/audio-provider';
+import { WorldHub } from './world-hub';
+import { portalDestination } from "@/src/scene-events";
 import { AccessField } from './access-field';
-import { COMPANIONS, speakCompanion, stopCompanion } from '@/src/companions';
 
 export function AccessBoundary({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
-  const path = usePathname();
+  const [showSignIn, setShowSignIn] = useState(false);
+  const pendingGuestPortal = useRef<string | null>(null);
+  const accountId = user && !user.is_demo ? user.user_id : null;
+  useEffect(() => {
+    if (accountId) setShowSignIn(false);
+  }, [accountId]);
+
   if (loading) return <View style={styles.page}><ActivityIndicator accessibilityLabel="Checking session" /></View>;
-  if (user && !user.is_demo) return <Fragment key={user.user_id}>{user.onboarding_complete ? children : <Onboarding />}</Fragment>;
-  // Keep every account provider unmounted in guest mode, including memory and activity.
-  return path === "/guest" ? <GuestPreview /> : <SignInScreen />;
+  if (user && !user.is_demo) return <Fragment key={user.user_id}>{user.onboarding_complete
+    ? <>{children}<ResumeGuestPortal pending={pendingGuestPortal} /></>
+    : <Onboarding />}</Fragment>;
+
+  const closeSignIn = () => {
+    pendingGuestPortal.current = null;
+    setShowSignIn(false);
+  };
+  const openSignIn = (world?: string) => {
+    pendingGuestPortal.current = portalDestination(world);
+    setShowSignIn(true);
+  };
+  // Guests start in the locked Home and may open read-only local previews.
+  // Account providers and private routes stay unmounted until sign-in.
+  return (
+    <StaarAudioProvider>
+      <WorldHub onSignIn={openSignIn} />
+      <Modal visible={showSignIn} animationType="fade" presentationStyle="overFullScreen" transparent
+        onRequestClose={closeSignIn}>
+        <SignInScreen onBackToHub={closeSignIn} backLabel={pendingGuestPortal.current ? 'Back to portal' : 'Back to Home'} />
+      </Modal>
+    </StaarAudioProvider>
+  );
 }
 
-export function SignInScreen() {
+/** A guest can explicitly continue a preview after authentication and onboarding. */
+function ResumeGuestPortal({ pending }: { pending: { current: string | null } }) {
+  const router = useRouter();
+  const navigation = useRootNavigationState();
+  useEffect(() => {
+    if (!navigation?.key) return;
+    const world = portalDestination(pending.current);
+    if (!world) return;
+    pending.current = null;
+    router.push({ pathname: '/environment', params: { world } } as never);
+  }, [navigation?.key, pending, router]);
+  return null;
+}
+
+export function SignInScreen({ onBackToHub, backLabel = 'Back to Home' }: { onBackToHub?: () => void; backLabel?: string } = {}) {
   const insets = useSafeAreaInsets();
   const { signIn } = useAuth();
   const replay = useStartupReplay();
@@ -32,21 +74,33 @@ export function SignInScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(true);
+  const [checks, setChecks] = useState(0);
+  const [providerCheckFailed, setProviderCheckFailed] = useState(false);
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
-    void Promise.resolve().then(() => fetch(backendUrl("/api/auth/providers")))
-      .then(r => r.ok ? r.json() : null).then(data => {
-        if (active) setEnabled(enabledLoginProviders(data, Platform.OS !== 'web'));
-        if (active && !data) setError('Account sign-in is unavailable. You can still explore the portals.');
-      }).catch(() => { if (active) setError('Account sign-in is not connected. You can still explore the portals.'); })
-      .finally(() => { if (active) setChecking(false); });
-    return () => { active = false; };
-  }, []);
+    setChecking(true); setProviderCheckFailed(false); setEnabled([]); setError('');
+    const failCheck = () => {
+      if (!active) return;
+      setEnabled([]); setProviderCheckFailed(true); setChecking(false);
+      setError('Could not check sign-in. Retry, or go back to explore the portals.');
+    };
+    const timeout = setTimeout(() => { controller.abort(); failCheck(); }, 15000);
+    void Promise.resolve().then(() => fetch(backendUrl("/api/auth/providers"), { signal: controller.signal }))
+      .then(async r => {
+        if (!r.ok) throw new Error('provider_status_unavailable');
+        const data = await r.json();
+        if (!data || !Array.isArray(data.providers)) throw new Error('provider_status_invalid');
+        if (active && !controller.signal.aborted) setEnabled(enabledLoginProviders(data, Platform.OS !== 'web'));
+      }).catch(failCheck)
+      .finally(() => { clearTimeout(timeout); if (active) setChecking(false); });
+    return () => { active = false; clearTimeout(timeout); controller.abort(); };
+  }, [checks]);
   const connect = async (name: string) => {
     if (busy) return;
     setBusy(name); setError('');
     try {
-      if (await signIn(name.toLowerCase())) router.replace('/');
+      if (await signIn(name.toLowerCase()) && !onBackToHub) router.replace('/');
     } catch (e) { setError(e instanceof Error ? e.message : 'Sign-in could not finish. Please try again.'); }
     finally { setBusy(null); }
   };
@@ -56,7 +110,7 @@ export function SignInScreen() {
       <LinearGradient colors={["rgba(2,3,5,0.18)", "rgba(2,3,5,0.08)", "#030405"]} locations={[0, 0.48, 1]} style={StyleSheet.absoluteFill} />
       <AccessField />
       <View style={styles.heroHeader}><Ionicons name="shield-outline" size={19} color="#DCE2E8" /><Text style={styles.wordmark}>STAARWAARDD</Text><Text style={styles.edition}>HUB</Text></View>
-      <View style={styles.heroCaption}><View style={styles.rule} /><Text style={styles.overline}>NINE WORLDS. ONE PRESENCE.</Text></View>
+      <View style={styles.heroCaption}><View style={styles.rule} /><Text style={styles.overline}>TEN WORLDS. ONE PRESENCE.</Text></View>
     </View>
     <LinearGradient colors={["#8D959E", "#30363D", "#A9B1BA", "#24292F"]} locations={[0, 0.28, 0.64, 1]} style={styles.chromeFrame}>
       <BlurView intensity={40} tint="dark" style={styles.accessPanel}>
@@ -82,52 +136,19 @@ export function SignInScreen() {
           })}
         </View>
         {error ? <Text accessibilityRole="alert" style={styles.copy}>{error}</Text> : null}
+        {providerCheckFailed && !checking && <Pressable accessibilityRole="button" accessibilityLabel="Retry sign-in check"
+          style={styles.retry} onPress={() => setChecks(value => value + 1)}><Text style={styles.providerLabel}>Retry sign-in check</Text></Pressable>}
         <View style={styles.dividerRow}><View style={styles.divider} /><Text style={styles.dividerText}>DISCOVER FIRST</Text><View style={styles.divider} /></View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Explore as guest" onPress={() => router.replace("/guest")} style={({ pressed }) => [pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBackToHub ?? (() => router.replace("/guest"))} style={({ pressed }) => [pressed && styles.pressed]}>
           <LinearGradient colors={["#F2F5F7", "#A3ADB8", "#E5E9EE"]} locations={[0, 0.53, 1]} style={styles.guestButton}>
-            <Ionicons name="planet-outline" size={19} color="#12161B" /><Text style={styles.guestLabel}>Explore the portals</Text><Ionicons name="arrow-forward" size={18} color="#12161B" />
+            <Ionicons name="planet-outline" size={19} color="#12161B" /><Text style={styles.guestLabel}>{backLabel}</Text><Ionicons name="arrow-forward" size={18} color="#12161B" />
           </LinearGradient>
         </Pressable>
-        <View style={styles.privateNote}><Ionicons name="lock-closed-outline" size={12} color="#858F9C" /><Text style={styles.privateText}>Guest access · sample worlds only</Text></View>
+        <View style={styles.privateNote}><Ionicons name="lock-closed-outline" size={12} color="#858F9C" /><Text style={styles.privateText}>Sign in to enter a portal</Text></View>
       </BlurView>
     </LinearGradient>
     <View style={styles.portalStrip}>{PORTALS.slice(0, 3).map(item => <View key={item.id} style={styles.portalThumb}><Image source={item.image} style={styles.thumbImage} /><LinearGradient colors={["transparent", "rgba(0,0,0,0.88)"]} style={StyleSheet.absoluteFill} /><Text style={styles.thumbLabel}>{item.name.toUpperCase()}</Text></View>)}</View>
     <Pressable accessibilityRole="button" accessibilityLabel="Replay startup film" onPress={replay}><Text style={styles.entryFooter}>REPLAY THE ENTRANCE</Text></Pressable>
-  </ScrollView>;
-}
-
-export function GuestPreview() {
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const [selected, setSelected] = useState<string | null>(null);
-  const portal = PREVIEW_WORLDS.find(item => item.id === selected);
-  const [speaking, setSpeaking] = useState(false);
-  const [voiceError, setVoiceError] = useState('');
-  const [guestCompanion, setGuestCompanion] = useState<'atlas' | 'kaia'>('atlas');
-  useEffect(() => () => { void stopCompanion(); }, []);
-  const previewAtlas = () => {
-    setVoiceError(''); setSpeaking(true);
-    void speakCompanion(`I’m Atlas. Welcome to STAARWAARDD. ${portal ? `This is ${portal.name}.` : 'Nine worlds to discover. Choose a portal and take a look around.'} This preview uses sample content; your personal system begins when you sign in.`, guestCompanion, () => setSpeaking(false)).catch(() => { setSpeaking(false); setVoiceError('Natural voice preview is unavailable. You can still explore every world.'); });
-  };
-  return <ScrollView style={styles.screen} contentContainerStyle={[styles.page, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 24 }]}>
-    <Text style={styles.brand}>STAARWAARDD · GUEST PREVIEW</Text>
-    <Text style={styles.heading}>{portal ? portal.name : "Explore the portals"}</Text>
-    <Image source={require("@/assets/images/staarwardd/atlas-kaia-locked.jpeg")} resizeMode="contain" style={{ width: '100%', aspectRatio: 1134 / 648, borderRadius: 18 }} accessibilityLabel="Approved Atlas on the left and Kaia on the right" />
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{COMPANIONS.map(companion => <Pressable key={companion.id} accessibilityRole="button" accessibilityState={{ selected: guestCompanion === companion.id }} onPress={() => { void stopCompanion(); setSpeaking(false); setGuestCompanion(companion.id); }} style={[styles.button, guestCompanion === companion.id && { borderColor: '#ECF0F5' }]}><Text style={styles.label}>{companion.name}</Text></Pressable>)}</View>
-    <View style={styles.panelTop}><Pressable accessibilityRole="button" accessibilityLabel={`Hear ${guestCompanion} guest welcome`} onPress={previewAtlas} style={styles.button}><Text style={styles.label}>Hear {guestCompanion === 'atlas' ? 'Atlas' : 'Kaia'}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Silence Atlas" onPress={() => { setSpeaking(false); void stopCompanion(); }} style={styles.button}><Text style={styles.label}>Quiet</Text></Pressable></View>
-    <Text style={styles.caption}>{speaking ? 'AI voice preview · tap Quiet to stop' : 'Meet Atlas · optional AI voice preview'}</Text>
-    {voiceError ? <Text accessibilityRole="alert" style={styles.copy}>{voiceError}</Text> : null}
-    <Text style={styles.copy}>Sample content only. Private accounts, uploads, messages, purchases and connected devices are unavailable.</Text>
-    {portal ? <View style={styles.card}>
-      <Image source={portal.image} style={styles.image} accessibilityLabel={portal.name + " portal artwork"} />
-      <Text style={styles.copy}>This is a sample view of {portal.name}. No workflow is running and no action has been executed.</Text>
-      <Pressable style={styles.button} accessibilityRole="button" onPress={() => setSelected(null)}><Text style={styles.label}>Back to portals</Text></Pressable>
-    </View> : PREVIEW_WORLDS.map(item => <Pressable key={item.id} style={styles.card} accessibilityRole="button" accessibilityLabel={"Preview " + item.name} onPress={() => setSelected(item.id)}>
-      <Image source={item.image} style={styles.image} accessibilityLabel={item.name + " portal artwork"} />
-      <Text style={styles.label}>{item.name}</Text>
-      <Text style={styles.caption}>View sample</Text>
-    </Pressable>)}
-    <Pressable style={styles.button} accessibilityRole="button" onPress={() => router.replace("/landing")}><Text style={styles.label}>Back to sign in</Text></Pressable>
   </ScrollView>;
 }
 
@@ -152,6 +173,7 @@ const styles = StyleSheet.create({
   entryCopy: { fontSize: 13, lineHeight: 20, color: "#939EAC", marginTop: 5, marginBottom: 24 },
   providerStack: { gap: 10 },
   provider: { minHeight: 50, borderRadius: 12, borderWidth: 1, borderColor: "#363E49", backgroundColor: "#141920", flexDirection: "row", alignItems: "center", paddingHorizontal: 14, gap: 12 },
+  retry: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   providerIcon: { width: 20, alignItems: "center" },
   providerGlyph: { color: "#DDE2E9", fontSize: 19, fontWeight: "600" },
   providerLabel: { flex: 1, color: "#D8DEE6", fontSize: 13, fontWeight: "500" },
@@ -173,9 +195,6 @@ const styles = StyleSheet.create({
   brand: { color: "#B9C2CD", fontWeight: "700", letterSpacing: 2.4, fontSize: 11 },
   heading: { color: "#EEF2F7", fontSize: 28, fontWeight: "700", maxWidth: 640 },
   copy: { color: "#A3AEBC", fontSize: 14, lineHeight: 22, maxWidth: 640 },
-  caption: { color: "#84909F", fontSize: 11, lineHeight: 18 },
   label: { color: "#E0E6ED", fontSize: 16, fontWeight: "600" },
   button: { padding: 16, borderWidth: 1, borderColor: "#687482", borderRadius: 14, backgroundColor: "#1C242E", maxWidth: 640 },
-  card: { padding: 12, backgroundColor: "#0D1117", borderWidth: 1, borderColor: "#414B58", borderRadius: 20, gap: 10, maxWidth: 640 },
-  image: { width: "100%", height: 200, borderRadius: 13, resizeMode: "cover" },
 });

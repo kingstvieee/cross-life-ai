@@ -33,3 +33,32 @@ test('upstream redirects are not followed with account authority',async()=>{
  const response=await handle(new Request(origin+'/api/user/profile',{headers:{Cookie:cookie}}),{},async()=>new Response(null,{status:302,headers:{Location:'https://evil.test'}}));assert.equal(response.status,502);
 });
 test('static requests use the asset binding',async()=>assert.equal((await handle(new Request(origin+'/'),{ASSETS:{fetch:async()=>new Response('Hub')}})).status,200));
+
+// Pin the release gateway to the same production issuer-side database as web login.
+test('production identity origin is shared by gateway and browser login', async () => {
+ const {readFileSync}=await import('node:fs');
+ const config=readFileSync(new URL('../src/backend-config.ts',import.meta.url),'utf8');
+ assert.equal(BACKEND,'https://staarwardd-guardian-production.onrender.com');
+ assert.ok(config.includes(`PRODUCTION_IDENTITY_ORIGIN = "${BACKEND}"`));
+ assert.match(config,/sameOriginApi && origin !== PRODUCTION_IDENTITY_ORIGIN/);
+});
+test('one-time web grant, readback, reload and logout all use production', async () => {
+ let consumed=false, active=false;
+ const transport=async(url,init)=>{
+   assert.equal(new URL(url).origin,BACKEND);
+   if(url.endsWith('/web/exchange')) {
+     if(consumed)return Response.json({detail:'replayed'},{status:401});
+     consumed=true;active=true;return Response.json({session_token:token,user:{user_id:'owner',is_demo:false}});
+   }
+   assert.equal(init.headers.get('Authorization'),`Bearer ${token}`);
+   if(url.endsWith('/logout')){active=false;return Response.json({ok:true});}
+   return active?Response.json({user_id:'owner'}):Response.json({detail:'invalid_session'},{status:401});
+ };
+ const exchange=()=>handle(new Request(origin+'/api/auth/web/exchange',{method:'POST',headers:{Origin:origin},body:JSON.stringify({code:'test-grant',verifier:'test-verifier'})}),{},transport);
+ const first=await exchange();assert.equal(first.status,200);assert.match(first.headers.get('Set-Cookie'),/^__Host-staar_web_session=.*; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=604800$/);
+ assert.equal((await exchange()).status,401);
+ for(let n=0;n<2;n++)assert.equal((await handle(new Request(origin+'/api/auth/me',{headers:{Cookie:cookie}}),{},transport)).status,200);
+ const logout=await handle(new Request(origin+'/api/auth/logout',{method:'POST',headers:{Origin:origin,Cookie:cookie}}),{},transport);
+ assert.equal(logout.status,200);assert.match(logout.headers.get('Set-Cookie'),/Max-Age=0/);
+ assert.equal((await handle(new Request(origin+'/api/auth/me',{headers:{Cookie:cookie}}),{},transport)).status,401);
+});

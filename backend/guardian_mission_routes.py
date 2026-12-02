@@ -69,11 +69,30 @@ def present_mission(mission, *, preview_enabled):
             timestamp = record.get(field)
             if timestamp is not None and timestamp.tzinfo is None:
                 record[field] = timestamp.replace(tzinfo=timezone.utc)
+    evidence = mission.get("evidence")
+    if not isinstance(evidence, dict) or type(evidence.get("passed")) is not bool:
+        mission.pop("evidence", None)
+    derived = mission.get("derived_from")
+    if derived is not None and (
+        not isinstance(derived, dict)
+        or not isinstance(derived.get("mission_id"), str)
+        or not derived["mission_id"].strip()
+        or derived["mission_id"].strip() != derived["mission_id"]
+        or len(derived["mission_id"]) > 128
+        or derived["mission_id"] == mission.get("mission_id")
+        or derived.get("operation") not in ("copy", "revise")
+    ):
+        mission.pop("derived_from", None)
     mission["available_actions"] = []
     if mission.get("status") == "proposed":
         mission["available_actions"].append("withdraw")
         mission["available_actions"].append("revise")
-        if preview_enabled and (mission.get("expires_at") is None or mission["expires_at"] > now_utc()):
+        if not preview_enabled:
+            mission["preview_readiness"] = "disabled"
+        elif mission.get("expires_at") is not None and mission["expires_at"] <= now_utc():
+            mission["preview_readiness"] = "deadline_passed"
+        else:
+            mission["preview_readiness"] = "available"
             mission["available_actions"].append("queue-preview")
             mission["preview_digest"] = preview_digest(mission)
     if mission.get("status") in TERMINAL:

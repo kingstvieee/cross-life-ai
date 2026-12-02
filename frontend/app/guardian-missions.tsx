@@ -5,7 +5,7 @@ import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, T
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/auth';
 import {
-  followsMissionStatus, guardianMissionClient, mergeMissionPages, optionalMissionTime, updateMissionInPage,
+  canQueuePreview, followsMissionStatus, guardianMissionClient, mergeMissionPages, missionDetailPresentation, optionalMissionTime, updateMissionInPage,
   type Mission, type MissionAction, type MissionDerivation,
 } from '@/src/guardian-missions';
 
@@ -58,6 +58,7 @@ function AccountMissions() {
   const [formOpen, setFormOpen] = useState(false);
   const [schedule, setSchedule] = useState('');
   const [busy, setBusy] = useState(false);
+  const [clock, setClock] = useState(() => Date.now());
   const [notice, setNotice] = useState('');
   const [feedback, setFeedback] = useState('');
   const request = useRef<AbortController | null>(null);
@@ -123,7 +124,7 @@ function AccountMissions() {
   const selectedId = selected?.mission_id;
   const followsMission = followsMissionStatus(selected?.status);
   useFocusEffect(useCallback(() => {
-    if (!selectedId || !followsMission) return;
+    if (!selectedId || (!followsMission && selected?.status !== 'proposed')) return;
     const refresh = async () => {
       if (AppState.currentState !== 'active' || request.current || pollingRequest.current) return;
       const controller = new AbortController();
@@ -140,18 +141,20 @@ function AccountMissions() {
         if (pollingRequest.current === controller) pollingRequest.current = null;
       }
     };
-    const interval = setInterval(() => void refresh(), 5000);
+    const interval = setInterval(() => { setClock(Date.now()); void refresh(); }, 5000);
+    const tick = setInterval(() => setClock(Date.now()), 1000);
     const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active') void refresh();
+      if (state === 'active') { setClock(Date.now()); void refresh(); }
       else pollingRequest.current?.abort();
     });
     return () => {
       clearInterval(interval);
+      clearInterval(tick);
       subscription.remove();
       pollingRequest.current?.abort();
       pollingRequest.current = null;
     };
-  }, [client, followsMission, selectedId, status]));
+  }, [client, followsMission, selectedId, selected?.status, status]));
 
   function updateDraft(field: keyof typeof EMPTY_DRAFT, value: string) {
     draftKey.current = null;
@@ -178,6 +181,8 @@ function AccountMissions() {
 
   function openMission(id: string) {
     void perform(async signal => {
+      setSelected(null);
+      setFeedback('');
       const detail = await client.detail(id, signal);
       if (signal.aborted) return;
       setSelected(detail);
@@ -198,7 +203,26 @@ function AccountMissions() {
       return;
     }
     void perform(async signal => {
-      await client.action(selected, action, schedule, signal);
+      if (action === 'queue-preview') {
+        const current = await client.detail(selected.mission_id, signal);
+        if (signal.aborted) return;
+        setSelected(current);
+        if (!canQueuePreview(current) || current.preview_digest !== selected.preview_digest) {
+          throw new Error('Proposal eligibility changed. Review the refreshed proposal.');
+        }
+        try {
+          await client.action(current, action, schedule, signal);
+        } catch (error) {
+          if (!signal.aborted) {
+            setSelected(null);
+            const refreshed = await client.detail(current.mission_id, signal);
+            if (!signal.aborted) setSelected(refreshed);
+          }
+          throw error;
+        }
+      } else {
+        await client.action(selected, action, schedule, signal);
+      }
       if (signal.aborted) return;
       setFeedback(action === 'queue-preview' ? 'Preview queued.' :
         action === 'acknowledge-preview' ? 'Result acknowledged.' :
@@ -210,6 +234,10 @@ function AccountMissions() {
       await reload(signal);
     });
   }
+
+  const detailPresentation = selected ? missionDetailPresentation(selected, clock) : null;
+  const queueAvailable = !!selected && canQueuePreview(selected, clock);
+  const selectedOrigin = detailPresentation?.origin;
 
   return <SafeAreaView style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -246,22 +274,28 @@ function AccountMissions() {
         <Text style={styles.text}>{selected.success_criteria}</Text>
         <Text style={styles.muted}>Status: {titleCase(selected.status)}</Text>
         {selected.updated_at && <Text style={styles.muted}>Updated: {localTime(selected.updated_at)}</Text>}
-        {selected.derived_from && <Button label="Open original mission" disabled={busy}
-          onPress={() => openMission(selected.derived_from!.mission_id)} />}
+        {selectedOrigin && <View style={styles.field}>
+          <Text style={styles.muted}>{selectedOrigin.label}</Text>
+          <Button label="Open original mission" disabled={busy}
+            onPress={() => openMission(selectedOrigin.id)} />
+        </View>}
+        {detailPresentation?.preview && <Text accessibilityLiveRegion="polite" style={styles.muted}>
+          {detailPresentation.preview}
+        </Text>}
         {selected.not_before && <Text style={styles.muted}>Scheduled: {localTime(selected.not_before)}</Text>}
         {selected.expires_at && <Text style={styles.muted}>Deadline: {localTime(selected.expires_at)}</Text>}
-        {typeof selected.evidence?.passed === 'boolean' && <Text style={styles.text}>
-          {selected.evidence.passed ? 'Verification passed' : 'Verification failed'}
-          {selected.evidence.verified_at ? ` · ${localTime(selected.evidence.verified_at)}` : ''}
-        </Text>}
+        <Text accessibilityLiveRegion="polite" testID={`verification-${detailPresentation?.verdict}`} style={[styles.text, detailPresentation?.verdict === 'passed' ? styles.verdictPassed : detailPresentation?.verdict === 'failed' ? styles.verdictFailed : styles.verdictMissing]}>
+          {detailPresentation?.verification}
+          {detailPresentation?.verifiedAt ? ` · ${localTime(detailPresentation.verifiedAt)}` : ''}
+        </Text>
         {selected.evidence?.result_digest && <Text selectable style={styles.muted}>{selected.evidence.result_digest}</Text>}
         {selected.preview_acknowledged_at && <Text style={styles.muted}>
           Acknowledged: {localTime(selected.preview_acknowledged_at)}
         </Text>}
-        {(selected.available_actions?.includes('queue-preview') || selected.available_actions?.includes('reschedule-preview')) && <Input
+        {(queueAvailable || selected.available_actions?.includes('reschedule-preview')) && <Input
           label="Start time with timezone" value={schedule} onChange={setSchedule} busy={busy} />}
         <View style={styles.row}>
-          {selected.available_actions?.map(action => ACTIONS[action] && <Button key={action}
+          {selected.available_actions?.map(action => ACTIONS[action] && (action !== 'queue-preview' || queueAvailable) && <Button key={action}
             label={ACTIONS[action]} onPress={() => runAction(action)} disabled={busy} />)}
           <Button label="Close mission details" disabled={busy} onPress={() => setSelected(null)} />
         </View>
@@ -385,4 +419,7 @@ const styles = StyleSheet.create({
   text: { color: '#E2EAF5', fontSize: 14 },
   muted: { color: '#ABB8C8', fontSize: 13 },
   notice: { color: '#F0D49A', fontSize: 14 },
+  verdictPassed: { color: '#75E5AF', fontWeight: '700' },
+  verdictFailed: { color: '#FF9AA2', fontWeight: '700' },
+  verdictMissing: { color: '#F0D49A', fontWeight: '700' },
 });

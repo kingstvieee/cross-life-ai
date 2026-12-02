@@ -12,10 +12,48 @@ export type Mission = {
   expires_at?: string | null;
   not_before?: string;
   preview_digest?: string;
+  preview_readiness?: 'available' | 'disabled' | 'deadline_passed';
   preview_acknowledged_at?: string;
   available_actions?: MissionAction[];
   evidence?: { passed?: boolean; verified_at?: string; result_digest?: string };
 };
+
+/** Owner-scoped response fields determine what the detail screen can say.
+ * The server's action list, not the readiness label, grants queue access. */
+export function canQueuePreview(mission: Mission, now = Date.now()) {
+  return mission.status === 'proposed' &&
+    mission.preview_readiness === 'available' &&
+    Array.isArray(mission.available_actions) &&
+    mission.available_actions.includes('queue-preview') &&
+    typeof mission.preview_digest === 'string' && /^[0-9a-f]{64}$/.test(mission.preview_digest) &&
+    (mission.expires_at == null ||
+      (typeof mission.expires_at === 'string' && Number.isFinite(Date.parse(mission.expires_at)) &&
+        Date.parse(mission.expires_at) > now));
+}
+
+export function missionDetailPresentation(mission: Mission, now = Date.now()) {
+  const derived = mission.derived_from;
+  const origin = typeof derived?.mission_id === 'string' && derived.mission_id.trim() === derived.mission_id && derived.mission_id.length > 0 &&
+    derived.mission_id.length <= 128 && derived.mission_id !== mission.mission_id &&
+    (derived.operation === 'copy' || derived.operation === 'revise')
+    ? { id: derived.mission_id,
+        label: derived.operation === 'copy' ? 'Copied from an earlier mission' : 'Revised from an earlier proposal' }
+    : null;
+  let preview: string | null = null;
+  if (mission.status === 'proposed') {
+    if (mission.preview_readiness === 'disabled') preview = 'Preview execution is disabled in this environment.';
+    else if (mission.preview_readiness === 'deadline_passed' ||
+      (typeof mission.expires_at === 'string' && Date.parse(mission.expires_at) <= now)) preview = 'The proposal deadline has passed. Revise the proposal before scheduling.';
+    else if (canQueuePreview(mission, now)) preview = 'Ready to schedule a zero-cost preview.';
+    else preview = 'Preview scheduling is not available for this proposal.';
+  }
+  const passed = mission.evidence?.passed;
+  const recordedAt = mission.evidence?.verified_at;
+  const verifiedAt = typeof passed === 'boolean' && typeof recordedAt === 'string' &&
+    Number.isFinite(Date.parse(recordedAt)) ? recordedAt : undefined;
+  return { origin, preview, verifiedAt, verdict: passed === true ? 'passed' as const : passed === false ? 'failed' as const : 'missing' as const,
+    verification: passed === true ? 'Verification passed' : passed === false ? 'Verification failed' : 'Not yet verified' };
+}
 
 export type MissionDateWindow = { from: string; before: string };
 export type MissionDerivation = { id: string; operation: 'revise' | 'copy' };
@@ -121,7 +159,7 @@ export function guardianMissionClient(api: MissionApi) {
       }
       let body: string | undefined;
       if (action === 'queue-preview') {
-        if (!mission.preview_digest) throw new Error('Refresh the proposal before scheduling the preview.');
+        if (!canQueuePreview(mission)) throw new Error('Refresh the proposal before scheduling the preview.');
         body = JSON.stringify({ proposal_digest: mission.preview_digest, run_at: optionalMissionTime(schedule) });
       }
       if (action === 'reschedule-preview') {

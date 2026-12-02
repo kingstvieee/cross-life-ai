@@ -4,9 +4,11 @@ import { readFileSync } from 'node:fs';
 import { LOCKED_WORLD_REQUIREMENTS, allNineWorldsApproved, isLockedWorldApproved } from '../src/locked-world-acceptance.ts';
 import { worldIds } from '../scene-src/navigation.js';
 const ids=Object.keys(LOCKED_WORLD_REQUIREMENTS);
-test('all nine approved visual identities match actual 3D navigable routes',()=>{
-  assert.deepEqual(ids,worldIds);
+test('nine approved visual identities remain covered by all ten navigable portal routes',()=>{
   assert.equal(ids.length,9);
+  assert.equal(worldIds.length,10);
+  assert.ok(ids.every(id=>worldIds.includes(id)));
+  assert.ok(worldIds.includes('diggitstaar'));
   assert.deepEqual(LOCKED_WORLD_REQUIREMENTS.relationships.variants,['realm','singles']);
   assert.ok(LOCKED_WORLD_REQUIREMENTS.style.anchors.includes('character-free interior'));
   assert.ok(LOCKED_WORLD_REQUIREMENTS.work.anchors.includes('no executive chair'));
@@ -26,4 +28,12 @@ test('development environment is explicitly labeled preview, never approved mast
   const source=readFileSync(new URL('../app/environment.tsx',import.meta.url),'utf8');
   assert.match(source,/3D DEVELOPMENT PREVIEW/);
   assert.match(source,/Locked artwork, facial animation and final immersive set dressing are not yet approved/);
+});
+
+test('SH-331 return control reuses the existing Hub stack entry, with deep-link fallback', () => {
+  const source = readFileSync(new URL('../app/environment.tsx', import.meta.url), 'utf8');
+  assert.match(source, /returnToHub = \(\) => router\.dismissTo\('\/hub'\)/);
+  assert.match(source, /button\('All worlds', returnToHub\)/);
+  assert.match(source, /onPress=\{returnToHub\}/);
+  assert.doesNotMatch(source, /router\.replace\('\/hub'\)/);
 });

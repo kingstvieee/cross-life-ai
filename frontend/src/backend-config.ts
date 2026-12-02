@@ -16,4 +16,13 @@ export function backendUrl(path = ""): string {
 
 export const hasConfiguredBackend = Boolean(rawBackendUrl);
 
-export function identityBackend(): string { return rawBackendUrl; }
+// Same-origin web sessions exchange their grants through the production gateway.
+// Fail closed if a web bundle is configured to mint grants in another environment.
+export const PRODUCTION_IDENTITY_ORIGIN = "https://staarwardd-guardian-production.onrender.com";
+export function identityBackend(): string {
+  const origin = rawBackendUrl.replace(/\/$/, "");
+  if (sameOriginApi && origin !== PRODUCTION_IDENTITY_ORIGIN) {
+    throw new Error("Web identity and production gateway origins must match");
+  }
+  return origin;
+}

@@ -4,7 +4,7 @@ import os
 from guardian_poppy import discover
 from datetime import datetime, timezone
 from typing import Literal, Optional
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from guardian_life_map import LifeMapStore, PORTALS
 from guardian_store import GuardianStore
@@ -29,8 +29,16 @@ class NotificationInput(BaseModel):
     event_id: str = Field(default='', max_length=200)
 
 
+def public_notification(event):
+    return {key: value for key, value in event.items() if key != 'deliveryTokenHash'}
+
+
 def life_map_router(*, db, get_current_user):
-    router = APIRouter(prefix='/guardian/life-map', tags=['guardian-life-map'])
+    def prevent_caching(response: Response):
+        response.headers['Cache-Control'] = 'private, no-store'
+
+    router = APIRouter(prefix='/guardian/life-map', tags=['guardian-life-map'],
+                       dependencies=[Depends(prevent_caching)])
     # Lazy collection access keeps legacy router construction backwards compatible.
     def memory():
         return LifeMapStore(db.guardian_life_map)
@@ -57,9 +65,23 @@ def life_map_router(*, db, get_current_user):
             raise HTTPException(409, str(exc)) from exc
 
     @router.get('/records')
-    async def recall(portal: str, query: str = '', authorization: Optional[str] = Header(None)):
+    async def recall(
+        portal: str, query: str = '', authorization: Optional[str] = Header(None),
+        offset: Optional[int] = Query(None, ge=0, le=1000),
+        memory_version: Optional[int] = Query(None, ge=0),
+    ):
         current = await user(authorization, portal)
-        return {'records': await memory().recall(current['user_id'], portal=portal, query=query)}
+        if offset is None:
+            return {'records': await memory().recall(current['user_id'], portal=portal, query=query)}
+        if offset and memory_version is None:
+            raise HTTPException(422, 'memory_version_required')
+        try:
+            return await memory().recall_page(
+                current['user_id'], portal=portal, query=query,
+                offset=offset, expected_version=memory_version,
+            )
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
 
     @router.delete('/records/{fact_id}')
     async def delete(fact_id: str, authorization: Optional[str] = Header(None)):
@@ -73,6 +95,8 @@ def life_map_router(*, db, get_current_user):
         state = await core.ensure_user(current['user_id'])
         if state.get('private_mode'):
             return {'queued': False, 'reason': 'private_mode'}
+        if current.get('cross_life_paused'):
+            return {'queued': False, 'reason': 'cross_life_paused'}
         decision = await core.proactive_decision(current['user_id'], 'rsf-fabric-sourcing', kind=body.kind, at=datetime.now(timezone.utc))
         if body.kind == 'greetings':
             key = 'greeting:' + sha256((authorization or '').encode()).hexdigest() + ':' + body.event_id
@@ -80,13 +104,16 @@ def life_map_router(*, db, get_current_user):
             if not body.event_id:
                 raise HTTPException(422, 'event_id_required')
             key = 'check-in:' + body.event_id
-        return await memory().enqueue(current['user_id'], key=key, kind=body.kind, decision=decision)
+        result = await memory().enqueue(current['user_id'], key=key, kind=body.kind, decision=decision)
+        if 'event' in result:
+            result['event'] = public_notification(result['event'])
+        return result
 
     @router.get('/notifications')
     async def inbox(authorization: Optional[str] = Header(None)):
         current = await user(authorization)
         events = await memory().notifications(current['user_id'])
-        return {'events': [{k:v for k,v in e.items() if k != 'deliveryTokenHash'} for e in events], 'delivery': 'client-playback-reports'}
+        return {'events': [public_notification(event) for event in events], 'delivery': 'client-playback-reports'}
 
     @router.get('/overview')
     async def overview(authorization: Optional[str] = Header(None)):
