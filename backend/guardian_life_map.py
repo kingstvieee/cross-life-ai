@@ -12,6 +12,7 @@ import secrets
 from datetime import timedelta
 
 PORTALS = frozenset(('home', 'work', 'creativity', 'wellbeing', 'relationships', 'community', 'style'))
+RECORD_PAGE_SIZE = 50
 
 
 def _rank_records(state, portals, query):
@@ -78,20 +79,36 @@ class LifeMapStore:
     async def delete(self, user_id, fact_id):
         def operation(state):
             found = False
+            changed = False
             for record in state['records']:
                 if record['factId'] == fact_id:
                     found = True
-                    record.update(text='', sourceSpan='', sourceId='', status='deleted')
-            if found:
+                    if record['status'] != 'deleted' or any(record.get(key) for key in ('text', 'sourceSpan', 'sourceId')):
+                        record.update(text='', sourceSpan='', sourceId='', status='deleted')
+                        changed = True
+            if changed:
                 state['memoryVersion'] = state.get('memoryVersion', 0) + 1
             return {'deleted': found, 'scope': 'life-map-records-and-retrieval', 'externalCopiesDeleted': False}
         return await self._change(user_id, operation)
 
     async def recall(self, user_id, *, portal, query):
+        page = await self.recall_page(user_id, portal=portal, query=query, offset=0)
+        return page['records']
+
+    async def recall_page(self, user_id, *, portal, query, offset, expected_version=None):
         if portal not in PORTALS:
             raise ValueError('invalid_portal')
         state = await self.snapshot(user_id)
-        return _rank_records(state, {portal}, query)[:50]
+        version = state.get('memoryVersion', 0)
+        if expected_version is not None and expected_version != version:
+            raise ValueError('memory_page_changed')
+        records = _rank_records(state, {portal}, query)
+        page_end = offset + RECORD_PAGE_SIZE
+        return {
+            'records': records[offset:page_end],
+            'memoryVersion': version,
+            'nextOffset': page_end if page_end < len(records) else None,
+        }
 
     async def enqueue(self, user_id, *, key, kind, decision):
         if kind not in ('greetings', 'checkIns') or not key or len(key) > 300:
@@ -157,7 +174,8 @@ class LifeMapStore:
                 raise ValueError('invalid_delivery_receipt')
             if event['state'] not in ('claimed', 'uncertain', outcome):
                 raise ValueError('delivery_state_conflict')
-            event.update(state=outcome, reportedAt=datetime.now(timezone.utc).isoformat(), evidence='client-playback-report')
+            if event['state'] != outcome:
+                event.update(state=outcome, reportedAt=datetime.now(timezone.utc).isoformat(), evidence='client-playback-report')
             return {'state': outcome, 'evidence': 'client-playback-report'}
         return await self._change(user_id, operation)
 
