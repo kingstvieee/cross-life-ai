@@ -11,8 +11,8 @@ from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 ASSET = "assets/generated/private-portal-art/diggitstaar-studio.jpeg"
-APPROVED_BYTES = 757337
-APPROVED_SHA256 = "b5a55b64631127e657c50b898be5102f1cb8cce307d5296d156110ee67ac75aa"
+APPROVED_BYTES = 800886
+APPROVED_SHA256 = "d40d9bf127137782cede02b4b2ce1d97d84653bec0519bf0e0b03828fb1aa503"
 
 
 def verify(ipa, expected_sha=APPROVED_SHA256, expected_size=APPROVED_BYTES):

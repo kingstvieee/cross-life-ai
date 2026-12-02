@@ -7,7 +7,7 @@ const assetDir = new URL('../frontend/generated/private-portal-art/', import.met
 const asset = new URL('diggitstaar-studio.jpeg', assetDir);
 const temporaryAsset = new URL('diggitstaar-studio.jpeg.tmp', assetDir);
 const moduleText = "export default require('../../generated/private-portal-art/diggitstaar-studio.jpeg') as number;\n";
-const expectedSha256 = 'b5a55b64631127e657c50b898be5102f1cb8cce307d5296d156110ee67ac75aa';
+const expectedSha256 = 'd40d9bf127137782cede02b4b2ce1d97d84653bec0519bf0e0b03828fb1aa503';
 await rm(module, { force: true });
 await rm(asset, { force: true });
 await rm(temporaryAsset, { force: true });

@@ -146,7 +146,35 @@ workflows:
             echo "BLOCKED: exact owner-authorized DIGGITSTAAR master missing from the protected runner." >&2
             exit 1
           fi
-          if [ "${STAAR_DIGGITSTAAR_MANUAL_TRANSFER:-}" = 1 ]; then
+          if [ -n "${STAAR_DIGGITSTAAR_DRIVE_ACCESS_TOKEN:-}" ]; then
+            umask 077
+            mkdir -p "$HOME/.staar-internal-handoff"
+            export STAAR_DIGGITSTAAR_MASTER_PATH="$HOME/.staar-internal-handoff/studio.jpeg"
+            export STAAR_DIGGITSTAAR_MANUAL_TRANSFER=0
+            python3 - <<'PY'
+          import os, urllib.request, pathlib, hashlib
+          target = pathlib.Path(os.environ["STAAR_DIGGITSTAAR_MASTER_PATH"])
+          token = os.environ["STAAR_DIGGITSTAAR_DRIVE_ACCESS_TOKEN"]
+          request = urllib.request.Request(
+              "https://www.googleapis.com/drive/v3/files/1y99Bm9hzpm2_EU-V6U2qMb_d-cAPURoD?alt=media",
+              headers={"Authorization": "Bearer " + token})
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  raise RuntimeError("Unexpected redirect during private artwork retrieval")
+          try:
+              with urllib.request.build_opener(NoRedirect()).open(request, timeout=60) as response:
+                  data = response.read(800887)
+          except Exception:
+              raise SystemExit("BLOCKED: private Drive artwork retrieval failed; check runner credentials.")
+          if len(data) != 800886 or hashlib.sha256(data).hexdigest() != "d40d9bf127137782cede02b4b2ce1d97d84653bec0519bf0e0b03828fb1aa503":
+              raise SystemExit("BLOCKED: downloaded artwork does not match owner-approved master.")
+          target.unlink(missing_ok=True)
+          with target.open("xb") as output:
+              output.write(data)
+          target.chmod(0o600)
+          print("Private owner-approved artwork retrieved and verified.")
+          PY
+          elif [ "${STAAR_DIGGITSTAAR_MANUAL_TRANSFER:-}" = 1 ]; then
             : "${HOME:?missing runner home}"
             export STAAR_DIGGITSTAAR_MASTER_PATH="$HOME/.staar-internal-handoff/studio.jpeg"
             export STAAR_DIGGITSTAAR_WAIT_SECONDS=180
