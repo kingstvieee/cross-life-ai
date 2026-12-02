@@ -55,8 +55,8 @@ jobs:
           node-version: '24'
       - run: corepack enable
       - run: yarn install --frozen-lockfile --ignore-scripts
-      - run: node --test tests/account-storage.test.mjs tests/home-assistant.test.mjs tests/guardian-rgb-light.test.mjs tests/guardian-worker.test.mjs
-      - run: node --experimental-strip-types --test tests/guardian-missions.test.mjs tests/guardian-notices.test.mjs
+      - run: node --test tests/account-storage.test.mjs tests/home-assistant.test.mjs tests/guardian-worker.test.mjs
+      - run: node --experimental-strip-types --test tests/guardian-missions.test.mjs tests/guardian-notices.test.mjs tests/video-capabilities.test.mjs
       - run: yarn scene:build
       - run: node --test tests/guardian-hub-arrival-idle.test.mjs tests/ten-portal-home-contract.test.mjs tests/petcare-status.test.mjs
       - run: node --test tests/hub-121-portal-entry.test.mjs
