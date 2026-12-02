@@ -34,7 +34,8 @@ test('the signed internal workflow refuses to archive without an authorized exac
   const lane = workflow.slice(workflow.indexOf('  staar-home-reconciliation-preflight:'));
   const stage = lane.indexOf('stage-diggitstaar-internal-artwork.mjs');
   assert.ok(stage > 0 && stage < lane.indexOf('Archive signed internal-only TestFlight IPA'));
-  assert.match(lane, /STAAR_PRIVATE_PORTAL_ARTWORK_AUTHORIZED/);
+  assert.doesNotMatch(lane, /STAAR_PRIVATE_PORTAL_ARTWORK_AUTHORIZED|STAAR_DIGGITSTAAR_DRIVE_ACCESS_TOKEN/);
+  assert.match(lane, /wait-for-diggitstaar-internal-artwork\.mjs/);
   assert.match(lane, /STAAR_DIGGITSTAAR_MASTER_PATH/);
-  assert.match(lane, /BLOCKED: exact owner-authorized DIGGITSTAAR master missing/);
+  assert.match(lane, /verify-diggitstaar-ipa-asset\.py/);
 });

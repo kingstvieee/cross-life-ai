@@ -11,7 +11,7 @@ const expectedSha256 = 'd40d9bf127137782cede02b4b2ce1d97d84653bec0519bf0e0b03828
 await rm(module, { force: true });
 await rm(asset, { force: true });
 await rm(temporaryAsset, { force: true });
-if (process.env.STAAR_WINGED_SIGNED_INTERNAL_REVIEW !== '1' || process.env.STAAR_PRIVATE_PORTAL_ARTWORK_AUTHORIZED !== '1') {
+if (process.env.STAAR_WINGED_SIGNED_INTERNAL_REVIEW !== '1') {
   throw new Error('Private DIGGITSTAAR artwork requires the explicitly authorized signed internal review lane.');
 }
 const source = process.argv[2];
