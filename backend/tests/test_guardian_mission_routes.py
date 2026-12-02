@@ -455,3 +455,25 @@ def test_sh307_derivation_detail_and_source_lookup_stay_owner_scoped(api, operat
         active = "bob"
         assert client.get(f"{base}/derived").status_code == 404
         assert client.get(f"{base}/{origin['mission_id']}").status_code == 404
+
+
+@pytest.mark.parametrize("value", [None, 0, 1, "true", "false", {}, []])
+def test_sh321_rejects_non_boolean_evidence_in_api(api, value):
+    app, missions, account = api
+    missions.docs[0]["evidence"] = {"passed": value, "result_digest": "digest"}
+    app.dependency_overrides[account] = lambda: {"user_id": "alice"}
+    with TestClient(app) as client:
+        detail = client.get("/api/guardian/missions/a1")
+        assert detail.status_code == 200
+        assert "evidence" not in detail.json()
+
+
+@pytest.mark.parametrize("source", ["a1", "", " other ", "x" * 129])
+def test_sh307_suppresses_malformed_provenance(api, source):
+    app, missions, account = api
+    missions.docs[0]["derived_from"] = {"mission_id": source, "operation": "copy"}
+    app.dependency_overrides[account] = lambda: {"user_id": "alice"}
+    with TestClient(app) as client:
+        detail = client.get("/api/guardian/missions/a1")
+        assert detail.status_code == 200
+        assert "derived_from" not in detail.json()

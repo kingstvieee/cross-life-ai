@@ -48,14 +48,14 @@ test('authenticated transport receives status filters, paging and mutation input
   const draft = { objective: 'Review', criteria: 'Ready', deadline: '' };
   await client.propose(draft, 'stable-key', signal);
   await client.propose(draft, 'stable-key', signal);
-  const mission = { mission_id: 'a/b', preview_digest: 'reviewed', available_actions: ['queue-preview'] };
+  const mission = { mission_id: 'a/b', status: 'proposed', preview_readiness: 'available', preview_digest: 'a'.repeat(64), available_actions: ['queue-preview'] };
   await client.action(mission, 'queue-preview', '2026-12-01T14:00-05:00', signal);
   assert.equal(calls[0].path, '/api/guardian/missions?limit=15&status=queued&after=page%26cursor&order=newest');
   assert.equal(calls[1].path, '/api/guardian/missions/summary');
   assert.equal(calls[2].path, '/api/guardian/missions/a%2Fb');
   assert.equal(calls[3].body, calls[4].body);
   assert.equal(calls[5].path, '/api/guardian/missions/a%2Fb/queue-preview');
-  assert.deepEqual(JSON.parse(calls[5].body), { proposal_digest: 'reviewed', run_at: '2026-12-01T19:00:00.000Z' });
+  assert.deepEqual(JSON.parse(calls[5].body), { proposal_digest: 'a'.repeat(64), run_at: '2026-12-01T19:00:00.000Z' });
   assert.ok(calls.every(call => call.signal === signal));
   assert.throws(() => client.action(mission, 'withdraw'), /no longer available/);
   assert.throws(() => client.action({ ...mission, preview_digest: '' }, 'queue-preview'), /Refresh the proposal/);
@@ -153,7 +153,8 @@ test('SH-312 distinguishes disabled preview from expired and unknown, without gr
   assert.equal(display({ preview_readiness: 'disabled' }), 'Preview execution is disabled in this environment.');
   assert.equal(display({ preview_readiness: 'deadline_passed' }), 'The proposal deadline has passed. Revise the proposal before scheduling.');
   assert.equal(display({}), 'Preview scheduling is not available for this proposal.');
-  assert.equal(display({ available_actions: ['queue-preview'] }), 'Ready to schedule a zero-cost preview.');
+  assert.equal(display({ available_actions: ['queue-preview'] }), 'Preview scheduling is not available for this proposal.');
+  assert.equal(display({ preview_readiness: 'available', preview_digest: 'a'.repeat(64), available_actions: ['queue-preview'] }), 'Ready to schedule a zero-cost preview.');
   assert.equal(display({ preview_readiness: 'available' }), 'Preview scheduling is not available for this proposal.');
   assert.equal(display({ status: 'queued', preview_readiness: 'available' }), null);
 });
@@ -172,9 +173,41 @@ test('SH-321 verifies that missing, failed and passed evidence never look alike'
 
 test('mission detail screen displays and routes the three new presentation fields', () => {
   const source = readFileSync(new URL('../app/guardian-missions.tsx', import.meta.url), 'utf8');
-  assert.match(source, /missionDetailPresentation\(selected\)/);
+  assert.match(source, /missionDetailPresentation\(selected, clock\)/);
   assert.match(source, /selectedOrigin\.label/);
   assert.match(source, /openMission\(selectedOrigin\.id\)/);
   assert.match(source, /detailPresentation\?\.preview/);
   assert.match(source, /detailPresentation\?\.verification/);
+});
+
+test('SH-307 rejects malformed and self-referencing origin IDs', async () => {
+  const { missionDetailPresentation } = await import('../src/guardian-missions.ts');
+  for (const id of ['self', ' other ', '', 'x'.repeat(129)]) {
+    assert.equal(missionDetailPresentation({ mission_id: 'self', status: 'proposed',
+      derived_from: { mission_id: id, operation: 'copy' } }).origin, null);
+  }
+});
+
+test('SH-312 fails closed on inconsistent eligibility, expiry, and malformed digests', async () => {
+  const { canQueuePreview } = await import('../src/guardian-missions.ts');
+  const mission = { status: 'proposed', preview_readiness: 'available',
+    available_actions: ['queue-preview'], preview_digest: 'a'.repeat(64),
+    expires_at: '2026-12-01T00:00:00Z' };
+  const now = Date.parse('2026-11-30T00:00:00Z');
+  assert.equal(canQueuePreview(mission, now), true);
+  for (const change of [{ preview_readiness: 'disabled' }, { preview_readiness: 'deadline_passed' },
+    { preview_readiness: undefined }, { available_actions: [] }, { preview_digest: 'bad' },
+    { expires_at: 'invalid' }, { status: 'queued' }]) {
+    assert.equal(canQueuePreview({ ...mission, ...change }, now), false);
+  }
+  assert.equal(canQueuePreview(mission, Date.parse(mission.expires_at)), false);
+});
+
+test('SH-321 non-boolean evidence never renders as a pass or failure', async () => {
+  const { missionDetailPresentation } = await import('../src/guardian-missions.ts');
+  for (const passed of [undefined, null, 0, 1, 'false', 'true', {}, []]) {
+    const result = missionDetailPresentation({ status: 'completed', evidence: { passed } });
+    assert.equal(result.verdict, 'missing');
+    assert.equal(result.verification, 'Not yet verified');
+  }
 });
