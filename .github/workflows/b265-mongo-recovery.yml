@@ -1,0 +1,30 @@
+name: B265 isolated MongoDB dependency
+on:
+  push:
+    branches: [recovery/b265-git-objects]
+    paths: ['.github/workflows/b265-mongo-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  mongo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Retrieve official MongoDB server
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/b265-mongo
+          cd /tmp/b265-mongo
+          curl -fL --retry 2 https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2404-8.0.12.tgz -o mongodb.tgz
+          curl -fL --retry 2 https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2404-8.0.12.tgz.sha256 -o upstream.sha256
+          expected=$(awk '{print $1}' upstream.sha256)
+          echo "$expected  mongodb.tgz" | sha256sum -c -
+          tar -xzf mongodb.tgz --wildcards '*/bin/mongod' '*/LICENSE-Community.txt' '*/THIRD-PARTY-NOTICES'
+          find . -type f ! -name mongodb.tgz ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          rm mongodb.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B265-mongodb-local-server
+          path: /tmp/b265-mongo/
+          retention-days: 3
+          if-no-files-found: error
