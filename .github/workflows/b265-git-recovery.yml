@@ -1,0 +1,42 @@
+name: B265 Git object recovery
+on:
+  push:
+    branches: [recovery/b265-git-objects]
+    paths: ['.github/workflows/b265-git-recovery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recover exact prerequisite histories
+        shell: bash
+        run: |
+          set -euo pipefail
+          a=e584235d00d27884d7aaff273364765faa928b9c
+          b=0a0ca51674d75e75b50f9a921e45c44c4a5f1d78
+          git fetch --no-tags origin "$a" "$b"
+          git update-ref refs/heads/recovery-base-a "$a"
+          git update-ref refs/heads/recovery-base-b "$b"
+          git fsck --full
+          mkdir -p /tmp/b265-recovery
+          git bundle create /tmp/b265-recovery/B265-prerequisites.bundle refs/heads/recovery-base-a refs/heads/recovery-base-b
+          git bundle verify /tmp/b265-recovery/B265-prerequisites.bundle
+          cd /tmp/b265-recovery
+          sha256sum B265-prerequisites.bundle > SHA256SUMS
+          git clone --bare B265-prerequisites.bundle /tmp/b265-bundle-check.git
+          git -C /tmp/b265-bundle-check.git fsck --full
+          git -C /tmp/b265-bundle-check.git cat-file -t "$a"
+          git -C /tmp/b265-bundle-check.git cat-file -t "$b"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B265-prerequisite-git-history
+          path: /tmp/b265-recovery/
+          retention-days: 3
+          if-no-files-found: error
