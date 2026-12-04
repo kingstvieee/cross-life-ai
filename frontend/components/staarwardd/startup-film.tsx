@@ -25,6 +25,11 @@ export function StartupFilmBoundary({ children }: { children: React.ReactNode })
     finishing.current = true;
     setPlaying(false);
     setEntered(true);
+    // Web dismissal must not depend on an animation completion callback.
+    if (Platform.OS === "web") {
+      setVisible(false);
+      return;
+    }
     Animated.timing(opacity, { toValue: 0, duration: reduced ? 0 : 450, useNativeDriver: true }).start(() => setVisible(false));
   }, [opacity, reduced]);
   useEffect(() => {
