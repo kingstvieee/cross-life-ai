@@ -13,5 +13,5 @@ export default function StartupFilmPlayer({ muted, playing, onEnd, onError, onRe
   }, [playing, muted]);
   return <video ref={ref} src={Asset.fromModule(require("@/assets/videos/guardian-startup.mp4")).uri} playsInline muted={muted}
     autoPlay={playing} loop={false} preload="auto" onEnded={onEnd} onError={onError} onCanPlay={onReady}
-    style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", background: "#000" }} />;
+    style={{ pointerEvents: "none", position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", background: "#000" }} />;
 }
