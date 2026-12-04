@@ -144,7 +144,9 @@ workflows:
         script: |
           set -eu
           umask 077
-          node scripts/stage-diggitstaar-internal-artwork.mjs --private-drive
+          export STAAR_DIGGITSTAAR_MASTER_PATH="$HOME/.staar-internal-handoff/studio.jpeg"
+          bash scripts/restore-diggitstaar-artwork.sh private-encrypted/diggitstaar-studio.jpeg.enc
+          node scripts/stage-diggitstaar-internal-artwork.mjs "$STAAR_DIGGITSTAAR_MASTER_PATH"
       - name: Resolve next internal TestFlight build number
         script: |
           set -eu
