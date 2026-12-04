@@ -4,24 +4,26 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('guest portal selection opens a local read-only world, leaving sign-in explicit', () => {
+test('guest portal selection opens the full local 3D world while private tools stay locked', () => {
   const hub = read('../components/staarwardd/world-hub.tsx');
   const guest = hub.slice(hub.indexOf('function GuestPortalExplorer'), hub.indexOf('export function WorldHub'));
-  assert.match(guest, /<Image source=\{lockedPortalArtwork\[world\.id\]\}/);
-  assert.doesNotMatch(guest, /<WorldScene|artworkForSignedInPortal|onAction=/);
+  assert.match(guest, /<WorldScene world=\{world\.id\} embedded readOnly/);
+  assert.doesNotMatch(guest, /<Image source=\{lockedPortalArtwork\[world\.id\]\}/);
+  assert.match(guest, /Full guest portal/);
   assert.match(hub, /if \(onSignIn\) \{ setInspectedPortal\(target\); return; \}/);
   assert.match(hub, /onThreeDimensionalPortalAction[\s\S]*openPortal\(action\.slice\('world:'\.length\)\)/);
   assert.match(hub, /onPress=\{\(\) => openPortal\(world\.id\)\}/);
   assert.match(hub, /Sign in for tools/);
 });
-
 test('public guest renderer neither sends tool events nor receives Guardian/world model data', () => {
   const builder = read('../scene-src/build.mjs');
   const renderer = read('../scene-src/worlds.js');
   assert.match(builder, /readOnly \? publicSceneHtml\(html\) : html/);
+  assert.match(builder, /window\.STAAR_APPROVED_WORLD_ASSETS=\$\{worldData\};\/\*STAAR_PROTECTED_SCENE_START\*\//);
   assert.match(builder, /\/\*STAAR_PROTECTED_SCENE_START\*\//);
   assert.match(renderer, /readOnly && type !== 'ready' && type !== 'unavailable'/);
-  assert.match(renderer, /if\(world==='hub'\|\|readOnly\)return/);
+  assert.match(renderer, /if\(world==='hub'\)return/);
+  assert.match(renderer, /if\(!readOnly\)clickable\.push/);
   for (const platform of ['world-scene.tsx','world-scene.web.tsx']) {
     const host = read('../components/staarwardd/'+platform);
     assert.match(host, /if \(readOnly\) return;[\s\S]*sceneAction\(/);

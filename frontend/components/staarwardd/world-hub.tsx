@@ -58,10 +58,12 @@ function GuestPortalExplorer({ world, onClose, onSignIn }: {
         <Text style={s.previewEnterText}>Sign in for tools</Text>
       </Pressable>
     </View>
-    <Image source={lockedPortalArtwork[world.id]} style={{ width: '100%', aspectRatio: 16 / 9 }} contentFit="contain" accessible={false} />
+    <View style={s.guestScene}>
+      <WorldScene world={world.id} embedded readOnly onAction={() => { /* Guest tools remain locked. */ }} />
+    </View>
     <View style={s.guestCover}>
       <Text accessibilityRole="header" style={s.previewTitle}>{world.name}</Text>
-      <Text style={s.previewDetail}>{world.id === 'diggitstaar' ? 'Guest entrance. Sign in to access studio tools.' : 'Guest preview. Private tools stay locked until you sign in.'}</Text>
+      <Text style={s.previewDetail}>Full guest portal. Drag to look around and pinch to move closer. Private tools and account data remain locked until you sign in.</Text>
     </View>
   </SafeAreaView>;
 }
@@ -86,6 +88,7 @@ export function WorldHub({ onSignIn }: { onSignIn?: (world?: string) => void } =
   const greetingEnabled = arrivalPreference !== 'off';
   const greetingKey = user && !user.is_demo ? accountStorageKey('staarwardd.guardian.proactive-greeting.v2', user.user_id) : null;
   const greeted = useRef(false);
+  const guestGreeted = useRef(false);
   const voiceEpoch = useRef(0);
   const activeGreetingKey = useRef<string | null>(null);
   activeGreetingKey.current = greetingKey;
@@ -160,7 +163,7 @@ export function WorldHub({ onSignIn }: { onSignIn?: (world?: string) => void } =
   const [hasFocus, setHasFocus] = useState(Boolean(onSignIn));
   useEffect(() => {
     setArrivalVisualWaitElapsed(false);
-    if (guest || !greetingKey || !hasFocus || !appActive) return;
+    if (!hasFocus || !appActive || (!guest && !greetingKey)) return;
     const timer = setTimeout(() => setArrivalVisualWaitElapsed(true), MAX_ARRIVAL_VISUAL_WAIT_MS);
     return () => clearTimeout(timer);
   }, [guest, greetingKey, hasFocus, appActive]);
@@ -171,6 +174,7 @@ export function WorldHub({ onSignIn }: { onSignIn?: (world?: string) => void } =
       const awaySince = lastBackground.current;
       lastBackground.current = null;
       if (awaySince === null) return;
+      if (guest && Date.now() - awaySince >= 20 * 60 * 1000) guestGreeted.current = false;
       if (shouldRearmArrival(new Date(), awaySince, foregroundArrivalPreference.current)) greeted.current = false;
       // Recheck privacy on every foreground return, even while speech is cooling down.
       setServerConsentReady(false);
@@ -202,7 +206,6 @@ export function WorldHub({ onSignIn }: { onSignIn?: (world?: string) => void } =
   const greet = useCallback(async (manual = false) => {
     if (!focused.current || AppState.currentState !== 'active') return;
     const epoch = ++voiceEpoch.current;
-    if (guest && !manual) return;
     if (!audio.audioHydrated) return;
     if (audio.accountSpeechQuiet) {
       if (manual) setGuardianMessage('Account speech is quiet. To resume, open Guardian controls and turn Quiet speech off.');
@@ -238,6 +241,19 @@ export function WorldHub({ onSignIn }: { onSignIn?: (world?: string) => void } =
     }
   }, [audio.master, audio.voice, audio.speechQuiet, audio.accountSpeechQuiet, audio.audioHydrated, audio.volume,
     audio.speak, audio.speakGuestWelcome, audio.update, audio.setSpeechQuiet, guest]);
+
+  // Guests receive one fixed, local welcome after the Guardian has landed. A
+  // visual-load timeout prevents a broken model from leaving the app silent.
+  useEffect(() => {
+    if (!guest || !focused.current || !appActive || !audio.audioHydrated || audio.volume <= 0 ||
+        !arrivalPresentationAllowsGreeting(modelAvailable, arrivalComplete, arrivalVisualWaitElapsed) ||
+        !audio.master || !audio.voice || audio.speechQuiet || audio.voicePlaybackActive ||
+        audio.speechPhase !== 'idle' || guestGreeted.current) return;
+    guestGreeted.current = true;
+    void greet();
+  }, [guest, appActive, audio.audioHydrated, audio.volume, audio.master, audio.voice,
+    audio.speechQuiet, audio.voicePlaybackActive, audio.speechPhase, modelAvailable,
+    arrivalComplete, arrivalVisualWaitElapsed, greet]);
 
   useEffect(() => {
     if (!focused.current || !appActive || !permitsArrivalTime(new Date(), arrivalPreference) || !preferenceReady || !audio.audioHydrated || audio.volume <= 0 || !arrivalPresentationAllowsGreeting(modelAvailable, arrivalComplete, arrivalVisualWaitElapsed) || !serverConsentReady || !serverGreetingConsent || serverPrivate || serverSpeechQuiet || !greetingKey || !greetingEnabled || !audio.master || !audio.voice || audio.speechQuiet || audio.voicePlaybackActive || audio.speechPhase !== 'idle' || user?.cross_life_paused || greeted.current) return;
@@ -318,10 +334,11 @@ export function WorldHub({ onSignIn }: { onSignIn?: (world?: string) => void } =
     setGuardianSpeaking(false);
     onSignIn(destination);
   }
+  const deviceVoiceOn = audio.master && audio.voice && !audio.speechQuiet && audio.volume > 0;
   const welcomeLabel = audio.accountSpeechQuiet ? 'Guardian voice is quiet in account settings'
-    : !audio.master || !audio.voice || audio.speechQuiet
+    : !deviceVoiceOn
       ? (guest ? 'Enable and hear guest welcome' : 'Enable and hear Guardian welcome')
-      : (guest ? 'Hear guest welcome' : 'Hear Guardian welcome');
+      : (guest ? 'Replay guest welcome' : 'Replay Guardian welcome');
   const openPortal = (world: string) => {
     const target = WORLDS.find(item => item.id === world);
     if (!target) return;
@@ -379,19 +396,29 @@ export function WorldHub({ onSignIn }: { onSignIn?: (world?: string) => void } =
           <View pointerEvents="box-none" style={s.controlRow}>
             <Pressable accessibilityRole="button" accessibilityLabel={audio.voicePlaybackActive ? 'Guardian speaking' : guardianSpeaking ? 'Preparing Guardian voice' : welcomeLabel}
               disabled={!audio.audioHydrated || guardianSpeaking || audio.voicePlaybackActive} onPress={() => { void greet(true); }} style={s.icon}>
-              <Ionicons name="volume-high-outline" size={22} color="#F4F0E6" />
+              <Ionicons name="chatbubble-ellipses-outline" size={22} color="#F4F0E6" />
             </Pressable>
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: greetingActive }} accessibilityLabel="Arrival voice" accessibilityHint="Set when Guardian speaks on opening the Hub"
               disabled={!greetingKey || !preferenceReady || !serverConsentReady || savingGreeting || serverPrivate || serverSpeechQuiet || !audio.audioHydrated || audio.accountSpeechQuiet}
               onPress={changeArrivalVoice} style={s.icon}>
               <Ionicons name={greetingActive ? 'sparkles' : 'sparkles-outline'} size={22} color={greetingActive ? '#F4DA9F' : '#D5D9E2'} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Silence Guardian" onPress={() => {
+            <Pressable accessibilityRole="switch" accessibilityState={{ checked: deviceVoiceOn }}
+              accessibilityLabel={deviceVoiceOn ? 'Mute Guardian voice' : 'Enable Guardian voice'} onPress={() => {
               voiceEpoch.current += 1;
-              audio.setSpeechQuiet(true);
-              audio.stopAll();
-              setGuardianSpeaking(false);
-            }} style={s.icon}><Ionicons name="volume-mute-outline" size={22} color="#F4F0E6" /></Pressable>
+              if (deviceVoiceOn) {
+                audio.setSpeechQuiet(true);
+                audio.stopAll();
+                setGuardianSpeaking(false);
+                setGuardianMessage('Guardian voice muted.');
+                return;
+              }
+              audio.update({ master: true, voice: true, volume: Math.max(audio.volume, 0.72) });
+              audio.setSpeechQuiet(false);
+              setGuardianMessage('Guardian voice enabled.');
+              void greet(true);
+            }} style={s.icon}><Ionicons name={deviceVoiceOn ? 'volume-high-outline' : 'volume-mute-outline'} size={22}
+              color={deviceVoiceOn ? '#F4DA9F' : '#F4F0E6'} /></Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Life Map and Guardian controls"
               onPress={onSignIn ? signInToHub : (() => router.push('/guardian-tools'))} style={s.icon}><Ionicons name="compass-outline" size={22} color="#F4F0E6" /></Pressable>
           </View>
@@ -411,7 +438,7 @@ export function WorldHub({ onSignIn }: { onSignIn?: (world?: string) => void } =
             <ScrollView contentContainerStyle={s.sheetList}>
               {WORLDS.map(world => (
                 <Pressable key={world.id} accessibilityRole="button" accessibilityLabel={world.name}
-                  accessibilityHint={onSignIn ? 'Opens a read-only preview of this world' : 'Enters this world'}
+                  accessibilityHint={onSignIn ? 'Enters the full guest world; private tools stay locked' : 'Enters this world'}
                   onPress={() => openPortal(world.id)} style={({ pressed }) => [s.worldRow, pressed && s.pressed]}>
                   <View style={s.worldThumb}>
                     <Image source={lockedPortalArtwork[world.id]} style={StyleSheet.absoluteFill} contentFit="contain" accessible={false} />
@@ -457,10 +484,11 @@ const s = StyleSheet.create({
   worldName: { color: '#FFFFFF', fontSize: 15, fontWeight: '800', letterSpacing: .4 },
   worldDetail: { color: '#C9CEDA', fontSize: 12, marginTop: 2 },
   guestExplorer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#070912' },
+  guestScene: { flex: 1, minHeight: 0, backgroundColor: '#030713' },
   guestToolbar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 },
   guestBack: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   guestLink: { color: '#E8D8AE', fontSize: 14, fontWeight: '700' },
-  guestCover: { minHeight: 113, justifyContent: 'flex-end', padding: 16, overflow: 'hidden' },
+  guestCover: { minHeight: 92, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 12, overflow: 'hidden', borderTopWidth: 1, borderTopColor: '#E8D0A433', backgroundColor: '#0A0C13' },
   previewTitle: { color: '#FFFFFF', fontSize: 25, fontWeight: '800' },
   previewDetail: { color: '#F4F0E6', fontSize: 14, lineHeight: 20 },
   previewEnter: { flexDirection: 'row', gap: 8, alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 15, borderRadius: 22, backgroundColor: '#F3DFC0' },

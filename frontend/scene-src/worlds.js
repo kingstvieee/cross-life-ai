@@ -1787,7 +1787,7 @@ if (renderer) {
   ({hub,home,work,creativity:()=>dreams(),wellbeing:health,relationships:()=>singles?singlesLounge():love(),events:village,style:closet,staarverse,staarsonic:studio,diggitstaar})[world]();
   const previewWorldObjects=scene.children.filter(object=>!previewBaseline.has(object));
   function importApprovedWorld() {
-    if(world==='hub'||readOnly)return;
+    if(world==='hub')return;
     const variant=world==='relationships' ? (singles?'singles':'realm') :
       ({home:'residence',work:'command',creativity:'dream',wellbeing:'health',events:'village',style:'closet',staarverse:'universe',staarsonic:'studio',diggitstaar:'workstation'})[world];
     const qaWorld=worldQaEnabled&&window.STAAR_PRIVATE_WORLDS_QA?.[world+'-'+variant];
@@ -1825,7 +1825,7 @@ if (renderer) {
         for(const item of previewWorldObjects)item.visible=false;
         clickable.length=0;
         importedControls=modelControls(model,world);
-        clickable.push(...importedControls.map(control=>control.node));
+        if(!readOnly)clickable.push(...importedControls.map(control=>control.node));
         scene.add(model);
         modelMotions.push(createModelMotion(model,gltf.animations,{reducedMotion:reduced}));
         // Mobile LODs must load a separately hash-verified collision proxy.

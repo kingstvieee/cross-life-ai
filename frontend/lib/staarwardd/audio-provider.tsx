@@ -46,8 +46,13 @@ type AudioContextValue = AudioSettings & {
 };
 
 const STORAGE_KEY = "staarwardd.v13.audio-settings";
-const QUIET_KEY = "staarwardd.guardian.voice-quiet.v1";
-const DEFAULT_SETTINGS: AudioSettings = { master: false, music: false, ambience: false, voice: true, volume: 0.28 };
+// Build 125 deliberately starts a new local quiet-preference generation. Build 124
+// shipped with voice disabled by default, so carrying that stale device state forward
+// would keep the Guardian silent even after the source default is repaired.
+const QUIET_KEY = "staarwardd.guardian.voice-quiet.v2";
+const AUDIO_MIGRATION_KEY = "staarwardd.v14.guardian-voice-default-on";
+const DEFAULT_SETTINGS: AudioSettings = { master: true, music: false, ambience: false, voice: true, volume: 0.72 };
+const LEGACY_SILENT_DEFAULTS: AudioSettings = { master: false, music: false, ambience: false, voice: true, volume: 0.28 };
 const AudioContext = createContext<AudioContextValue | null>(null);
 
 // On web, browsers need real URLs with an audio/mpeg MIME type; the same files are
@@ -201,14 +206,31 @@ export function StaarAudioProvider({ children }: PropsWithChildren) {
     void Promise.all([
       AsyncStorage.getItem(QUIET_KEY).catch(() => null),
       AsyncStorage.getItem(STORAGE_KEY).catch(() => null),
-    ]).then(([savedQuiet, savedSettings]) => {
+      AsyncStorage.getItem(AUDIO_MIGRATION_KEY).catch(() => null),
+    ]).then(([savedQuiet, savedSettings, migrated]) => {
       if (!alive) return;
+      let next = DEFAULT_SETTINGS;
       if (savedSettings) {
-        try {
-          settingsRef.current = { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) };
-          setSettings(settingsRef.current);
-        } catch { /* preserve safe defaults */ }
+        try { next = { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) }; }
+        catch { /* preserve repaired defaults */ }
       }
+      const isLegacySilentDefault =
+        next.master === LEGACY_SILENT_DEFAULTS.master &&
+        next.music === LEGACY_SILENT_DEFAULTS.music &&
+        next.ambience === LEGACY_SILENT_DEFAULTS.ambience &&
+        next.voice === LEGACY_SILENT_DEFAULTS.voice &&
+        Math.abs(next.volume - LEGACY_SILENT_DEFAULTS.volume) < 0.001;
+      if (migrated !== 'done' && isLegacySilentDefault) {
+        next = { ...next, master: true, voice: true, volume: DEFAULT_SETTINGS.volume };
+        void AsyncStorage.multiSet([
+          [STORAGE_KEY, JSON.stringify(next)],
+          [AUDIO_MIGRATION_KEY, 'done'],
+        ]);
+      } else if (migrated !== 'done') {
+        void AsyncStorage.setItem(AUDIO_MIGRATION_KEY, 'done');
+      }
+      settingsRef.current = next;
+      setSettings(next);
       localQuietRef.current = savedQuiet === 'true';
       applyEffectiveQuiet(guardianQuietOnDevice(localQuietRef.current, accountQuietRef.current));
       audioHydratedRef.current = true;
@@ -367,7 +389,7 @@ export function StaarAudioProvider({ children }: PropsWithChildren) {
   });
 
   const playDeviceSpeech = useCallback(async (text: string, rate: number, requestId: number, taskId: string, utteranceId: string) => {
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: false, shouldPlayInBackground: false }).catch(() => {});
+    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => {});
     const voices = await Speech.getAvailableVoicesAsync().catch(() => []);
     if (requestId !== speechRequest.current || !canSpeakNow()) return false;
     const installed = voices.find(voice => voice.language === 'en-GB');
