@@ -60,7 +60,8 @@ if (guardianPresentation) {
 const immersiveHub = world === 'hub' && !guardianPresentation;
 const reduced =window.STAAR_REDUCE_GUARDIAN_MOTION === true || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const readOnly = window.STAAR_SCENE_READ_ONLY === true;
-const canvas = document.querySelector('canvas');
+let canvas = document.querySelector('canvas');
+const browserRuntime = !window.ReactNativeWebView;
 const session = window.STAAR_SCENE_SESSION || '';
 const report = (type, data = {}) => {
   if (readOnly && type !== 'ready' && type !== 'unavailable') return;
@@ -84,12 +85,22 @@ const addNavigationFallback = () => {
   }
 };
 let renderer;
-try { renderer = new T.WebGLRenderer({ canvas, alpha: guardianPresentation, antialias: true, powerPreference: 'low-power' }); }
+const rendererOptions = { alpha: guardianPresentation, antialias: true, powerPreference: 'low-power' };
+try { renderer = new T.WebGLRenderer({ canvas, ...rendererOptions }); }
 catch {
-  document.querySelector('#status').textContent = readOnly ? 'The guest 3D preview is unavailable on this device.' : '3D rendering is unavailable on this device. Navigation remains available below.';
-  document.querySelector('#reset').hidden = true;
-  addNavigationFallback();
-  report('unavailable');
+  if (browserRuntime) {
+    // Retry on a fresh canvas: a failed context can leave the original unusable.
+    const replacement = canvas.cloneNode(false);
+    canvas.replaceWith(replacement); canvas = replacement;
+    try { renderer = new T.WebGLRenderer({ canvas, ...rendererOptions, antialias: false, powerPreference: 'default' }); }
+    catch { /* Unsupported WebGL2 must remain an honest fallback. */ }
+  }
+  if (!renderer) {
+    document.querySelector('#status').textContent = readOnly ? 'The guest 3D preview is unavailable on this device.' : '3D rendering is unavailable on this device. Navigation remains available below.';
+    document.querySelector('#reset').hidden = true;
+    addNavigationFallback();
+    report('unavailable', { reason: 'webgl_context_unavailable' });
+  }
 }
 if (renderer) {
   const scene = new T.Scene();
@@ -112,11 +123,17 @@ if (renderer) {
   // faithful (no hue shift) while still rolling off bright highlights for bloom.
   renderer.toneMapping = immersiveHub ? T.NeutralToneMapping : T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = immersiveHub ? 1 : 1.1;
-  const env = immersiveHub ? hubEnvironment() : (() => {
+  const createEnvironment = () => immersiveHub ? hubEnvironment() : (() => {
     const room = new RoomEnvironment(), pmrem = new T.PMREMGenerator(renderer);
     const target = pmrem.fromScene(room, .04); room.dispose(); pmrem.dispose(); return target;
   })();
-  scene.environment = env.texture;
+  let env;
+  try { env = createEnvironment(); } catch (error) {
+    if (!browserRuntime) throw error;
+    // Direct lights remain available when reflection prefiltering fails.
+    renderer.setRenderTarget(null);
+  }
+  if (env) scene.environment = env.texture;
   scene.add(new T.HemisphereLight('#d6edff', '#392818', immersiveHub ? .35 : bright ? 3 : 1.6));
   if (immersiveHub) scene.add(new T.AmbientLight('#cbd5ff', .45));
   for (const [color, intensity, position] of immersiveHub
@@ -1876,7 +1893,11 @@ if (renderer) {
       animated.forEach(fn=>fn(activeSeconds));
       if(hubRig){hubRig.update(delta);hubAlignBackdrop();if(!reduced)hubAdaptiveResolution(delta);}else controls.update();
       const renderStart=guardianDeviceQa ? performance.now() : 0;
-      if(hubBloom)hubBloom.render(delta);else renderer.render(scene,camera);
+      if(hubBloom && browserRuntime){
+        try { hubBloom.render(delta); }
+        catch { hubDropBloom(); renderer.setRenderTarget(null); renderer.render(scene,camera); }
+      }else if(hubBloom)hubBloom.render(delta);else renderer.render(scene,camera);
+      if(browserRuntime && renderer.getContext().isContextLost()) throw new Error('WebGL context lost');
       if (guardianArrivalPending) {
         guardianArrivalPending = false;
         report('guardian-arrived');
@@ -1942,6 +1963,6 @@ if (renderer) {
     :'Drag to explore · pinch or scroll to move closer · tap a labelled control';
   for(const g of clickable){const b=document.createElement('button');b.textContent=g.userData.label;b.addEventListener('click',()=>report('select',{action:g.userData.action}));document.querySelector('#actions').append(b);}
   canvas.addEventListener('webglcontextlost',e=>{worldPhysicsQa?.contextLost();e.preventDefault();visible=false;cancelAnimationFrame(frame);frame=0;document.querySelector('#reset').hidden=true;document.querySelector('#status').textContent='3D rendering stopped. Use the accessible world controls below to continue.';addNavigationFallback();report('unavailable');});
-  addEventListener('pagehide',()=>{window.removeEventListener('message',onHostFaceFrame);disposed=true;mountedGuardianFaceSha256=null;visible=false;cancelAnimationFrame(frame);modelMotions.forEach(motion=>motion.dispose());walkController?.dispose();guardianFaceMotion?.dispose();guardianNeckPoseQa?.dispose();controls.dispose();hubDropBloom();disposeModel(scene);env.dispose();renderer.dispose();});
+  addEventListener('pagehide',()=>{window.removeEventListener('message',onHostFaceFrame);disposed=true;mountedGuardianFaceSha256=null;visible=false;cancelAnimationFrame(frame);modelMotions.forEach(motion=>motion.dispose());walkController?.dispose();guardianFaceMotion?.dispose();guardianNeckPoseQa?.dispose();controls.dispose();hubDropBloom();disposeModel(scene);env?.dispose();renderer.dispose();});
 }
 
