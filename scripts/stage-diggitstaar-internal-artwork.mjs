@@ -16,12 +16,39 @@ if (process.env.STAAR_WINGED_SIGNED_INTERNAL_REVIEW !== '1') {
 }
 const source = process.argv[2];
 if (!source) throw new Error('Provide the owner’s exact studio artwork JPEG.');
-const bytes = await readFile(source);
+const expectedSize = 800886;
+async function retrievePrivateMaster() {
+  if (process.env.STAAR_PRIVATE_PORTAL_ARTWORK_AUTHORIZED !== '1') {
+    throw new Error('Protected artwork retrieval is not authorized.');
+  }
+  const token = process.env.STAAR_DIGGITSTAAR_DRIVE_ACCESS_TOKEN;
+  if (!token) throw new Error('BLOCKED: configure the private Drive access token in the protected Codemagic environment.');
+  try {
+    const response = await fetch('https://www.googleapis.com/drive/v3/files/1y99Bm9hzpm2_EU-V6U2qMb_d-cAPURoD?alt=media', {
+      headers: { Authorization: 'Bearer ' + token },
+      redirect: 'error',
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!response.ok || !response.body) throw new Error('Private retrieval failed.');
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.byteLength;
+      if (size > expectedSize) throw new Error('Artwork exceeds approved size.');
+      chunks.push(Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks, size);
+  } catch {
+    throw new Error('BLOCKED: authenticated private Drive artwork retrieval failed.');
+  }
+}
+const bytes = source === '--private-drive' ? await retrievePrivateMaster() : await readFile(source);
+if (bytes.length !== expectedSize) throw new Error('DIGGITSTAAR artwork does not match approved size.');
 if (createHash('sha256').update(bytes).digest('hex') !== expectedSha256) {
   throw new Error('DIGGITSTAAR studio artwork does not match the approved master.');
 }
-await mkdir(assetDir, { recursive: true });
-await writeFile(temporaryAsset, bytes);
+await mkdir(assetDir, { recursive: true, mode: 0o700 });
+await writeFile(temporaryAsset, bytes, { mode: 0o600, flag: 'wx' });
 await rename(temporaryAsset, asset);
-await writeFile(module, moduleText);
+await writeFile(module, moduleText, { mode: 0o600, flag: 'wx' });
 console.log('Staged exact owner-approved DIGGITSTAAR artwork for the internal iOS candidate.');

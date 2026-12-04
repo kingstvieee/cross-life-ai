@@ -93,6 +93,7 @@ workflows:
         STAAR_INTERNAL_TESTFLIGHT_GUARDIAN: '1'
         STAAR_INTERNAL_HOME_REVIEW: '1'
         STAAR_WINGED_SIGNED_INTERNAL_REVIEW: '1'
+        STAAR_PRIVATE_PORTAL_ARTWORK_AUTHORIZED: '1'
         STAAR_IPHONE_ONLY_QA: '0'
         EXPO_PUBLIC_GUARDIAN_DEVICE_QA: '0'
         EXPO_PUBLIC_WORLD_COLLISION_QA: '0'
@@ -142,15 +143,8 @@ workflows:
       - name: Validate and stage the protected DIGGITSTAAR master
         script: |
           set -eu
-          # The exact JPEG is supplied privately on the temporary runner.
-          if [ "${STAAR_DIGGITSTAAR_MANUAL_TRANSFER:-}" = 1 ] || [ -z "${STAAR_DIGGITSTAAR_MASTER_PATH:-}" ]; then
-            : "${HOME:?missing runner home}"
-            export STAAR_DIGGITSTAAR_MANUAL_TRANSFER=1
-            export STAAR_DIGGITSTAAR_MASTER_PATH="$HOME/.staar-internal-handoff/studio.jpeg"
-            export STAAR_DIGGITSTAAR_WAIT_SECONDS=180
-          fi
-          node scripts/wait-for-diggitstaar-internal-artwork.mjs
-          node scripts/stage-diggitstaar-internal-artwork.mjs "$STAAR_DIGGITSTAAR_MASTER_PATH"
+          umask 077
+          node scripts/stage-diggitstaar-internal-artwork.mjs --private-drive
       - name: Resolve next internal TestFlight build number
         script: |
           set -eu
