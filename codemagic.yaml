@@ -140,13 +140,13 @@ workflows:
           target=frontend/scene-src/assets/private-guardian-qa/guardian-winged-review.glb
           curl --proto "=https" --proto-redir "=https" --location --fail --silent --show-error --max-time 120 --max-filesize 6000000 --output "$target" "https://drive.usercontent.google.com/download?export=download&confirm=t&id=${STAAR_WINGED_REVIEW_DRIVE_ID}"
           echo "4a06b9a96e0ea6068394b9ccb1a2c74d61c455a94ddd201a935268309d4c961f  $target" | shasum -a 256 -c -
-      - name: Validate and stage the protected DIGGITSTAAR master
+      - name: Validate and stage the bundled DIGGITSTAAR master
         script: |
           set -eu
           umask 077
-          export STAAR_DIGGITSTAAR_MASTER_PATH="$HOME/.staar-internal-handoff/studio.jpeg"
-          bash scripts/restore-diggitstaar-artwork.sh private-encrypted/diggitstaar-studio.jpeg.enc
-          node scripts/stage-diggitstaar-internal-artwork.mjs "$STAAR_DIGGITSTAAR_MASTER_PATH"
+          test "$(wc -c < diggitsaar-studio.jpeg | tr -d ' ')" = 800886
+          echo 'd40d9bf127137782cede02b4b2ce1d97d84653bec0519bf0e0b03828fb1aa503  diggitsaar-studio.jpeg' | shasum -a 256 -c -
+          node scripts/stage-diggitstaar-internal-artwork.mjs "$PWD/diggitsaar-studio.jpeg"
       - name: Resolve next internal TestFlight build number
         script: |
           set -eu
