@@ -42,8 +42,10 @@ export function AccessBoundary({ children }: { children: React.ReactNode }) {
   // Account providers and private routes stay unmounted until sign-in.
   return (
     <StaarAudioProvider>
-      <WorldHub onSignIn={openSignIn} />
-      <Modal visible={showSignIn} animationType="fade" presentationStyle="overFullScreen" transparent
+      {Platform.OS === 'web' && showSignIn
+        ? <SignInScreen onBackToHub={closeSignIn} backLabel={pendingGuestPortal.current ? 'Back to portal' : 'Back to Home'} />
+        : <WorldHub onSignIn={openSignIn} />}
+      <Modal visible={Platform.OS !== 'web' && showSignIn} animationType="fade" presentationStyle="overFullScreen" transparent
         onRequestClose={closeSignIn}>
         <SignInScreen onBackToHub={closeSignIn} backLabel={pendingGuestPortal.current ? 'Back to portal' : 'Back to Home'} />
       </Modal>

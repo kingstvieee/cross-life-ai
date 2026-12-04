@@ -77,3 +77,9 @@ test('pending guest sign-in accepts only ten local destinations and only mounts 
   assert.match(boundary, /if \(!navigation\?\.key\) return;[\s\S]*pending\.current = null;\s*router\.push\(\{ pathname: '\/environment', params: \{ world \}/);
   assert.match(boundary, /const closeSignIn = \(\) => \{\s*pending\.current|const closeSignIn = \(\) => \{\s*pendingGuestPortal\.current = null/);
 });
+
+ test('web sign-in replaces the guest renderer instead of depending on a modal overlay', () => {
+  const boundary = read('../components/staarwardd/access-boundary.tsx');
+  assert.match(boundary, /Platform.OS === 'web' && showSignIn[\s\S]*? <SignInScreen[\s\S]*?: <WorldHub onSignIn=\{openSignIn\}/);
+  assert.match(boundary, /<Modal visible=\{Platform.OS !== 'web' && showSignIn\}/);
+});
