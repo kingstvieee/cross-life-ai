@@ -14,6 +14,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
   const audio=useStaarAudio();
   const lastDispatch = useRef<SceneDispatch | null>(null);
   const sceneReady = useRef(false);
+  const sceneStartedAt = useRef(0);
   const [retryCount, setRetryCount] = useState(0);
   const session = useMemo(() => `${Date.now()}_${Math.random().toString(36).slice(2)}`, [world, variant, retryCount, guardianPresentation, reduceGuardianMotion, readOnly]);
   useEffect(()=>{
@@ -42,8 +43,17 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
   }, [world, readOnly, failed, onGuardianUnavailable]);
   useEffect(() => {
     sceneReady.current = false;
-    const watchdog = setTimeout(() => { if (!sceneReady.current) setFailedScene(sceneKey); }, 15000);
-    return () => clearTimeout(watchdog);
+    sceneStartedAt.current = 0;
+    // Count only foreground time; a hidden tab cannot deliver animation frames.
+    let foregroundMs = 0;
+    let lastTick = performance.now();
+    const watchdog = setInterval(() => {
+      const now = performance.now();
+      if (!document.hidden) foregroundMs += Math.min(now - lastTick, 1000);
+      lastTick = now;
+      if (!sceneReady.current && foregroundMs >= (sceneStartedAt.current ? 30000 : 15000)) setFailedScene(sceneKey);
+    }, 500);
+    return () => clearInterval(watchdog);
   }, [sceneKey, session]);
   useEffect(() => {
     const receive = (event: MessageEvent) => {
@@ -90,7 +100,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
       </button>)}
     </nav>
   </div>;
-  return <iframe key={`${sceneKey}:${retryCount}`} ref={iframe} onLoad={pushGuardianFrame} title={guardianPresentation ? 'Guardian' : `${world} navigable 3D environment`} srcDoc={html}
+  return <iframe key={`${sceneKey}:${retryCount}`} ref={iframe} onLoad={() => { sceneStartedAt.current = performance.now(); pushGuardianFrame(); }} title={guardianPresentation ? 'Guardian' : `${world} navigable 3D environment`} srcDoc={html}
     onError={() => setFailedScene(sceneKey)}
     sandbox="allow-scripts" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', minHeight: embedded ? 0 : 420, border: 0, display: 'block', background: guardianPresentation ? 'transparent' : '#030713' }} />;
 }
