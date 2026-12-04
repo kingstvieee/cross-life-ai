@@ -52,7 +52,8 @@ test('locked Home is the guest entry on every platform and private routes stay g
  ]);
  assert.ok(source.indexOf('if (user && !user.is_demo)') < source.indexOf('<WorldHub onSignIn='));
  assert.match(source, /<WorldHub onSignIn=\{openSignIn\} \/>/);
- assert.match(source, /<Modal visible=\{showSignIn\}/);
+ assert.match(source, /Platform.OS === 'web' && showSignIn[\s\S]*? <SignInScreen onBackToHub=\{closeSignIn\}[\s\S]*?: <WorldHub onSignIn=\{openSignIn\}/);
+ assert.match(source, /<Modal visible=\{Platform.OS !== 'web' && showSignIn\}/);
  assert.match(source, /<SignInScreen onBackToHub=\{closeSignIn\}/);
  assert.doesNotMatch(source, /GuestPreview|EXPO_PUBLIC_STAAR_HUB_INTERNAL_ENTRY/);
  assert.match(guest, /export \{ default \} from "\.\/landing"/);
