@@ -47,3 +47,11 @@ test('native cinematic configures foreground sound before playback without micro
   assert.match(nativePlayer, /subscription\.remove\(\)/);
   assert.ok(nativePlayer.indexOf("if (!audioSessionReady) return") < nativePlayer.lastIndexOf("player.play()"));
 });
+
+ test('web skip and end dismiss the overlay without an animation callback; native fade is retained', () => {
+  assert.match(boundary, /setPlaying\(false\);\s*setEntered\(true\);[\s\S]*?if \(Platform.OS === "web"\) \{\s*setVisible\(false\);\s*return;\s*\}[\s\S]*?Animated.timing\(opacity, \{ toValue: 0, duration: reduced \? 0 : 450, useNativeDriver: true \}\).start\(\(\) => setVisible\(false\)\)/);
+  assert.match(boundary, /onEnd=\{finish\}/);
+  assert.match(boundary, /accessibilityLabel="Skip startup film" onPress=\{finish\}/);
+  assert.match(webPlayer, /pointerEvents: "none"/);
+  assert.match(boundary, /setInstance\(value => value \+ 1\); setVisible\(true\)/);
+});
