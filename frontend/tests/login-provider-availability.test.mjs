@@ -14,9 +14,12 @@ test('only verified supported providers can be offered for sign in',()=>{
 });
 test('sign-in UI is explicit about disabled options; does not represent them as available',()=>{
  const ui=readFileSync(new URL('../components/staarwardd/access-boundary.tsx',import.meta.url),'utf8');
+ assert.match(ui,/fetchProviderStatus\(backendUrl\("\/api\/auth\/providers"\)/);
  assert.match(ui,/enabledLoginProviders\(data, Platform\.OS !== 'web'\)/);
  assert.match(ui,/disabled=\{!ready \|\| Boolean\(busy\)\}/);
- assert.match(ui,/CHECKING' : 'UNAVAILABLE'/);
+ assert.match(ui,/WAKING SERVICE/);
+ assert.match(ui,/Secure sign-in could not be reached/);
+ assert.match(ui,/Waking the secure sign-in service/);
 });
 
 test('native login cannot open an arbitrary unknown OAuth provider', () => {

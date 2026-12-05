@@ -6,6 +6,7 @@ import { useRootNavigationState, useRouter } from "expo-router";
 import { useAuth } from "@/src/auth";
 import { backendUrl } from "@/src/backend-config";
 import { enabledLoginProviders } from "@/src/login-provider-availability";
+import { fetchProviderStatus, PROVIDER_STATUS_WAKE_NOTICE_MS } from "@/src/provider-status";
 import { useStartupReplay } from "./startup-film";
 import { PORTALS } from "@/lib/staarwardd/portal-data";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,6 +25,14 @@ export function AccessBoundary({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (accountId) setShowSignIn(false);
   }, [accountId]);
+  useEffect(() => {
+    if (loading || accountId || showSignIn) return;
+    const controller = new AbortController();
+    // Wake the identity service while the guest explores the Hub, so opening
+    // sign-in does not begin with a Render cold-start delay.
+    void fetchProviderStatus(backendUrl("/api/auth/providers"), { signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [loading, accountId, showSignIn]);
 
   if (loading) return <View style={styles.page}><ActivityIndicator accessibilityLabel="Checking session" /></View>;
   if (user && !user.is_demo) return <Fragment key={user.user_id}>{user.onboarding_complete
@@ -78,25 +87,23 @@ export function SignInScreen({ onBackToHub, backLabel = 'Back to Home' }: { onBa
   const [checking, setChecking] = useState(true);
   const [checks, setChecks] = useState(0);
   const [providerCheckFailed, setProviderCheckFailed] = useState(false);
+  const [wakingService, setWakingService] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    setChecking(true); setProviderCheckFailed(false); setEnabled([]); setError('');
+    setChecking(true); setWakingService(false); setProviderCheckFailed(false); setEnabled([]); setError('');
+    const wakeNotice = setTimeout(() => { if (active) setWakingService(true); }, PROVIDER_STATUS_WAKE_NOTICE_MS);
     const failCheck = () => {
       if (!active) return;
-      setEnabled([]); setProviderCheckFailed(true); setChecking(false);
-      setError('Could not check sign-in. Retry, or go back to explore the portals.');
+      setEnabled([]); setProviderCheckFailed(true); setChecking(false); setWakingService(false);
+      setError('Secure sign-in could not be reached. Retry, or go back to explore the portals.');
     };
-    const timeout = setTimeout(() => { controller.abort(); failCheck(); }, 15000);
-    void Promise.resolve().then(() => fetch(backendUrl("/api/auth/providers"), { signal: controller.signal }))
-      .then(async r => {
-        if (!r.ok) throw new Error('provider_status_unavailable');
-        const data = await r.json();
-        if (!data || !Array.isArray(data.providers)) throw new Error('provider_status_invalid');
+    void fetchProviderStatus(backendUrl("/api/auth/providers"), { signal: controller.signal })
+      .then(data => {
         if (active && !controller.signal.aborted) setEnabled(enabledLoginProviders(data, Platform.OS !== 'web'));
-      }).catch(failCheck)
-      .finally(() => { clearTimeout(timeout); if (active) setChecking(false); });
-    return () => { active = false; clearTimeout(timeout); controller.abort(); };
+      }).catch(() => { if (!controller.signal.aborted) failCheck(); })
+      .finally(() => { clearTimeout(wakeNotice); if (active) { setChecking(false); setWakingService(false); } });
+    return () => { active = false; clearTimeout(wakeNotice); controller.abort(); };
   }, [checks]);
   const connect = async (name: string) => {
     if (busy) return;
@@ -133,10 +140,11 @@ export function SignInScreen({ onBackToHub, backLabel = 'Back to Home' }: { onBa
               onPress={() => void connect(id)}>
               <View style={styles.providerIcon}>{id === "email" || id === "apple" ? <Ionicons name={id === "apple" ? "logo-apple" : "mail-outline"} size={19} color="#DDE2E9" /> : <Text style={styles.providerGlyph}>{glyph}</Text>}</View>
               <Text style={styles.providerLabel}>Continue with {label}</Text>
-              {busy === id ? <ActivityIndicator color="#CFD6DE" /> : !ready ? <Text style={styles.soon}>{checking ? 'CHECKING' : 'UNAVAILABLE'}</Text> : <Ionicons name="arrow-forward" size={16} color="#CFD6DE" />}
+              {busy === id ? <ActivityIndicator color="#CFD6DE" /> : !ready ? <Text style={styles.soon}>{checking ? (wakingService ? 'WAKING SERVICE' : 'CHECKING') : 'UNAVAILABLE'}</Text> : <Ionicons name="arrow-forward" size={16} color="#CFD6DE" />}
             </Pressable>;
           })}
         </View>
+        {wakingService && checking ? <Text accessibilityLiveRegion="polite" style={styles.copy}>Waking the secure sign-in service. This can take up to a minute after inactivity.</Text> : null}
         {error ? <Text accessibilityRole="alert" style={styles.copy}>{error}</Text> : null}
         {providerCheckFailed && !checking && <Pressable accessibilityRole="button" accessibilityLabel="Retry sign-in check"
           style={styles.retry} onPress={() => setChecks(value => value + 1)}><Text style={styles.providerLabel}>Retry sign-in check</Text></Pressable>}
