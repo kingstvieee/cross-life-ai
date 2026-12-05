@@ -76,6 +76,22 @@ export const PRIVATE_BUILD248_TITANIUM_EAR_CLEANUP_REVIEW_ONLY_SHA256 = '3b3ccef
 export const PRIVATE_BUILD249_FACE_COLLAR_REVIEW_SHA256 = 'f2465c2a670af1e22d884689253bffc6ade39094313d11be7269f00e26774114' as const;
 // Build250 material/neck repair remains private pending owner/device sign-off.
 export const PRIVATE_BUILD250_CHROME_NECK_REVIEW_SHA256 = '057099cac71e04d6e1282b23fb52c9d593b8c1a4e055309254ca1f5609a42134' as const;
+// B254 winged prefitted review build (owner-locked Build 229 finish on the winged body): private QA only.
+export const PRIVATE_B254_WINGED_REVIEW_ONLY_SHA256 = '65e8ec7cc939a36871e8b2186aba778c6bc821c2d09f1497c693b96752a31ed5' as const;
+// B255 = B254 + Land airborne-drift fix: private QA only.
+export const PRIVATE_B255_WINGED_REVIEW_ONLY_SHA256 = '15a62b7a8cecc4b93c4209e3a409d19ab122dcf4fc556566f05c04cad6e589fa' as const;
+// Owner instruction 2026-12-01: the Build 229 black titanium + gold finish is locked on the winged body too.
+export const LOCKED_WINGED_BODY_ARMOR_FINISH = Object.freeze({
+  ownerSelected: true,
+  name: 'black titanium + gold (Build 229 finish on the winged body)',
+  materialVariantName: LOCKED_BUILD229_FULLBODY_ARMOR_FINISH.materialVariantName,
+  variantIndex: 1,
+  wingedBodySourceSha256: '4a06b9a96e0ea6068394b9ccb1a2c74d61c455a94ddd201a935268309d4c961f',
+  scope: 'winged body armour, high collar and emblem finish only',
+  bodyRigAccepted: false,
+  deviceVerified: false,
+  appleReleaseApproved: false,
+} as const);
 export const REJECTED_LEGACY_GUARDIAN_MODEL_SHA256 = Object.freeze([
   'da1848abf56884827abe3315a7ed2108a4301eb62be9bfd5b6d0e058354e8395',
   'e6e81a37cbc142c4d82fe8aff53adce3fb39b18f364aac18b599dccb4a80b8a1',
@@ -126,6 +142,8 @@ export function canActivateArmoredGuardian3D(
     && evidence.rigModelSha256 !== PRIVATE_BUILD248_TITANIUM_EAR_CLEANUP_REVIEW_ONLY_SHA256
     && evidence.rigModelSha256 !== PRIVATE_BUILD249_FACE_COLLAR_REVIEW_SHA256
     && evidence.rigModelSha256 !== PRIVATE_BUILD250_CHROME_NECK_REVIEW_SHA256
+    && evidence.rigModelSha256 !== PRIVATE_B254_WINGED_REVIEW_ONLY_SHA256
+    && evidence.rigModelSha256 !== PRIVATE_B255_WINGED_REVIEW_ONLY_SHA256
     && !REJECTED_LEGACY_GUARDIAN_MODEL_SHA256.includes(evidence.rigModelSha256)
     && evidence.identityAssetId.trim().length > 0
     && evidence.founderApprovedRig === true

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import {inspectGuardianMorphGeometry} from './guardian-morph-qa.mjs';
-import {validateLockedGuardianBlackTitaniumFinish} from './locked-guardian-armor-finish.mjs';
+import {validateLockedGuardianArmorFinish} from './locked-guardian-armor-finish.mjs';
 
 export const ARMORED_SOURCE_SHA256 = 'd7f18158a91778a7f3ce97c7326b1c75afefdc792c77ab02c4fead0e3ffa659c';
 export const REAL_FACE_SOURCE_SHA256 = Object.freeze({
@@ -57,6 +57,10 @@ export const PRIVATE_BUILD248_TITANIUM_EAR_CLEANUP_REVIEW_ONLY_SHA256 = '3b3ccef
 export const PRIVATE_BUILD249_FACE_COLLAR_REVIEW_SHA256 = 'f2465c2a670af1e22d884689253bffc6ade39094313d11be7269f00e26774114';
 // Build250 material/neck repair remains private pending owner/device sign-off.
 export const PRIVATE_BUILD250_CHROME_NECK_REVIEW_SHA256 = '057099cac71e04d6e1282b23fb52c9d593b8c1a4e055309254ca1f5609a42134';
+// B254 winged prefitted review build: private QA only, no owner / device / release acceptance.
+export const PRIVATE_B254_WINGED_REVIEW_ONLY_SHA256 = '65e8ec7cc939a36871e8b2186aba778c6bc821c2d09f1497c693b96752a31ed5';
+// B255 = B254 + Land airborne-drift fix: private QA only, no owner / device / release acceptance.
+export const PRIVATE_B255_WINGED_REVIEW_ONLY_SHA256 = '15a62b7a8cecc4b93c4209e3a409d19ab122dcf4fc556566f05c04cad6e589fa';
 export const REJECTED_LEGACY_GUARDIAN_MODEL_SHA256 = Object.freeze([
   'da1848abf56884827abe3315a7ed2108a4301eb62be9bfd5b6d0e058354e8395',
   'e6e81a37cbc142c4d82fe8aff53adce3fb39b18f364aac18b599dccb4a80b8a1',
@@ -89,6 +93,8 @@ export function assertGuardianModelNotRejected(modelSha256) {
   if (modelSha256 === PRIVATE_BUILD248_TITANIUM_EAR_CLEANUP_REVIEW_ONLY_SHA256) fail('build248_titanium_not_final_artist_or_device_approved');
   if (modelSha256 === PRIVATE_BUILD249_FACE_COLLAR_REVIEW_SHA256) fail('build249_private_likeness_and_device_not_approved');
   if (modelSha256 === PRIVATE_BUILD250_CHROME_NECK_REVIEW_SHA256) fail('build250_private_art_device_not_approved');
+  if (modelSha256 === PRIVATE_B254_WINGED_REVIEW_ONLY_SHA256) fail('b254_private_winged_review_not_owner_device_approved');
+  if (modelSha256 === PRIVATE_B255_WINGED_REVIEW_ONLY_SHA256) fail('b255_private_winged_review_not_owner_device_approved');
   if (REJECTED_LEGACY_GUARDIAN_MODEL_SHA256.includes(modelSha256)) fail('legacy_face_not_approved');
 }
 
@@ -134,7 +140,7 @@ export function validateArmoredGuardianGlb(bytes, receipt) {
 
   const sha=createHash('sha256').update(bytes).digest('hex');
   assertGuardianModelNotRejected(sha);
-  const armorFinish=validateLockedGuardianBlackTitaniumFinish(gltf);
+  const armorFinish=validateLockedGuardianArmorFinish(gltf,bytes.subarray(binOffset+8,binOffset+8+binLength),b=>createHash('sha256').update(b).digest('hex'));
   if (!isSha(receipt.rigModelSha256) || receipt.rigModelSha256 !== sha) fail('model_hash_mismatch');
   if (!RECEIPT_KEYS.every(k=>receipt[k]===true) || typeof receipt.identityAssetId!=='string' || !/^[a-zA-Z0-9_-]{1,96}$/.test(receipt.identityAssetId)) fail('approval_not_verified');
   if (receipt.exportRightsConfirmed !== true) fail('missing_export_rights');
