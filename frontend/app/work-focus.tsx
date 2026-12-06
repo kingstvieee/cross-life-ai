@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { useAuth } from '@/src/auth';
 import { cleanWorkFocus, workFocusHandoff, workFocusHubPreferenceKey, workFocusKey } from '@/src/work-focus';
@@ -14,6 +14,8 @@ export default function WorkFocus() {
 
 function OwnerWorkFocus({ owner, api }: { owner: string; api: ReturnType<typeof useAuth>['api'] }) {
   const router = useRouter();
+  const {section}=useLocalSearchParams<{section?:string}>();
+  const sectionHeading=section==='save'?'Save project focus':section==='visibility'?'Hub focus visibility':section==='review'?'Guardian project review':'Current Work';
   const [title, setTitle] = useState('');
   const [saved, setSaved] = useState('');
   const [tasks, setTasks] = useState<string[]>([]);
@@ -89,7 +91,7 @@ function OwnerWorkFocus({ owner, api }: { owner: string; api: ReturnType<typeof 
   return <SafeAreaView style={{ flex: 1, backgroundColor: '#080B10' }}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 13 }}>
       {button('Back', () => router.back())}
-      <Text accessibilityRole="header" style={{ fontSize: 28, color: '#F1F4F8' }}>Current Work</Text>
+      <Text accessibilityRole="header" style={{ fontSize: 28, color: '#F1F4F8' }}>{sectionHeading}</Text>
       <Text style={{ color: '#C5CEDB' }}>{status}</Text>
       {tasks.map(task => button(task, () => setTitle(task)))}
       <TextInput accessibilityLabel="Project or task name" placeholder="Name a project" placeholderTextColor="#AAB3C3"

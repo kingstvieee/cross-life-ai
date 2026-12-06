@@ -41,7 +41,7 @@ type AudioContextValue = AudioSettings & {
   playAmbient: (key: AmbientKey) => void;
   stopAmbient: () => void;
   playCue: (cue: CinematicCue) => void;
-  speak: (text: string, rate?: number, speaker?: 'guardian') => Promise<boolean>;
+  speak: (text: string, rate?: number, speaker?: 'guardian' | 'guardian-synchronized') => Promise<boolean>;
   stopAll: () => void;
 };
 
@@ -428,7 +428,7 @@ export function StaarAudioProvider({ children }: PropsWithChildren) {
     return playDeviceSpeech(GUEST_GUARDIAN_WELCOME, 0.95, requestId, taskId, utteranceId);
   }, [playDeviceSpeech, stopSpeech, user?.user_id, user?.is_demo]);
 
-  const speak = useCallback(async (text: string, rate = 0.95, speaker?: 'guardian') => {
+  const speak = useCallback(async (text: string, rate = 0.95, speaker?: 'guardian' | 'guardian-synchronized') => {
     if (!user || user.is_demo || !canSpeakNow() || !text.trim()) return false;
     const requestId = ++speechRequest.current;
     setVoicePlaybackActive(false);
@@ -443,12 +443,13 @@ export function StaarAudioProvider({ children }: PropsWithChildren) {
     try {
       let completed = false;
       await playServerSpeech(async signal => {
-        const endpoint = speaker === 'guardian' ? '/api/guardian/speak-line' : '/api/companion/speak';
-        const limit = speaker === 'guardian' ? 480 : 2000;
+        const endpoint = speaker === 'guardian' || speaker === 'guardian-synchronized' ? '/api/guardian/speak-line' : '/api/companion/speak';
+        const limit = speaker === 'guardian' || speaker === 'guardian-synchronized' ? 480 : 2000;
         const response = await api(endpoint, { method: 'POST', signal, body: JSON.stringify({ text: text.slice(0, limit) }) });
         return response;
       }, {
         volume: settingsRef.current.volume,
+        requireAlignment: speaker === 'guardian-synchronized',
         resolveAlignment: async (clip,signal) => {
           const exactRigSha=guardianRigShaRef.current;
           if(!exactRigSha||signal.aborted||speechQuietRef.current) return null;
@@ -487,6 +488,13 @@ export function StaarAudioProvider({ children }: PropsWithChildren) {
     } catch {
       if (requestId !== speechRequest.current || speechQuietRef.current) return false;
       setVoicePlaybackActive(false);
+      if(speaker==='guardian-synchronized'){
+        setGuardianAudioFrame(null);
+        setVoiceNotice('Synchronized Guardian voice unavailable. No device voice substituted.');
+        dispatchGuardianSpeech({type:'TASK_COMPLETED',taskId});
+        dispatchGuardianSpeech({type:'UTTERANCE_ENDED',utteranceId});
+        return false;
+      }
       setVoiceNotice('Using installed device speech. Server voice is unavailable.');
       return playDeviceSpeech(text, rate, requestId, taskId, utteranceId);
     }

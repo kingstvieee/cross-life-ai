@@ -63,6 +63,43 @@ test('a genuine tap on any visible ring card requests entry immediately', () => 
   assert.deepEqual(tapRing('stage'), { ...noEntry, pulse: 1 });
 });
 
+test('a genuine ring tap opens visible cards without letting intro reveal retarget the tap', () => {
+  const renderer = read('../scene-src/worlds.js');
+  const start = renderer.indexOf('function tap(x, y)');
+  const end = renderer.indexOf('// Touch: one finger', start);
+  assert.ok(start >= 0 && end > start, 'real ring tap handler was located');
+  const source = renderer.slice(start, end);
+  const drive = ({target, intro, ignite = 0, focus = 0}) => {
+    const trace = [];
+    const st = {intro, focus, pulse: 0};
+    const env = {
+      st, hubPortals: [{ignite}, {ignite}],
+      pick: (x, y) => { trace.push(['pick', x, y, st.intro]); return target; },
+      skipIntro: () => { trace.push(['skip']); st.intro = false; },
+      draw: () => trace.push(['draw']),
+      ui: { interacted: () => trace.push(['interacted']) },
+      enter: index => trace.push(['enter', index]),
+    };
+    runInNewContext(source + '\ntap(20, 30);', env);
+    return {trace, pulse: st.pulse};
+  };
+  const entry = idx => [['interacted'], ['enter', idx]];
+  const inspect = (data, result, pulse = 0) => assert.deepEqual(drive(data), {
+    trace: [['pick', 20, 30, data.intro], ['skip'], ['draw'], ...result], pulse,
+  });
+  inspect({target: 0, intro: true, ignite: .25}, entry(0));
+  inspect({target: 1, intro: false}, entry(1));
+  inspect({target: 1, intro: true, ignite: .249}, []);
+  inspect({target: null, intro: true}, []);
+  inspect({target: 'stage', intro: true}, [['draw']], 1);
+  // B255: visible geometry must determine occlusion.
+  const pick = renderer.slice(renderer.indexOf('function pickNdc(x, y)'), renderer.indexOf('function pick(clientX, clientY)'));
+  assert.match(pick, /ray\.intersectObjects\(hubProxies, false\)\[0\]/);
+  assert.match(pick, /if \(hubStage\.guardian\) solids\.push\(hubStage\.guardian\)/);
+  assert.match(pick, /front\.distance < card\.distance/);
+  assert.doesNotMatch(renderer, /CylinderGeometry\(1\.05, 1\.05, 3\.9/);
+});
+
 import { portalDestination, sceneAction } from '../src/scene-events.ts';
 import { worldIds } from '../scene-src/navigation.js';
 

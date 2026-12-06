@@ -9,13 +9,13 @@ import {createApprovedGuardianFaceMotion} from './guardian-face-motion.js';
 import {applyGuardianSpeechFrame} from './guardian-speech-bridge.js';
 
 const [bodyPath,facePath,wavPath,alignmentPath]=process.argv.slice(2);
-if(!alignmentPath)throw Error('Usage: node check-local-winged-guardian.mjs BODY.glb FACE.glb VOICE.wav ALIGNMENT.json');
-const env={STAAR_LOCAL_WINGED_GUARDIAN_QA_GLB:bodyPath,STAAR_LOCAL_GUARDIAN_FACE_QA_GLB:facePath};
+if(!alignmentPath)throw Error('Usage: node check-local-winged-guardian.mjs BODY.glb FACE.glb|- VOICE.wav ALIGNMENT.json  ("-" for the prefitted B254 file)');
+const env={STAAR_LOCAL_WINGED_GUARDIAN_QA_GLB:bodyPath,...(facePath==='-'?{}:{STAAR_LOCAL_GUARDIAN_FACE_QA_GLB:facePath})};
 assert.equal(await loadPrivateWingedGuardian({}),null);
 for(const flags of [{CI:'1'},{EAS_BUILD_PROFILE:'production'},{STAAR_INTERNAL_TESTFLIGHT_GUARDIAN:'1'},{STAAR_PRIVATE_DEVICE_QA_BUILD:'1'}]){
   await assert.rejects(loadPrivateWingedGuardian({...env,...flags}),/only be bundled for local QA/);
 }
-await assert.rejects(loadPrivateWingedGuardian({...env,STAAR_LOCAL_GUARDIAN_FACE_QA_GLB:bodyPath}),/Unexpected local/);
+if(facePath!=='-')await assert.rejects(loadPrivateWingedGuardian({...env,STAAR_LOCAL_GUARDIAN_FACE_QA_GLB:bodyPath}),/Unexpected local/);
 const asset=await loadPrivateWingedGuardian(env);
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
@@ -23,13 +23,14 @@ function parse(base64){
   const bytes=Buffer.from(base64,'base64');
   return new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
 }
-const [{scene:body,animations},{scene:face}]=await Promise.all([parse(asset.glbBase64),parse(asset.faceGlbBase64)]);
+const {scene:body,animations}=await parse(asset.glbBase64);
+const face=asset.prefittedFace?body:(await parse(asset.faceGlbBase64)).scene;
 const wingPose=createPrivateWingPose(body,animations);
-mountPrivateSpeakingFace(body,face);
+if(!asset.prefittedFace)mountPrivateSpeakingFace(body,face);
 const faceMesh=face.getObjectByName('GuardianContinuousHeadSkinned');
 const head=body.getObjectByName('STAAR_Guardian_Head');
 const visible=[];
-face.traverse(node=>{if(node.isMesh && node.visible) visible.push(node);});
+face.traverse(node=>{if(node.isMesh && node.visible && node.morphTargetDictionary?.aa!==undefined) visible.push(node);});
 assert.equal(visible.length,5);
 const one=faceMesh.getWorldPosition(new Vector3());
 head.rotation.y+=.4;
