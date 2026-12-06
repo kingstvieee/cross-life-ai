@@ -12,9 +12,14 @@ import { useAuth } from '@/src/auth';
 import { accountStorageKey } from '@/src/account-storage';
 
 export default function Connections() {
-  const { world: raw } = useLocalSearchParams<{ world: string }>();
+  const { world: raw, provider, tool } = useLocalSearchParams<{ world: string; provider?: string; tool?: string }>();
   const world = typeof raw === 'string' ? raw : ''; const entry = CONNECTIONS[world];
   const router = useRouter(); const { user } = useAuth();
+  const toolNames: Record<string,string> = {gmail:'Gmail',teams:'Microsoft Teams',microsoft365:'Microsoft 365','google-docs':'Google Docs',linkedin:'LinkedIn'};
+  const selectedTool = world==='work' && typeof tool==='string' ? toolNames[tool] : undefined;
+  const selectedProvider = world==='work' && (provider==='google'||provider==='microsoft') ? provider : undefined;
+  const shortcuts = world==='work' && entry ? [...entry.tools,{name:'Gmail',url:'https://mail.google.com/'}] : entry?.tools ?? [];
+  const visibleShortcuts=selectedTool ? shortcuts.filter(t=>t.name===selectedTool) : shortcuts;
   const [note, setNote] = useState(''); const [notice, setNotice] = useState(''); const [loaded, setLoaded] = useState(false);
   const key = user && !user.is_demo && entry ? accountStorageKey('staar.connection-plan.' + world, user.user_id) : null;
   useEffect(() => { let active = true; setLoaded(false); setNote(''); setNotice('');
@@ -29,11 +34,11 @@ export default function Connections() {
     {!entry || !key ? <Text style={{ color: '#C0CAD7' }}>Sign in with your own account and choose a portal to set up connections.</Text> : <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{entry.areas.map(area => <Text key={area} style={{ color: '#D9E1EC', backgroundColor: '#1A2230', padding: 12, borderRadius: 12 }}>{area}</Text>)}</View>
       {world === 'home' && <HomeConnection key={user?.user_id} />}
-      {world === 'work' && <ProviderConnections key={user?.user_id} />}
+      {world === 'work' && !selectedTool && <ProviderConnections key={user?.user_id} selectedProvider={selectedProvider} />}
       {(world === 'diggitstaar' || world === 'creativity') && <CanvaConnection key={user?.user_id} />}
       {!!entry.tools.length && <Text style={{ color: '#F1F4F8', fontSize: 22 }}>External websites — not connected</Text>}
       {!!entry.tools.length && <Text style={{ color: '#BBC5D3', lineHeight: 22 }}>These shortcuts only open provider websites. Google and Microsoft calendar connections above use a separate, authorized read-only API when configured.</Text>}
-      {entry.tools.map(tool => <View key={tool.name} style={{ gap: 5 }}>{button('Open ' + tool.name, () => { void open(tool.url); })}<Text style={{ color: '#96A4B8' }}>External tool · {new URL(tool.url).hostname}</Text></View>)}
+      {visibleShortcuts.map(tool => <View key={tool.name} style={{ gap: 5 }}>{button('Open ' + tool.name, () => { void open(tool.url); })}<Text style={{ color: '#96A4B8' }}>External tool · {new URL(tool.url).hostname}</Text></View>)}
       <Text style={{ color: '#F1F4F8', fontSize: 22 }}>Connections still to establish</Text><Text style={{ color: '#BCC6D4', lineHeight: 23 }}>{entry.pending}</Text>
       <Text style={{ color: '#F1F4F8', fontSize: 22 }}>Your setup checklist</Text>
       <Text style={{ color: '#A5B2C4', lineHeight: 21 }}>List the rooms, tools or equipment you want to add. Saved on this device for your account. Keep passwords, tokens and private records in their provider apps.</Text>
