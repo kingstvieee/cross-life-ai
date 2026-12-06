@@ -43,10 +43,24 @@ def unseal(value):
     try: return json.loads(cipher().decrypt(value.encode()))
     except (InvalidToken, ValueError, TypeError): raise HTTPException(503, "provider_vault_unavailable")
 
+def graph_instant(value):
+    # Graph returns timezone-less strings; request UTC explicitly and preserve the instant.
+    if not isinstance(value, dict): return None
+    raw = value.get("dateTime")
+    if not isinstance(raw, str): return None
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            if value.get("timeZone") not in ("UTC", "Etc/UTC"): return None
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.isoformat()
+    except ValueError: return None
+
+
 def event_summary(provider, item):
     if provider == "google":
         return {"id": item.get("id", ""), "title": item.get("summary") or "Untitled event", "start": item.get("start", {}).get("dateTime") or item.get("start", {}).get("date"), "end": item.get("end", {}).get("dateTime") or item.get("end", {}).get("date")}
-    return {"id": item.get("id", ""), "title": item.get("subject") or "Untitled event", "start": item.get("start", {}).get("dateTime"), "end": item.get("end", {}).get("dateTime")}
+    return {"id": item.get("id", ""), "title": item.get("subject") or "Untitled event", "start": graph_instant(item.get("start")), "end": graph_instant(item.get("end"))}
 
 def calendar_query(provider):
     """Minimal, bounded read-only permission probe and calendar preview window."""
@@ -121,7 +135,7 @@ def build_provider_router(*, db, require_account_user, limiter, http_client=None
         return output
 
     @router.post("/{provider}/start")
-    async def start(provider: str, authorization: str = Header(None)):
+    async def start(provider: str, authorization: str= Header(None)):
         user = await account(authorization); limiter("provider_start:" + user["user_id"], 10, 3600)
         cfg = configuration(provider); state = secrets.token_urlsafe(32); flow = secrets.token_urlsafe(32); verifier = secrets.token_urlsafe(48)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
@@ -168,7 +182,7 @@ def build_provider_router(*, db, require_account_user, limiter, http_client=None
         if not isinstance(token, str) or not token: raise HTTPException(409, "provider_reconnect_required")
         try:
             async with make_client() as client:
-                probe = await client.get(SPECS[provider]["api"], params=read_query(provider), headers={"Authorization": "Bearer " + token})
+                probe = await client.get(SPECS[provider]["api"], params=read_query(provider), headers={"Authorization": "Bearer " + token, **({"Prefer": 'outlook.timezone="UTC"'} if provider == "microsoft" else {})})
             if probe.status_code in (401, 403): raise HTTPException(409, "provider_reconnect_required")
             if probe.status_code != 200: raise HTTPException(502, "provider_read_unavailable")
             readback_items(provider, probe.json())
@@ -225,7 +239,7 @@ def build_provider_router(*, db, require_account_user, limiter, http_client=None
                     await db.provider_connections.update_one({"_id": record["_id"], "tokens": record["tokens"]}, {"$set": {"tokens": refreshed_token}})
                     record["tokens"] = refreshed_token
                 await require_current_connection(record)
-                response = await client.get(SPECS[provider]["api"], params=read_query(provider), headers={"Authorization": "Bearer " + tokens["access_token"]})
+                response = await client.get(SPECS[provider]["api"], params=read_query(provider), headers={"Authorization": "Bearer " + tokens["access_token"], **({"Prefer": 'outlook.timezone="UTC"'} if provider == "microsoft" else {})})
                 if response.status_code in (401, 403):
                     await invalidate_revoked_token(record)
                     raise HTTPException(409, "provider_reconnect_required")
