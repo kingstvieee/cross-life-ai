@@ -70,12 +70,16 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
       }
       if (readOnly) return;
       if(event.data?.source === 'staar-scene-v1'&&event.data.type === 'guardian-face-ready'&&
-        world==='hub'&&event.data.world===world&&typeof event.data.modelSha256==='string'){
+        event.data.world===world&&typeof event.data.modelSha256==='string'){
         audio.setGuardianRigHash(event.data.modelSha256);
         onGuardianModelReady?.(event.data.modelSha256);
         return;
       }
       if (world === 'hub' && event.data?.source === 'staar-scene-v1' && event.data.world === world) {
+        if (event.data.type === 'guardian-arrived') { onGuardianArrival?.(); return; }
+        if (event.data.type === 'guardian-unavailable') { onGuardianUnavailable?.(); return; }
+      }
+        if (world === 'work' && event.data?.source === 'staar-scene-v1' && event.data.world === world) {
         if (event.data.type === 'guardian-arrived') { onGuardianArrival?.(); return; }
         if (event.data.type === 'guardian-unavailable') { onGuardianUnavailable?.(); return; }
       }

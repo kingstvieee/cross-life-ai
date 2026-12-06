@@ -299,3 +299,14 @@ def test_canva_does_not_connect_when_provider_readback_has_wrong_shape(monkeypat
     denied = client.post('/api/connections/canva/finish/' + flow['flow'], headers={'Authorization': 'Bearer alice'})
     assert denied.status_code == 502
     assert not db.provider_connections.docs
+
+
+def test_microsoft_graph_utc_instant():
+    from provider_connections import event_summary
+    event = event_summary("microsoft", {"id":"1", "subject":"Meeting", "start":{"dateTime":"2026-12-03T15:00:00.0000000", "timeZone":"UTC"}, "end":{"dateTime":"2026-12-03T16:00:00", "timeZone":"UTC"}})
+    assert event["start"] == "2026-12-03T15:00:00+00:00"
+    assert event["end"] == "2026-12-03T16:00:00+00:00"
+
+def test_microsoft_unknown_zone_fails_closed():
+    from provider_connections import graph_instant
+    assert graph_instant({"dateTime":"2026-12-03T15:00:00", "timeZone":"Eastern Standard Time"}) is None

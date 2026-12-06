@@ -33,8 +33,12 @@ test('Build236 accepted-only locomotion transitions through walking, running and
  assert.equal(controller.snapshot().phase,'RUN_IN_PLACE_BODY_QA');
  controller.update(.05);
  assert.equal(controller.setMode('idle'),true);
- assert.equal(controller.snapshot().phase,'BUILD236_RUN_STOP_BODY_QA');
- for(let i=0;i<10;i++)controller.update(.05);
+ // B255: the run finishes its stride to the stop clip's entry pose, then the stop clip plays and settles.
+ assert.equal(controller.snapshot().mode,'idle');
+ const seen=new Set();
+ for(let i=0;i<30;i++){controller.update(.05);seen.add(controller.snapshot().phase);}
+ assert.ok(seen.has('BUILD236_RUN_STOP_BODY_QA'),[...seen].join());
+ assert.equal(controller.snapshot().phase,'idle');
  assert.equal(controller.snapshot().mode,'idle');
  assert.equal(controller.snapshot().facialTracksDriven,false);
  assert.equal(controller.snapshot().physicalIphoneMotionCertified,false);

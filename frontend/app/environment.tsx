@@ -1,8 +1,15 @@
-import { useCallback } from 'react';
+import { workDestination } from '../scene-src/work-controls.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useStaarAudio } from '@/lib/staarwardd/audio-provider';
+import { accountStorageKey } from '@/src/account-storage';
+import { decodeArrivalConsent, decodeArrivalPreference, permitsArrivalTime } from '@/src/guardian-greeting-policy';
+import { useFocusEffect } from 'expo-router';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { hasSignedWorkReview } from '@/generated/world-runtime';
 import { WorldScene } from '@/components/staarwardd/world-scene';
 import { artworkForSignedInPortal, hasDiggitstaarStudio } from '@/components/staarwardd/locked-portal-artwork';
 import { useAuth } from '@/src/auth';
@@ -17,8 +24,37 @@ export default function Environment() {
   // Return to an existing Hub rather than replacing the portal with a second Hub.
   // Expo Router replaces the current route when /hub is absent (e.g. a deep link).
   const returnToHub = () => router.dismissTo('/hub');
-  const { user } = useAuth();
+  const { user, api } = useAuth();
+  const audio = useStaarAudio();
+  const [arrived, setArrived] = useState(false);
+  const [rigReady,setRigReady]=useState(false);
+  const onGuardianModelReady=useCallback(()=>setRigReady(true),[]);
+  const [focused, setFocused] = useState(false);
+  const attempted = useRef(false);
+  const onGuardianArrival = useCallback(() => setArrived(true), []);
+  useFocusEffect(useCallback(() => {setFocused(true); return () => setFocused(false);}, []));
+  useEffect(() => {setArrived(false); setRigReady(false); attempted.current=false;}, [world,user?.user_id]);
+  useEffect(() => {
+    if (world !== 'work' || !arrived || !rigReady || !focused || !user || user.is_demo || user.cross_life_paused || attempted.current || !audio.audioHydrated || !audio.master || !audio.voice || audio.volume <= 0 || audio.speechQuiet || audio.accountSpeechQuiet || audio.voicePlaybackActive || audio.speechPhase !== 'idle') return;
+    let active=true;
+    const controller=new AbortController();
+    void (async () => {
+      const pref=decodeArrivalPreference(await AsyncStorage.getItem(accountStorageKey('staarwardd.guardian.proactive-greeting.v2',user.user_id)));
+      const response=await api('/api/guardian/life-map/overview',{signal:controller.signal});
+      if (!response.ok || !active) return;
+      const consent=decodeArrivalConsent(await response.json());
+      if (!active || attempted.current || !consent?.greetings || consent.privateMode || consent.speechQuiet || !permitsArrivalTime(new Date(),pref)) return;
+      attempted.current=true;
+      await audio.speak('Welcome to Work. Guardian is ready to help.',undefined,'guardian-synchronized');
+    })().catch(()=>{});
+    return () => {active=false;controller.abort();};
+  },[world,arrived,rigReady,focused,user,api,audio.audioHydrated,audio.master,audio.voice,audio.volume,audio.speechQuiet,audio.accountSpeechQuiet,audio.voicePlaybackActive,audio.speechPhase,audio.speak]);
   const action = useCallback((value: string) => {
+    if(world==='work'){
+      const destination=workDestination(value,Boolean(user&&!user.is_demo));
+      if(!destination)return;
+      if(destination.pathname!=='/chat'){router.push(destination as never);return;}
+    }
     if (value.startsWith('world:')) { router.replace({ pathname: '/environment', params: { world: value.slice(6) } } as never); return; }
     if (value === 'checkins') { router.push('/checkins' as never); return; }
     if (value === 'connections') { router.push({ pathname: '/connections', params: { world } } as never); return; }
@@ -27,9 +63,11 @@ export default function Environment() {
       const conversation = choice && worldConversation(world, choice);
       if (conversation) router.push({ pathname: '/chat', params: conversation } as never);
     }
-  }, [router, world]);
+  }, [router, world, user]);
   const debugScene = __DEV__ && preview === 'geometry';
-  if (world !== 'hub' && !debugScene) {
+  const signedWork = hasSignedWorkReview && Platform.OS === 'ios' && world === 'work' && Boolean(user && !user.is_demo);
+  const showScene = debugScene || signedWork;
+  if (world !== 'hub' && !showScene) {
     const entry = WORLD_BY_ID[world];
     const privateStudio = Boolean(user && !user.is_demo && hasDiggitstaarStudio);
     const hero = !privateStudio && world === 'diggitstaar'
@@ -68,7 +106,7 @@ export default function Environment() {
       </ScrollView>
     </SafeAreaView>;
   }
-  if (!debugScene) return <Redirect href="/hub" />;
+  if (!showScene) return <Redirect href="/hub" />;
   return <SafeAreaView style={{ flex: 1, backgroundColor: '#030713' }}>
     <View style={{ paddingHorizontal: 18, paddingVertical: 10, flexDirection: 'row', gap: 24 }}>
       <Pressable accessibilityRole="button" onPress={returnToHub} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: '#E5EBF5' }}>All worlds</Text></Pressable>
@@ -81,6 +119,6 @@ export default function Environment() {
       <Text style={{ color: '#F1DDAF', fontWeight: '700', fontSize: 12 }}>3D DEVELOPMENT PREVIEW</Text>
       <Text style={{ color: '#C5CEDB', fontSize: 11, lineHeight: 17 }}>Offline scene geometry only. Locked artwork, facial animation and final immersive set dressing are not yet approved or replaced.</Text>
     </View>
-    <View style={{ flex: 1 }}><WorldScene world={world} variant={variant} onAction={action} /></View>
+    <View style={{ flex: 1 }}><WorldScene world={world} variant={variant} onAction={action} onGuardianArrival={onGuardianArrival} onGuardianModelReady={onGuardianModelReady} /></View>
   </SafeAreaView>;
 }

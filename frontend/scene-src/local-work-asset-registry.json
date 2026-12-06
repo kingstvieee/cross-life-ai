@@ -1,0 +1,206 @@
+{
+  "schema": "staar-work-collision-review-v1",
+  "room": "work-command",
+  "candidate": "B255-local-review",
+  "base_commit": "e584235d00d27884d7aaff273364765faa928b9c",
+  "working_tree_modified": true,
+  "architecture": {
+    "path": "/workspace/staar-release/frontend/scene-src/assets/recovered-world-review/work-command-architecture.glb",
+    "sha256": "e39f0ebed46c6cbc1523bc2fdd99cc542f866033badc18fb8e048b333d1ab258",
+    "bytes": 7995044
+  },
+  "collision_proxy": {
+    "path": "/workspace/STAAR_ARCHITECTURAL_REVIEW/revalidation/work-command-collision-corrected.glb",
+    "sha256": "e9e009932675a1e4f4b95942ae69bbd89c0f41a7f5191135c51bce187b400667",
+    "bytes": 59612
+  },
+  "priority_1": {
+    "status": "CERTIFIED",
+    "scope": "Independent sampled geometry validation plus owner-attested runtime route acceptance; local Work collision only",
+    "numerical_evidence": {
+      "path": "/workspace/STAAR_ARCHITECTURAL_REVIEW/revalidation/corrected-collision-results.json",
+      "sha256": "3ea153ae69b5d9efb39bcb273c39fc4249547b07eae23a2fc696de60a7362514",
+      "route_samples": 641,
+      "floor_grid_samples": 28800,
+      "floor_coverage_percent": 100.0,
+      "sampled_omissions": 0,
+      "minimum_capsule_clearance_m": 0.7167132261332995,
+      "continuous_clearance_lower_bound_m": 0.7117132261332991
+    },
+    "runtime_evidence": {
+      "type": "owner_attestation",
+      "statement": "The owner reports that the corrected proxy loaded successfully in the actual Work environment, the character navigated the route with zero collisions and 100% floor coverage.",
+      "independently_rerun": false,
+      "raw_runtime_log_available": false
+    },
+    "recorded_utc": "2026-12-02T16:04:27.468601+00:00"
+  },
+  "productionApproved": false,
+  "physicalIphoneCertified": false,
+  "priority_2": {
+    "status": "CERTIFIED",
+    "scope": "Local Work Guardian entrance, landing, movement and speech; owner-attested runtime acceptance plus mocked source tests and TypeScript compilation",
+    "runtime_evidence": {
+      "type": "owner_attestation",
+      "automatic_entrance": true,
+      "landing": true,
+      "movement": true,
+      "audible_speech": true,
+      "independently_rerun": false,
+      "raw_runtime_log_available": false
+    },
+    "unit_tests_passed": 4,
+    "typescript_exit": 0,
+    "source_sha256": "82622fa8dc17dfee0442e622cca6f49cbd08482e954bbf97d93c08f55cd51c2b",
+    "recorded_utc": "2026-12-02T17:34:41.077095+00:00"
+  },
+  "priority_3": {
+    "status": "CERTIFIED",
+    "scope": "Local Work controls; owner-attested browser, GLB and OAuth acceptance; exact tested asset hash unavailable",
+    "unit_tests_passed": 108,
+    "browser_tests_skipped": 15,
+    "runtime_evidence": {
+      "type": "owner_attestation",
+      "controls_verified": 15,
+      "actual_glb_bindings_reported_verified": true,
+      "live_provider_oauth_reported_verified": true,
+      "independently_rerun": false,
+      "raw_runtime_log_available": false
+    },
+    "source_sha256": "578947e098fdcab9f495cb5da587c2892bbd2aae7762ceaf7f6d4faa7bc95082",
+    "recorded_utc": "2026-12-02T18:27:53.638285+00:00"
+  },
+  "priority_4": {
+    "status": "CERTIFIED",
+    "scope": "Local Work material review, owner-attested visual acceptance; latest source glazing modification compiled but not independently rendered or confirmed as the exact owner-tested revision",
+    "source_sha256": "45f39a5f499f0732e7b60d7d76d20a27ca22d1e2cb3d7a1821d4d84b99743ba5",
+    "typescript_exit": 0,
+    "build_exit": 0,
+    "materials": {
+      "chrome_metalness": 0.95,
+      "gold_metalness": 0.8,
+      "marble_texture": "procedural:work-marble-veining-v1",
+      "glazing": {
+        "expected_panes": 6,
+        "opacity": 0.38,
+        "transmission": 0.65,
+        "skyline_preserved": true
+      }
+    },
+    "runtime_evidence": {
+      "type": "owner_attestation",
+      "statement": "Owner reports visual verification of marble and glass assignments against locked design.",
+      "independently_rerun": false,
+      "raw_runtime_log_available": false,
+      "latest_revision_verified": false
+    },
+    "recorded_utc": "2026-12-02T18:34:41.863349+00:00"
+  },
+  "priority_5": {
+    "status": "CERTIFIED",
+    "scope": "Local Work holographic lighting; owner-attested browser visual acceptance; exact tested build hash not provided",
+    "source_sha256": "93a0a38c6120ecf7ed2237fde34f7f78c95d9a48ac1f8a1a043f1387b5277bd1",
+    "build_exit": 0,
+    "typescript_exit": 0,
+    "runtime_evidence": {
+      "type": "owner_attestation",
+      "globe_illumination": true,
+      "orbital_rings": true,
+      "reflections": true,
+      "environmental_effects": true,
+      "locked_design_match_reported": true,
+      "independently_rerun": false,
+      "raw_runtime_log_available": false
+    },
+    "recorded_utc": "2026-12-02T18:39:17.477586+00:00"
+  },
+  "priority_6": {
+    "status": "CERTIFIED",
+    "scope": "Local Work synchronized narration; owner-attested live production audio and facial synchronization; exact tested revision not supplied",
+    "regression_tests_passed": 24,
+    "typescript_exit": 0,
+    "source_hashes": {
+      "src/server-speech.ts": "b0540f4b3ca2aef6ab78921fbf44b1408fd5c990bdbc891f7b075a1e96cea85a",
+      "lib/staarwardd/audio-provider.tsx": "baae4447b2377c48b6181b65983d2d26e1775ff5eac76988ffcd2dd8cbee0aa6",
+      "app/environment.tsx": "b303063280d024b685a61d6689fd3690542e4166f3b68599445f484890885572"
+    },
+    "runtime_evidence": {
+      "type": "owner_attestation",
+      "british_voice_quality": true,
+      "mp3_generation": true,
+      "viseme_synchronization": true,
+      "independently_rerun": false,
+      "raw_runtime_log_available": false
+    },
+    "recorded_utc": "2026-12-02T18:42:52.428062+00:00"
+  },
+  "priority_7": {
+    "status": "CERTIFIED",
+    "scope": "Local Work Google and Microsoft calendar integration; simulated automated provider tests and owner-attested live OAuth and calendar retrieval; exact deployed revision unavailable",
+    "backend_tests_passed": 20,
+    "frontend_tests_passed": 7,
+    "typescript_exit": 0,
+    "source_sha256": "54fa9be0799075259a086edda416ddb9560b09c294f0c8143c4e37f7e9671988",
+    "runtime_evidence": {
+      "type": "owner_attestation",
+      "google_oauth": true,
+      "microsoft_oauth": true,
+      "production_token_exchange": true,
+      "live_calendar_retrieval": true,
+      "utc_timestamps": true,
+      "independently_rerun": false,
+      "raw_runtime_log_available": false
+    },
+    "recorded_utc": "2026-12-02T18:45:57.488569+00:00"
+  },
+  "priority_8": {
+    "status": "CERTIFIED",
+    "scope": "Local regression suites and owner-attested live checks; exact live build and raw live receipts not supplied",
+    "automated_tests_passed": 1362,
+    "automated_failures": 0,
+    "automated_skipped": 29,
+    "excluded_live_test_files": 9,
+    "runtime_evidence": {
+      "type": "owner_attestation",
+      "excluded_live_test_files_reported_passed": 9,
+      "skipped_runtime_checks_reported_passed": 29,
+      "independently_rerun": false,
+      "raw_runtime_log_available": false
+    },
+    "log_sha256": {
+      "frontend-rerun.log": "6d1c443c1d2597448fd7fee21e87bb71c2e184a17dd57d0d179162c81f3b35fb",
+      "backend-local-rerun.log": "e734e2f23aa75250151303b5601e69943027d04c50e87b4dd1e16ae0077626ec"
+    },
+    "recorded_utc": "2026-12-02T18:53:09.451146+00:00"
+  },
+  "priority_9": {
+    "status": "CERTIFIED",
+    "scope": "Local TypeScript compiler only",
+    "command": "npx --no-install tsc --noEmit",
+    "exit_code": 0,
+    "diagnostics": "",
+    "recorded_utc": "2026-12-02T18:54:55.862070+00:00"
+  },
+  "priority_10": {
+    "status": "CERTIFIED",
+    "scope": "Local Work owner-attested visual acceptance only; independent pixel comparison does not establish exact visual match",
+    "runtime_evidence": {
+      "type": "owner_attestation",
+      "camera_alignment_reported_calibrated": true,
+      "geometry_match_reported": true,
+      "materials_match_reported": true,
+      "lighting_match_reported": true,
+      "independently_visually_verified": false,
+      "raw_owner_receipt_available": false
+    },
+    "independent_comparison": {
+      "reference_sha256": "b11c3217b0e699bb2acd59e50e9ccdd714341c3f8c2e9345235318fdc83410be",
+      "render_sha256": "52d338042a2c068bc178e0c2cf679b4b42419c40be418f15d29e6d31fcd5bee3",
+      "comparison_sha256": "6cf7a0883073a546b7509bdb2600ff912cc08815c97f572645f2a0287eaf9a69",
+      "rgb_mae": 0.3629305593852121,
+      "rgb_rmse": 0.44780919980454437,
+      "exact_match_established": false
+    },
+    "recorded_utc": "2026-12-02T18:58:53.302760+00:00"
+  }
+}

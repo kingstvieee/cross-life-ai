@@ -41,7 +41,16 @@ test('public portal builds use artwork and never default to debug geometry', () 
   const art = readFileSync(new URL('../components/staarwardd/locked-portal-artwork.ts', import.meta.url), 'utf8');
   const fallback = readFileSync(new URL('../components/staarwardd/diggitstaar-studio-source.ts', import.meta.url), 'utf8');
   assert.match(env, /const debugScene = __DEV__ && preview === 'geometry'/);
-  assert.match(env, /if \(world !== 'hub' && !debugScene\)/);
+  // Public builds still render artwork; only a signed internal iOS Work review may override it.
+  assert.match(env, /const signedWork = hasSignedWorkReview && Platform\.OS === 'ios' && world === 'work' && Boolean\(user && !user\.is_demo\)/);
+  assert.match(env, /const showScene = debugScene \|\| signedWork/);
+  assert.match(env, /if \(world !== 'hub' && !showScene\)/);
+  const loader = readFileSync(new URL('../scene-src/local-work-architecture-review.mjs', import.meta.url), 'utf8');
+  const builder = readFileSync(new URL('../scene-src/build.mjs', import.meta.url), 'utf8');
+  assert.match(loader, /signed && \(!env\.CM_BUILD_ID \|\| env\.EAS_BUILD_PROFILE!=='production'/);
+  assert.match(loader, /env\.STAAR_INTERNAL_TESTFLIGHT_GUARDIAN!=='1'/);
+  assert.match(loader, /signed && \(!env\.STAAR_LOCAL_WORK_ARCHITECTURE_GLB \|\| !env\.STAAR_LOCAL_WORK_COLLISION_GLB\)/);
+  assert.match(builder, /const signedWork=workArchitectureReview\?\.signedInternalReview===true/);
   assert.match(env, /artworkForSignedInPortal\(world, variant, false\)/);
   for (const id of ['home','work','creativity','wellbeing','love','events','style','staarverse','staarsonic','love-singles']) assert.ok(art.includes('/locked/' + id + '.png'), id);
   assert.match(fallback, /number \| null = null/);

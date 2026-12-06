@@ -18,7 +18,9 @@ test('The signed-in homepage is the immersive 3D portal ring around the Guardian
  // Ten portals on a ring; the camera stays inside it; touch picking uses cheap proxies.
  assert.match(renderer, /const immersiveHub = world === 'hub' && !guardianPresentation/);
  assert.match(renderer, /const HUB_RING = [\d.]+, HUB_STEP = Math\.PI \* 2 \/ ids\.length/);
- assert.match(renderer, /ray\.intersectObjects\(pickables, false\)/);
+ // B255: taps test the ring cards, then the Guardian's real meshes and the pedestal in front of them
+ assert.match(renderer, /ray\.intersectObjects\(hubProxies, false\)/);
+ assert.match(renderer, /ray\.intersectObjects\(solids, true\)/);
  // Owner direction 24 Nov 2026: no placeholder shapes. Without a model the stage keeps only
  // its pedestal, crown and beam; the backdrop is the locked homepage's cosmic sky.
  assert.doesNotMatch(renderer, /showGuardianPlaceholder|GUARDIAN MODEL PENDING APPROVAL/);
