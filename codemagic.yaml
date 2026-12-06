@@ -135,32 +135,6 @@ workflows:
           mkdir -p frontend/scene-src/assets/private-guardian-qa
           openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 -in private-encrypted/guardian-b252.glb.enc -out frontend/scene-src/assets/private-guardian-qa/guardian-b250-iphone-qa.glb -pass env:STAAR_B252_KEY
           echo '057099cac71e04d6e1282b23fb52c9d593b8c1a4e055309254ca1f5609a42134  frontend/scene-src/assets/private-guardian-qa/guardian-b250-iphone-qa.glb' | shasum -a 256 -c -
-      - name: Stage exact winged model from private build configuration
-        script: |
-          set -eu
-          case "${STAAR_B255_REVIEW_DRIVE_ID:-}" in
-            ""|*[!a-zA-Z0-9_-]*) echo 'Exact B255 asset source missing or invalid' >&2; exit 1 ;;
-          esac
-          target=frontend/scene-src/assets/private-guardian-qa/guardian-winged-review.glb
-          curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --max-time 120 --max-filesize 16000000 --output "$target" "https://drive.usercontent.google.com/download?export=download&confirm=t&id=${STAAR_B255_REVIEW_DRIVE_ID}"
-          echo "15a62b7a8cecc4b93c4209e3a409d19ab122dcf4fc556566f05c04cad6e589fa  $target" | shasum -a 256 -c -
-      - name: Stage exact certified Work assets
-        script: |
-          set -euo pipefail
-          test "${STAAR_WORK_ASSETS_AUTHORIZED:-}" = 1
-          test -n "${STAAR_B255_REVIEW_DRIVE_ID:-}"
-          dir="$HOME/.staar-internal-handoff/work"
-          mkdir -p "$dir"
-          chmod 700 "$dir"
-          for id in "${STAAR_WORK_ARCHITECTURE_DRIVE_ID:-}" "${STAAR_WORK_COLLISION_DRIVE_ID:-}"; do
-            case "$id" in ""|*[!a-zA-Z0-9_-]*) exit 1;; esac
-          done
-          curl --proto '=https' --proto-redir '=https' -fLsS --max-time 120 --max-filesize 8000000 -o "$dir/architecture.glb" "https://drive.usercontent.google.com/download?export=download&confirm=t&id=$STAAR_WORK_ARCHITECTURE_DRIVE_ID"
-          curl --proto '=https' --proto-redir '=https' -fLsS --max-time 120 --max-filesize 60000 -o "$dir/collision.glb" "https://drive.usercontent.google.com/download?export=download&confirm=t&id=$STAAR_WORK_COLLISION_DRIVE_ID"
-          echo "e39f0ebed46c6cbc1523bc2fdd99cc542f866033badc18fb8e048b333d1ab258  $dir/architecture.glb" | shasum -a 256 -c -
-          echo "e9e009932675a1e4f4b95942ae69bbd89c0f41a7f5191135c51bce187b400667  $dir/collision.glb" | shasum -a 256 -c -
-          echo "STAAR_LOCAL_WORK_ARCHITECTURE_GLB=$dir/architecture.glb" >> "$CM_ENV"
-          echo "STAAR_LOCAL_WORK_COLLISION_GLB=$dir/collision.glb" >> "$CM_ENV"
       - name: Stage exact Build 127 private rooms and Guardian
         script: |
           set -euo pipefail
@@ -182,6 +156,31 @@ workflows:
           echo 'EXPO_PUBLIC_BUILD127_LOCKED_REVIEW=1' >> "$CM_ENV"
           export EXPO_PUBLIC_BUILD127_LOCKED_REVIEW=1
           echo 'Build 127 private package staged for internal review; physical and founder certification remain separate.'
+      - name: Stage exact winged model from verified Build 127 package
+        script: |
+          set -euo pipefail
+          source=frontend/scene-src/assets/build127-private/assets/guardian/guardian-b255-winged.glb
+          target=frontend/scene-src/assets/private-guardian-qa/guardian-winged-review.glb
+          test -s "$source"
+          mkdir -p "$(dirname "$target")"
+          cp "$source" "$target"
+          echo "15a62b7a8cecc4b93c4209e3a409d19ab122dcf4fc556566f05c04cad6e589fa  $target" | shasum -a 256 -c -
+      - name: Stage exact certified Work assets
+        script: |
+          set -euo pipefail
+          test "${STAAR_WORK_ASSETS_AUTHORIZED:-}" = 1
+          dir="$HOME/.staar-internal-handoff/work"
+          mkdir -p "$dir"
+          chmod 700 "$dir"
+          for id in "${STAAR_WORK_ARCHITECTURE_DRIVE_ID:-}" "${STAAR_WORK_COLLISION_DRIVE_ID:-}"; do
+            case "$id" in ""|*[!a-zA-Z0-9_-]*) exit 1;; esac
+          done
+          curl --proto '=https' --proto-redir '=https' -fLsS --max-time 120 --max-filesize 8000000 -o "$dir/architecture.glb" "https://drive.usercontent.google.com/download?export=download&confirm=t&id=$STAAR_WORK_ARCHITECTURE_DRIVE_ID"
+          curl --proto '=https' --proto-redir '=https' -fLsS --max-time 120 --max-filesize 60000 -o "$dir/collision.glb" "https://drive.usercontent.google.com/download?export=download&confirm=t&id=$STAAR_WORK_COLLISION_DRIVE_ID"
+          echo "e39f0ebed46c6cbc1523bc2fdd99cc542f866033badc18fb8e048b333d1ab258  $dir/architecture.glb" | shasum -a 256 -c -
+          echo "e9e009932675a1e4f4b95942ae69bbd89c0f41a7f5191135c51bce187b400667  $dir/collision.glb" | shasum -a 256 -c -
+          echo "STAAR_LOCAL_WORK_ARCHITECTURE_GLB=$dir/architecture.glb" >> "$CM_ENV"
+          echo "STAAR_LOCAL_WORK_COLLISION_GLB=$dir/collision.glb" >> "$CM_ENV"
       - name: Validate and stage the bundled DIGGITSTAAR master
         script: |
           set -eu
