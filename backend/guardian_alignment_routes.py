@@ -66,7 +66,13 @@ async def local_alignment(audio):
             wav = Path(tmp) / 'speech.wav'
             await execute([ffmpeg, '-nostdin', '-v', 'error', '-i', str(path),
                 '-vn', '-ac', '1', '-ar', '16000', '-t', '241', str(wav)], 10)
-            output = await execute([rhubarb, '-f', 'json', '--recognizer', 'pocketSphinx',
+            # 'phonetic' measured 1.0 s against pocketSphinx's 4.3 s for a 3.9 s line (2 CPUs): the app starts the
+            # voice at once and the mouth joins when this returns, so a slower-than-speech aligner leaves short
+            # replies with a still face. pocketSphinx stays available for offline / cached narration.
+            recognizer = os.environ.get('GUARDIAN_RHUBARB_RECOGNIZER', 'phonetic')
+            if recognizer not in ('phonetic', 'pocketSphinx'):
+                raise HTTPException(503, 'speech_alignment_not_configured')
+            output = await execute([rhubarb, '-f', 'json', '--recognizer', recognizer,
                 '--extendedShapes', 'GHX', str(wav)], 25)
             return convert_alignment(json.loads(output), hashlib.sha256(audio).hexdigest())
     except TimeoutError:
