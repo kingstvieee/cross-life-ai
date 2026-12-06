@@ -135,7 +135,7 @@ def build_provider_router(*, db, require_account_user, limiter, http_client=None
         return output
 
     @router.post("/{provider}/start")
-    async def start(provider: str, authorization: str= Header(None)):
+    async def start(provider: str, authorization: str = Header(None)):
         user = await account(authorization); limiter("provider_start:" + user["user_id"], 10, 3600)
         cfg = configuration(provider); state = secrets.token_urlsafe(32); flow = secrets.token_urlsafe(32); verifier = secrets.token_urlsafe(48)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
