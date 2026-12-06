@@ -43,6 +43,12 @@ test('Build 127 stages all eleven room variants and the exact winged Guardian', 
   assert.match(yaml, /15BW4VZoEQPZdvMnMecZwx8AYjvTAPB-8/);
   assert.match(yaml, /1ef04d1a3837d7eaad680378ebcca3216b34b1de476c6d29e61c77dfd20b3aa5/);
   assert.match(yaml, /verify-build127-ipa-assets\.py/);
+  assert.doesNotMatch(yaml, /STAAR_B255_REVIEW_DRIVE_ID/);
+  assert.match(yaml, /source=frontend\/scene-src\/assets\/build127-private\/assets\/guardian\/guardian-b255-winged\.glb/);
+  assert.match(yaml, /cp \"\$source\" \"\$target\"/);
+  assert.match(yaml, /15a62b7a8cecc4b93c4209e3a409d19ab122dcf4fc556566f05c04cad6e589fa/);
+  assert.ok(yaml.indexOf('Stage exact Build 127 private rooms and Guardian') < yaml.indexOf('Stage exact winged model from verified Build 127 package'));
+  assert.ok(yaml.indexOf('Stage exact winged model from verified Build 127 package') < yaml.indexOf('Stage exact certified Work assets'));
 });
 
 test('guest keeps the full room payload but never receives the private Guardian payload', async () => {
