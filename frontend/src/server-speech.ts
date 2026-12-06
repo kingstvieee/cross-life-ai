@@ -20,7 +20,7 @@ export function stopServerSpeech() {
   try { player?.pause(); player?.remove(); } catch { /* already disposed */ }
   player = null; cancelled?.(); cancelled = null; publish('idle');
 }
-export async function playServerSpeech(fetchLine: (signal: AbortSignal) => Promise<Response>, options: { volume?: number; onStart?: () => void; onPlaybackChange?: (playing: boolean) => void; onClipReady?: (clip: GuardianSpeechClip) => void; resolveAlignment?: (clip: GuardianSpeechClip, signal: AbortSignal) => Promise<GuardianAlignedClip | null>; onAlignedFrame?: (frame: GuardianAudioFrame | null) => void; onDone?: () => void } = {}) {
+export async function playServerSpeech(fetchLine: (signal: AbortSignal) => Promise<Response>, options: { volume?: number; requireAlignment?: boolean; onStart?: () => void; onPlaybackChange?: (playing: boolean) => void; onClipReady?: (clip: GuardianSpeechClip) => void; resolveAlignment?: (clip: GuardianSpeechClip, signal: AbortSignal) => Promise<GuardianAlignedClip | null>; onAlignedFrame?: (frame: GuardianAudioFrame | null) => void; onDone?: () => void } = {}) {
   stopServerSpeech();
   const current = generation;
   publish('loading');
@@ -44,10 +44,17 @@ export async function playServerSpeech(fetchLine: (signal: AbortSignal) => Promi
     // current, unrevoked clip may attach a late alignment to live playback.
     try {
       const pending = options.resolveAlignment?.(clip, controller.signal);
-      if(pending)void Promise.resolve(pending).then(result=>{
+      if(options.requireAlignment){
+        if(!pending)throw new Error('Guardian alignment required');
+        let timer:ReturnType<typeof setTimeout>|undefined;
+        try {
+          bound=await Promise.race([pending,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error('Guardian alignment timed out')),30000);})]);
+        } finally {if(timer)clearTimeout(timer);}
+        if(!bound)throw new Error('Guardian alignment unavailable');
+      } else if(pending)void Promise.resolve(pending).then(result=>{
         if(current===generation && !controller.signal.aborted) bound=result ?? null;
       }).catch(()=>{if(current===generation)bound=null;});
-    } catch { bound = null; }
+    } catch(error) { if(options.requireAlignment)throw error; bound = null; }
     if (current !== generation) return;
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: false });
     if (current !== generation) return;
