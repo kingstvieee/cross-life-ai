@@ -23,11 +23,12 @@ test('ten distinct portals are ordered and navigable', async () => {
  assert.match(scenes, /function diggitstaar\(/);
  assert.match(scenes, /diggitstaar\}\)\[world\]/);
 });
-test('signed TestFlight workflow stages exact B252 Guardian only for internal review', async () => {
+test('signed TestFlight workflow stages exact Build 127 package only for internal review', async () => {
  const yaml = await read('../../codemagic.yaml');
  assert.match(yaml, /STAAR_INTERNAL_HOME_REVIEW: '1'/);
  assert.match(yaml, /STAAR_INTERNAL_TESTFLIGHT_GUARDIAN: '1'/);
- assert.match(yaml, /057099cac71e04d6e1282b23fb52c9d593b8c1a4e055309254ca1f5609a42134/);
+ assert.match(yaml, /1ef04d1a3837d7eaad680378ebcca3216b34b1de476c6d29e61c77dfd20b3aa5/);
+ assert.match(yaml, /verify-build127-ipa-assets\.py/);
  assert.doesNotMatch(yaml, /stage-private-guardian-b250-qa/);
  assert.match(yaml, /staar-home-reconciliation-preflight/);
  assert.match(yaml, /Internal review scope \(physical certification deferred\)/);

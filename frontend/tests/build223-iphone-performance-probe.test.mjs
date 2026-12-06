@@ -47,7 +47,9 @@ test('Build 223 iPhone telemetry is explicitly opt-in, session-bound and shared 
  const host=readFileSync(new URL('../components/staarwardd/world-scene.tsx',import.meta.url),'utf8');
  assert.match(builder,/window\.STAAR_GUARDIAN_QA/);
  assert.match(builder,/qaMode:boolean=false/);
- assert.match(scene,/window\.STAAR_GUARDIAN_QA === true && world === 'hub'/);
+ // B255: the same opt-in probe also runs in the eleven locked rooms (never in guest / read-only scenes)
+ assert.match(scene,/window\.STAAR_GUARDIAN_QA === true && \(world === 'hub' \|\| roomGuardian\)/);
+ assert.match(scene,/const roomGuardian = world !== 'hub' && !readOnly;/);
  assert.match(scene,/packet\.session===session && guardianDeviceQa/);
  assert.match(scene,/guardianDeviceQa\.recordFrame/);
  assert.match(scene,/guardianDeviceQa\?\.modelReady/);

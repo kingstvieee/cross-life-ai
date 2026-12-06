@@ -75,7 +75,8 @@ test('Build 217 web and native hosts forward only account-audible scene packets'
 test('internal Home and normal Home accept only the exact mounted face rig, not an embedded alternate',()=>{
  const source=readFileSync(new URL('../scene-src/worlds.js',import.meta.url),'utf8');
  assert.match(source,/session,modelSha256:mountedGuardianFaceSha256/);
- assert.match(source,/if\(guardianFaceMotion\.readyForPlayback\)\{\s*mountedGuardianFaceSha256=asset\.rigModelSha256/);
+ assert.match(source,/const guardianRigSha=asset\.rigModelSha256\?\?asset\.modelSha256/);
+ assert.match(source,/if\(guardianFaceMotion\.readyForPlayback\)\{\s*mountedGuardianFaceSha256=guardianRigSha/);
  assert.match(source,/disposed=true;mountedGuardianFaceSha256=null/);
  const {motion,influences}=fixture();
  const other='c'.repeat(64);
