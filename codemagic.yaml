@@ -73,12 +73,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 120
     triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: 'fix/build-127-locked-production-worlds'
-          include: true
-          source: true
+      events: []
     integrations: &staar_hub_apple_integration
       app_store_connect: STAAR Codemagic QA 109
     environment: &staar_hub_signing_environment
