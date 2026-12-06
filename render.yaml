@@ -45,6 +45,12 @@ services:
         value: google-oauth2
       - key: AUTH_CONNECTION_EMAIL
         value: Username-Password-Authentication
+      # Live voice (Guardian speech, Atlas / Kaia voices, microphone transcription). The key is entered in
+      # Render only. Without it the live preview answers 502 tts_failed / 503 *_voice_not_configured.
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GUARDIAN_SPEECH_PROVIDER
+        value: openai
 # Deployment requires authorized Render account and securely entered values.
 # MongoDB must be reachable from Render. Do not reuse production database for preview.
 # Native PKCE redirect matches Expo; client secret is provided only in Render.
