@@ -291,3 +291,5 @@ workflows:
     # and build logs are not exported as Codemagic artifacts on this lane.
     artifacts:
       - staar-private-archive-proof/receipt.txt
+
+# Build 127 webhook trigger refresh — 2026-12-06
