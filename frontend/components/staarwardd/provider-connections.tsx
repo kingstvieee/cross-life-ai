@@ -4,7 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '@/src/auth';
 type Provider = { id: string; configured: boolean; connected: boolean; reconnect_required?: boolean };
 type Event = { id: string; title: string; start: string; end: string };
-export function ProviderConnections() {
+export function ProviderConnections({selectedProvider}:{selectedProvider?:'google'|'microsoft'}={}) {
   const { user, api } = useAuth(); const generation = useRef(0); const controller = useRef<AbortController | null>(null);
   const [providers, setProviders] = useState<Provider[]>([]); const [flow, setFlow] = useState<{ provider: string; id: string } | null>(null);
   const [events, setEvents] = useState<Event[]>([]); const [eventsProvider, setEventsProvider] = useState<string | null>(null); const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false);
@@ -26,7 +26,7 @@ export function ProviderConnections() {
   const button = (label: string, fn: () => Promise<void>, disabled = false) => <Pressable accessibilityRole="button" disabled={busy || disabled} onPress={() => { void act(fn); }} style={{ padding: 16, borderRadius: 14, borderWidth: 1, borderColor: '#74849B', opacity: busy || disabled ? .4 : 1 }}><Text style={{ color: '#EDF2FA' }}>{label}</Text></Pressable>;
   return <View style={{ gap: 16 }}><Text style={{ color: '#EDF2FA', fontSize: 22 }}>Calendar connections</Text>
     <Text style={{ color: '#B8C5D5', lineHeight: 23 }}>Connect Google or Microsoft with their consent screen. Read the next seven days on demand. STAAR Hub cannot edit events, email people or access your files through this connection.</Text>
-    {providers.map(p => <View key={p.id} style={{ gap: 12, padding: 16, borderColor: '#455368', borderWidth: 1, borderRadius: 16 }}><Text style={{ color: '#EDF2FA', fontSize: 18 }}>{p.id === 'google' ? 'Google Calendar' : 'Microsoft Calendar'}</Text><Text style={{ color: '#B8C5D5' }}>{p.reconnect_required ? 'Connection expired or revoked · reconnect to restore access' : p.connected ? 'Calendar access verified on connection · refresh to check it now' : p.configured ? 'Ready for your consent' : 'Provider app registration required'}</Text>
+    {providers.filter(p=>!selectedProvider||p.id===selectedProvider).map(p => <View key={p.id} style={{ gap: 12, padding: 16, borderColor: '#455368', borderWidth: 1, borderRadius: 16 }}><Text style={{ color: '#EDF2FA', fontSize: 18 }}>{p.id === 'google' ? 'Google Calendar' : 'Microsoft Calendar'}</Text><Text style={{ color: '#B8C5D5' }}>{p.reconnect_required ? 'Connection expired or revoked · reconnect to restore access' : p.connected ? 'Calendar access verified on connection · refresh to check it now' : p.configured ? 'Ready for your consent' : 'Provider app registration required'}</Text>
       {!p.connected && button('Connect ' + p.id, async () => { const result = await request('/' + p.id + '/start', 'POST');
         const url = new URL(result.url); const expected = p.id === 'google' ? 'accounts.google.com' : 'login.microsoftonline.com';
         if (url.protocol !== 'https:' || url.hostname !== expected || typeof result.flow !== 'string') throw new Error('Invalid provider authorization destination.');

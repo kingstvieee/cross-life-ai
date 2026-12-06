@@ -5,6 +5,8 @@ import { WebView } from 'react-native-webview';
 import { useStaarAudio } from '@/lib/staarwardd/audio-provider';
 import { guardianWireFrame, type GuardianAudioFrame } from '@/src/guardian-audio-frame';
 import { worldSceneHtml } from '@/generated/world-runtime';
+import { loadBuild127SceneAssets } from '@/src/build127-assets';
+import type { Build127SceneAssets } from '@/src/build127-assets.types';
 import { sceneAction, sceneFallbackActions } from '@/src/scene-events';
 import { shouldDispatchSceneAction, type SceneDispatch } from '@/src/scene-action-dedup';
 import {normalizeIphoneQa, iphoneQaStatus} from '@/src/iphone-qa-controls';
@@ -13,6 +15,18 @@ import {readWorldQaArchive,saveWorldQaCapture,exportWorldQaArchive,clearWorldQaA
 export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFrame = null, embedded = false, onSceneReady, onGuardianModelReady, readOnly = false, guardianPresentation = false, reduceGuardianMotion = false, onGuardianArrival, onGuardianUnavailable }: { world: string; variant?: 'realm' | 'singles'; onAction: (action: string) => void; guardianAudioFrame?: GuardianAudioFrame | null; embedded?: boolean; readOnly?: boolean; onSceneReady?: () => void; onGuardianModelReady?: (modelSha256: string) => void; guardianPresentation?: boolean; reduceGuardianMotion?: boolean; onGuardianArrival?: () => void; onGuardianUnavailable?: () => void }) {
   const audio=useStaarAudio();
   const webviewRef=useRef<WebView>(null);
+  const build127Enabled = Platform.OS === 'ios' && process.env.EXPO_PUBLIC_BUILD127_LOCKED_REVIEW === '1';
+  const [build127State,setBuild127State] = useState<{resolved:boolean;assets:Build127SceneAssets|null}>({resolved:!build127Enabled,assets:null});
+  useEffect(()=>{
+    let active=true;
+    if(!build127Enabled){ setBuild127State({resolved:true,assets:null}); return ()=>{active=false;}; }
+    setBuild127State({resolved:false,assets:null});
+    void loadBuild127SceneAssets(world,variant,readOnly)
+      .then(assets=>{ if(active)setBuild127State({resolved:true,assets}); })
+      .catch(()=>{ if(active)setBuild127State({resolved:true,assets:null}); });
+    return ()=>{active=false;};
+  },[build127Enabled,world,variant,readOnly]);
+  const build127Revision = build127State.assets?.worldAsset?.modelSha256 ?? build127State.assets?.guardianAsset?.modelSha256 ?? (build127State.resolved?'fallback':'loading');
   const pushGuardianFrame=()=>{
     if(readOnly)return;
     const allowed=audio.master&&audio.voice&&!audio.speechQuiet&&audio.voicePlaybackActive;
@@ -82,7 +96,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
       message:qaLatest.current}).catch(()=>{});
   };
   const [retryCount, setRetryCount] = useState(0);
-  const session = useMemo(() => `${Date.now()}_${Math.random().toString(36).slice(2)}`, [world, variant, retryCount, guardianPresentation, reduceGuardianMotion, readOnly]);
+  const session = useMemo(() => `${Date.now()}_${Math.random().toString(36).slice(2)}`, [world, variant, retryCount, guardianPresentation, reduceGuardianMotion, readOnly, build127Revision]);
   useEffect(()=>{
     qaLatest.current=null;worldQaLatest.current=null;
     setQaReady(false);setWorldQaReady(false);
@@ -113,7 +127,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
     return ()=>audio.setGuardianRigHash(null);
   },[world,variant,session,audio.setGuardianRigHash,readOnly]);
 
-  const html = useMemo(() => worldSceneHtml(world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly), [world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly]);
+  const html = useMemo(() => worldSceneHtml(world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, build127State.assets?.worldAsset ?? null, build127State.assets?.guardianAsset ?? null), [world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, build127State.assets]);
   const [loadFailed, setLoadFailed] = useState(false);
   const sceneReady = useRef(false);
   const lastDispatch = useRef<SceneDispatch | null>(null);
@@ -192,14 +206,21 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
         </Pressable>
       </View>
     </View>:null}
-    <WebView ref={webviewRef} onLoadEnd={pushGuardianFrame} key={`${world}:${variant}:${retryCount}`} source={{ html }} javaScriptEnabled scrollEnabled={false}
+    {build127Enabled && !build127State.resolved ? <View pointerEvents="none" style={{position:'absolute',inset:0,zIndex:3,alignItems:'center',justifyContent:'center',backgroundColor:'#030713'}}>
+      <Text accessibilityLiveRegion="polite" style={{color:'#F2DFB4',fontSize:14,letterSpacing:1.2}}>PREPARING LOCKED 3D ROOM</Text>
+    </View>:null}
+    <WebView ref={webviewRef} onLoadEnd={pushGuardianFrame} key={`${world}:${variant}:${retryCount}:${build127Revision}`} source={{ html }} javaScriptEnabled scrollEnabled={false}
       originWhitelist={['about:blank']} allowFileAccess={false} allowUniversalAccessFromFileURLs={false}
       setSupportMultipleWindows={false} mediaPlaybackRequiresUserAction
       onShouldStartLoadWithRequest={request => request.url === 'about:blank' || request.url.startsWith('data:text/html')}
       onError={() => setLoadFailed(true)}
       onRenderProcessGone={() => setLoadFailed(true)}
       onContentProcessDidTerminate={() => setLoadFailed(true)}
-      onMessage={event => { try { const message: unknown = JSON.parse(event.nativeEvent.data); if (!message || typeof message !== 'object' || !('session' in message) || message.session !== session) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'unavailable' && message.world === world) { setLoadFailed(true); return; } if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'ready' && message.world === world) { sceneReady.current = true; onSceneReady?.(); return; } if (readOnly) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && 'modelSha256' in message && message.source === 'staar-scene-v1' && message.type === 'guardian-face-ready' && world === 'hub' && message.world === world && typeof message.modelSha256 === 'string') { audio.setGuardianRigHash(message.modelSha256); onGuardianModelReady?.(message.modelSha256); return; } if (world === 'hub' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.world === 'hub') {
+      onMessage={event => { try { const message: unknown = JSON.parse(event.nativeEvent.data); if (!message || typeof message !== 'object' || !('session' in message) || message.session !== session) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'unavailable' && message.world === world) { setLoadFailed(true); return; } if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'ready' && message.world === world) { sceneReady.current = true; onSceneReady?.(); return; } if (readOnly) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && 'modelSha256' in message && message.source === 'staar-scene-v1' && message.type === 'guardian-face-ready' && message.world === world && typeof message.modelSha256 === 'string') { audio.setGuardianRigHash(message.modelSha256); onGuardianModelReady?.(message.modelSha256); return; } if (world === 'hub' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.world === world) {
+          if (message.type === 'guardian-arrived') { onGuardianArrival?.(); return; }
+          if (message.type === 'guardian-unavailable') { onGuardianUnavailable?.(); return; }
+        }
+        if (world === 'work' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.world === world) {
           if (message.type === 'guardian-arrived') { onGuardianArrival?.(); return; }
           if (message.type === 'guardian-unavailable') { onGuardianUnavailable?.(); return; }
         }
