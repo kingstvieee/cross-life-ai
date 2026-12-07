@@ -169,8 +169,8 @@ workflows:
       - name: Stage exact certified Work assets
         script: |
           set -euo pipefail
-          test "${STAAR_WORK_ASSETS_AUTHORIZED:-}" = 1
-          test -n "${STAAR_WORK_ASSET_KEY:-}"
+          test "${STAAR_WORK_ASSETS_AUTHORIZED:-}" = 1 || { echo "BLOCKED: private Work asset staging is not authorized" >&2; exit 1; }
+          test -n "${STAAR_WORK_ASSET_KEY:-}" || { echo "BLOCKED: protected Work asset key is unavailable" >&2; exit 1; }
           dir="$HOME/.staar-internal-handoff/work"
           mkdir -p "$dir"
           chmod 700 "$dir"
@@ -181,8 +181,8 @@ workflows:
             -in private-encrypted/work-command-collision.glb.enc \
             -out "$dir/collision.glb" -pass env:STAAR_WORK_ASSET_KEY
           chmod 600 "$dir/architecture.glb" "$dir/collision.glb"
-          test "$(wc -c < "$dir/architecture.glb")" = 7995044
-          test "$(wc -c < "$dir/collision.glb")" = 59612
+          test "$(wc -c < "$dir/architecture.glb")" -eq 7995044 || { echo "Work architecture GLB byte count mismatch" >&2; exit 1; }
+          test "$(wc -c < "$dir/collision.glb")" -eq 59612 || { echo "Work collision GLB byte count mismatch" >&2; exit 1; }
           echo "e39f0ebed46c6cbc1523bc2fdd99cc542f866033badc18fb8e048b333d1ab258  $dir/architecture.glb" | shasum -a 256 -c -
           echo "e9e009932675a1e4f4b95942ae69bbd89c0f41a7f5191135c51bce187b400667  $dir/collision.glb" | shasum -a 256 -c -
           echo "STAAR_LOCAL_WORK_ARCHITECTURE_GLB=$dir/architecture.glb" >> "$CM_ENV"
