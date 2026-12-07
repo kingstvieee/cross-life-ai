@@ -170,14 +170,19 @@ workflows:
         script: |
           set -euo pipefail
           test "${STAAR_WORK_ASSETS_AUTHORIZED:-}" = 1
+          test -n "${STAAR_WORK_ASSET_KEY:-}"
           dir="$HOME/.staar-internal-handoff/work"
           mkdir -p "$dir"
           chmod 700 "$dir"
-          for id in "${STAAR_WORK_ARCHITECTURE_DRIVE_ID:-}" "${STAAR_WORK_COLLISION_DRIVE_ID:-}"; do
-            case "$id" in ""|*[!a-zA-Z0-9_-]*) exit 1;; esac
-          done
-          curl --proto '=https' --proto-redir '=https' -fLsS --max-time 120 --max-filesize 8000000 -o "$dir/architecture.glb" "https://drive.usercontent.google.com/download?export=download&confirm=t&id=$STAAR_WORK_ARCHITECTURE_DRIVE_ID"
-          curl --proto '=https' --proto-redir '=https' -fLsS --max-time 120 --max-filesize 60000 -o "$dir/collision.glb" "https://drive.usercontent.google.com/download?export=download&confirm=t&id=$STAAR_WORK_COLLISION_DRIVE_ID"
+          openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 \
+            -in private-encrypted/work-command-architecture.glb.enc \
+            -out "$dir/architecture.glb" -pass env:STAAR_WORK_ASSET_KEY
+          openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 \
+            -in private-encrypted/work-command-collision.glb.enc \
+            -out "$dir/collision.glb" -pass env:STAAR_WORK_ASSET_KEY
+          chmod 600 "$dir/architecture.glb" "$dir/collision.glb"
+          test "$(wc -c < "$dir/architecture.glb")" = 7995044
+          test "$(wc -c < "$dir/collision.glb")" = 59612
           echo "e39f0ebed46c6cbc1523bc2fdd99cc542f866033badc18fb8e048b333d1ab258  $dir/architecture.glb" | shasum -a 256 -c -
           echo "e9e009932675a1e4f4b95942ae69bbd89c0f41a7f5191135c51bce187b400667  $dir/collision.glb" | shasum -a 256 -c -
           echo "STAAR_LOCAL_WORK_ARCHITECTURE_GLB=$dir/architecture.glb" >> "$CM_ENV"
