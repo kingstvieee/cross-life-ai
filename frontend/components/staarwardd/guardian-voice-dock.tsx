@@ -1,8 +1,11 @@
-import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/src/auth';
 import { useStaarAudio } from '@/lib/staarwardd/audio-provider';
+import { WORLD_BY_ID } from '@/lib/staarwardd/world-directory';
+import { GuardianConversation } from './guardian-conversation';
 
 /** Mounted above the router: controls persist while navigating between all nine worlds. */
 export function GuardianVoiceDock() {
@@ -10,16 +13,22 @@ export function GuardianVoiceDock() {
   const audio = useStaarAudio();
   const router = useRouter();
   const pathname = usePathname();
-  const route = useLocalSearchParams<{ id?: string }>();
-  const worldId = pathname.startsWith('/world/') ? (typeof route.id === 'string' ? route.id : pathname.split('/')[2]) : undefined;
+  const route = useGlobalSearchParams<{ world?: string; variant?: string }>();
+  const activeWorld = pathname === '/environment' ? route.world : pathname.startsWith('/world/') ? pathname.split('/')[2] : undefined;
+  const worldId = typeof activeWorld === 'string' && Object.prototype.hasOwnProperty.call(WORLD_BY_ID, activeWorld) ? activeWorld : undefined;
   const conversationRoute = worldId ? { pathname: '/chat' as const, params: { portal: worldId } } : '/chat';
-  const microphoneRoute = { pathname: '/chat' as const, params: { ...(worldId ? { portal: worldId } : {}), voiceIntent: 'microphone' } };
+  const context = JSON.stringify([user?.user_id, pathname, worldId, route.variant]);
+  const [openContext, setOpenContext] = useState<string | null>(null);
+  useEffect(() => { setOpenContext(null); }, [context]);
   if (!user || pathname === '/chat' || pathname.startsWith('/auth')) return null;
   const audible = audio.audioHydrated && audio.master && audio.voice && !audio.speechQuiet && audio.volume > 0;
   const speaking = audio.speechPhase === 'speaking';
   const waiting = audio.speechPhase === 'waiting';
   const status = audio.accountSpeechQuiet ? 'ACCOUNT QUIET' : !audible ? 'SILENT' : speaking ? 'SPEAKING' : waiting ? 'PREPARING VOICE' : 'VOICE READY';
   const name = user.companion === 'kaia' ? 'Kaia' : user.companion === 'atlas' ? 'Atlas' : 'Guardian';
+  if (openContext === context) return <View style={s.conversation} accessibilityViewIsModal>
+    <GuardianConversation key={context} portal={worldId} voiceIntent="microphone" embedded onClose={() => setOpenContext(null)} />
+  </View>;
   return <View pointerEvents="box-none" style={s.layer}>
     <View style={s.dock}>
       <View style={s.identity}><View style={[s.dot, !audible && s.off]} /><Text style={s.name}>{name}</Text><Text style={s.status}>{status}</Text></View>
@@ -29,12 +38,13 @@ export function GuardianVoiceDock() {
         else { audio.update({ master: true, voice: true }); audio.setSpeechQuiet(false); }
       }} style={s.action}><Ionicons name={audible ? 'volume-high-outline' : 'volume-mute-outline'} size={21} color="#E9EDF2" /></Pressable>
       {(speaking || waiting) && <Pressable accessibilityRole="button" accessibilityLabel="Stop Guardian speech" onPress={() => { audio.stopSpeech(); }} style={s.action}><Ionicons name="stop-circle-outline" size={21} color="#E9EDF2" /></Pressable>}
-      <Pressable accessibilityRole="button" accessibilityLabel="Open microphone for Guardian conversation" onPress={() => router.push(microphoneRoute)} style={s.action}><Ionicons name="mic-outline" size={21} color="#E9EDF2" /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Open microphone for Guardian conversation" onPress={() => setOpenContext(context)} style={s.action}><Ionicons name="mic-outline" size={21} color="#E9EDF2" /></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Open Guardian conversation" onPress={() => router.push(conversationRoute)} style={s.action}><Ionicons name="chatbubble-ellipses-outline" size={21} color="#E9EDF2" /></Pressable>
     </View>
   </View>;
 }
 const s=StyleSheet.create({
+  conversation:{position:'absolute',bottom:0,left:0,right:0,height:'70%',maxWidth:720,width:'100%',alignSelf:'center',overflow:'hidden',borderTopLeftRadius:22,borderTopRightRadius:22,borderWidth:1,borderColor:'#87929E'},
   layer:{position:'absolute',bottom:10,left:12,right:12,alignItems:'center'},
   dock:{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:12,paddingVertical:8,borderRadius:26,borderWidth:1,borderColor:'#87929E',backgroundColor:'rgba(10,12,16,.96)',maxWidth:390,width:'100%'},
   identity:{flex:1,flexDirection:'row',alignItems:'center',gap:7},

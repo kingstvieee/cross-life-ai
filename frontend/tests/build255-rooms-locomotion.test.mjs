@@ -50,7 +50,7 @@ test('B255 rooms mount the same release-gated Guardian, never in guest scenes, s
   const scene = await read('../scene-src/worlds.js');
   assert.match(scene, /const roomGuardian = world !== 'hub' && !readOnly;/);
   assert.match(scene, /if\(roomGuardian&&!awaitingImportedWorld && !\(world==='work' && window\.STAAR_LOCAL_WORK_ARCHITECTURE_REVIEW\?\.internalQaOnly===true\)\)\{if\(world==='work'\)workGuardianStarted=true;approvedArmoredGuardian\(\);\}/);
-  assert.match(scene, /if\(roomGuardian && world!=='work' && !roomGuardianFlight\)approvedArmoredGuardian\(\);/);
+  assert.match(scene, /if\(roomGuardian&&!roomGuardianFlight && \(world!=='work'\|\|!enabled\)\)approvedArmoredGuardian\(\);/);
   assert.match(scene, /if\(world!=='work'\|\|!roomGuardian\|\|disposed\|\|!enabled\|\|workGuardianStarted\)return false;/);
   assert.match(scene, /startWorkGuardian\(enabled\)/);
   assert.match(scene, /const legacyWingedQa=\(world==='hub'\|\|roomGuardian\) && fit\?\.schema==='staar-winged-fit-v1' && fit\.internalQaOnly===true/);

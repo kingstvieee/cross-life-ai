@@ -26,7 +26,7 @@ test('Work handoff is one-time, portal-scoped, account-scoped and expires', () =
 
 test('Work stages a review, never puts the title in route parameters or sends it', () => {
   const work = readFileSync(new URL('../app/work-focus.tsx', import.meta.url), 'utf8');
-  const chat = readFileSync(new URL('../app/chat.tsx', import.meta.url), 'utf8');
+  const chat = readFileSync(new URL('../components/staarwardd/guardian-conversation.tsx', import.meta.url), 'utf8');
   assert.match(work, /portal: 'work', workFocus: 'review'/);
   assert.match(work, /SecureStore\.setItemAsync\(key, clean\)/);
   assert.match(work, /\/api\/portal\/work\/state.*signal/);

@@ -40,7 +40,7 @@ test('renderers wait for a real first frame, fail closed, and permit manual retr
   const firstFrame = scene.slice(scene.indexOf('function draw(now)'), scene.indexOf("controls.addEventListener('change'"));
   assert.ok(firstFrame.indexOf('renderer.render(scene,camera)') >= 0);
   assert.ok(firstFrame.indexOf('renderer.render(scene,camera)') < firstFrame.indexOf("report('ready'"));
-  assert.match(firstFrame, /addNavigationFallback\(\);report\('unavailable'\)/);
+  assert.match(firstFrame, /addNavigationFallback\(\);report\('unavailable',\{reason:'webgl-draw'\}\)/);
   for (const host of [native, web]) {
     assert.match(host, /15000/);
     assert.match(host, /sceneReady\.current = true/);

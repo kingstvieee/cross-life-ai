@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { WebView } from 'react-native-webview';
 import { useStaarAudio } from '@/lib/staarwardd/audio-provider';
 import { guardianWireFrame, type GuardianAudioFrame } from '@/src/guardian-audio-frame';
-import { worldSceneHtml } from '@/generated/world-runtime';
+import { hasSignedWorkReview, worldSceneHtml } from '@/generated/world-runtime';
 import { loadBuild127SceneAssets } from '@/src/build127-assets';
 import type { Build127SceneAssets } from '@/src/build127-assets.types';
 import { sceneAction, sceneFallbackActions } from '@/src/scene-events';
@@ -19,17 +19,26 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
     ? 'staar-build127-native-review-enabled-v1'
     : '';
   const build127Enabled = Platform.OS === 'ios' && build127ReviewScope !== '';
-  const [build127State,setBuild127State] = useState<{resolved:boolean;assets:Build127SceneAssets|null}>({resolved:!build127Enabled,assets:null});
-  useEffect(()=>{
-    let active=true;
-    if(!build127Enabled){ setBuild127State({resolved:true,assets:null}); return ()=>{active=false;}; }
-    setBuild127State({resolved:false,assets:null});
-    void loadBuild127SceneAssets(world,variant,readOnly)
-      .then(assets=>{ if(active)setBuild127State({resolved:true,assets}); })
-      .catch(()=>{ if(active)setBuild127State({resolved:true,assets:null}); });
-    return ()=>{active=false;};
-  },[build127Enabled,world,variant,readOnly]);
-  const build127Revision = build127State.assets?.worldAsset?.modelSha256 ?? build127State.assets?.guardianAsset?.modelSha256 ?? (build127State.resolved?'fallback':'loading');
+  const nativeSignedWork = Platform.OS === 'ios' && hasSignedWorkReview && world === 'work';
+  const [retryCount, setRetryCount] = useState(0);
+  const assetRequest = JSON.stringify([world, variant, readOnly, nativeSignedWork, retryCount]);
+  const [assetResult, setAssetResult] = useState<{
+    request: string;
+    assets: Build127SceneAssets | null;
+    error?: 'asset-read';
+  } | null>(null);
+  const currentAssets = assetResult?.request === assetRequest ? assetResult : null;
+  const assetsReady = !build127Enabled || currentAssets !== null;
+  useEffect(() => {
+    if (!build127Enabled) return;
+    let active = true;
+    void loadBuild127SceneAssets(world, variant, readOnly, nativeSignedWork)
+      .then(assets => { if (active) setAssetResult({ request: assetRequest, assets }); })
+      .catch(() => { if (active) setAssetResult({ request: assetRequest, assets: null, error: 'asset-read' }); });
+    return () => { active = false; };
+  }, [assetRequest, build127Enabled, world, variant, readOnly, nativeSignedWork]);
+  const build127Revision = currentAssets?.assets?.worldAsset?.modelSha256
+    ?? currentAssets?.assets?.guardianAsset?.modelSha256 ?? (assetsReady ? 'resolved' : 'loading');
   const pushGuardianFrame=()=>{
     if(readOnly)return;
     const allowed=audio.master&&audio.voice&&!audio.speechQuiet&&audio.voicePlaybackActive;
@@ -98,11 +107,10 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
     void Share.share({title:'STAARWAARDD Guardian Device QA',
       message:qaLatest.current}).catch(()=>{});
   };
-  const [retryCount, setRetryCount] = useState(0);
   const session = useMemo(() => {
     const scope = build127Enabled ? `${build127ReviewScope}_` : '';
     return `${scope}${Date.now()}_${Math.random().toString(36).slice(2)}`;
-  }, [world, variant, retryCount, guardianPresentation, reduceGuardianMotion, readOnly, build127Revision, build127Enabled, build127ReviewScope]);
+  }, [world, variant, retryCount, guardianPresentation, reduceGuardianMotion, readOnly, build127Revision, build127Enabled, build127ReviewScope, nativeSignedWork]);
   useEffect(()=>{
     qaLatest.current=null;worldQaLatest.current=null;
     setQaReady(false);setWorldQaReady(false);
@@ -133,26 +141,34 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
     return ()=>audio.setGuardianRigHash(null);
   },[world,variant,session,audio.setGuardianRigHash,readOnly]);
 
-  const html = useMemo(() => worldSceneHtml(world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, build127State.assets?.worldAsset ?? null, build127State.assets?.guardianAsset ?? null), [world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, build127State.assets]);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const html = useMemo(() => assetsReady ? worldSceneHtml(world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, currentAssets?.assets?.worldAsset ?? null, currentAssets?.assets?.guardianAsset ?? null, nativeSignedWork) : '', [assetsReady, world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, currentAssets, nativeSignedWork]);
+  const [loadFailure, setLoadFailure] = useState<{ session: string; reason: string } | null>(null);
+  const [guardianFailure, setGuardianFailure] = useState<{ session: string; reason: string } | null>(null);
+  const reason = currentAssets?.error ?? (loadFailure?.session === session ? loadFailure.reason : null);
+  const guardianReason = currentAssets?.assets?.guardianReadFailed ? 'guardian-asset-read'
+    : guardianFailure?.session === session ? guardianFailure.reason : null;
+  const fail = (failure: string) => setLoadFailure({ session, reason: failure });
   const sceneReady = useRef(false);
   const lastDispatch = useRef<SceneDispatch | null>(null);
   useEffect(() => {
     sceneReady.current = false;
-    const watchdog = setTimeout(() => { if (!sceneReady.current) setLoadFailed(true); }, 15000);
+    if (!assetsReady || currentAssets?.error) return;
+    const watchdog = setTimeout(() => {
+      if (!sceneReady.current) setLoadFailure({ session, reason: 'first-frame-timeout' });
+    }, 15000);
     return () => clearTimeout(watchdog);
-  }, [session]);
-  useEffect(() => { setLoadFailed(false); setRetryCount(0); }, [world, variant]);
+  }, [session, assetsReady, currentAssets?.error]);
   useEffect(() => {
-    if (world === 'hub' && !readOnly && loadFailed) onGuardianUnavailable?.();
-  }, [world, readOnly, loadFailed, onGuardianUnavailable]);
-  if (guardianPresentation && loadFailed) return null;
+    if (world === 'hub' && !readOnly && reason) onGuardianUnavailable?.();
+  }, [world, readOnly, reason, onGuardianUnavailable]);
+  if (guardianPresentation && reason) return null;
   const fallback = readOnly ? [] : sceneFallbackActions(world);
-  if (loadFailed) return <ScrollView contentContainerStyle={{ padding: 22, gap: 12, backgroundColor: '#030713', minHeight: embedded ? 0 : 420 }}>
+  if (reason) return <ScrollView contentContainerStyle={{ padding: 22, gap: 12, backgroundColor: '#030713', minHeight: embedded ? 0 : 420 }}>
     <Text accessibilityRole="alert" style={{ color: '#F2DFB4', fontSize: 18, fontWeight: '700' }}>3D preview unavailable</Text>
     <Text style={{ color: '#D6DFEC', lineHeight: 22 }}>{readOnly ? 'The local guest scene could not load. Your portal artwork is still available above.' : 'The local scene could not load. Use these safe navigation controls instead. No devices or external services have been activated.'}</Text>
-    <Pressable accessibilityRole="button" accessibilityLabel="Retry local 3D scene" onPress={() => { setRetryCount(count => count + 1); setLoadFailed(false); }}
+    <Pressable accessibilityRole="button" accessibilityLabel="Retry local 3D scene" onPress={() => { setRetryCount(count => count + 1); }}
       style={{ minHeight: 48, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#D5C08B', justifyContent: 'center' }}><Text style={{ color: '#F2DFB4', fontSize: 15 }}>Retry 3D preview</Text></Pressable>
+    {(build127Enabled || nativeSignedWork) && <Text style={{ color: '#C5CEDB' }}>Scene status: {reason}</Text>}
     {fallback.map(([label, action]) => <Pressable key={action} accessibilityRole="button"
       onPress={() => onAction(action)} style={{ minHeight: 48, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#9AAABF', justifyContent: 'center' }}>
       <Text style={{ color: '#F2F5FA', fontSize: 15 }}>{label}</Text>
@@ -212,23 +228,24 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
         </Pressable>
       </View>
     </View>:null}
-    {build127Enabled && !build127State.resolved ? <View pointerEvents="none" style={{position:'absolute',inset:0,zIndex:3,alignItems:'center',justifyContent:'center',backgroundColor:'#030713'}}>
+    {!assetsReady ? <View pointerEvents="none" style={{position:'absolute',inset:0,zIndex:3,alignItems:'center',justifyContent:'center',backgroundColor:'#030713'}}>
       <Text accessibilityLiveRegion="polite" style={{color:'#F2DFB4',fontSize:14,letterSpacing:1.2}}>PREPARING LOCKED 3D ROOM</Text>
     </View>:null}
-    <WebView ref={webviewRef} onLoadEnd={pushGuardianFrame} key={`${world}:${variant}:${retryCount}:${build127Revision}`} source={{ html }} javaScriptEnabled scrollEnabled={false}
+    {build127Enabled && guardianReason && <Text accessibilityRole="alert" style={{ color: '#F2DFB4' }}>Guardian unavailable: {guardianReason}</Text>}
+    {assetsReady && <WebView ref={webviewRef} onLoadEnd={pushGuardianFrame} key={`${world}:${variant}:${retryCount}:${build127Revision}`} source={{ html }} javaScriptEnabled scrollEnabled={false}
       originWhitelist={['about:blank']} allowFileAccess={false} allowUniversalAccessFromFileURLs={false}
       setSupportMultipleWindows={false} mediaPlaybackRequiresUserAction
       onShouldStartLoadWithRequest={request => request.url === 'about:blank' || request.url.startsWith('data:text/html')}
-      onError={() => setLoadFailed(true)}
-      onRenderProcessGone={() => setLoadFailed(true)}
-      onContentProcessDidTerminate={() => setLoadFailed(true)}
-      onMessage={event => { try { const message: unknown = JSON.parse(event.nativeEvent.data); if (!message || typeof message !== 'object' || !('session' in message) || message.session !== session) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'unavailable' && message.world === world) { setLoadFailed(true); return; } if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'ready' && message.world === world) { sceneReady.current = true; onSceneReady?.(); return; } if (readOnly) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && 'modelSha256' in message && message.source === 'staar-scene-v1' && message.type === 'guardian-face-ready' && message.world === world && typeof message.modelSha256 === 'string') { audio.setGuardianRigHash(message.modelSha256); onGuardianModelReady?.(message.modelSha256); return; } if (world === 'hub' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.world === world) {
+      onError={() => fail("webview-load")}
+      onRenderProcessGone={() => fail("renderer-process")}
+      onContentProcessDidTerminate={() => fail("webview-process")}
+      onMessage={event => { try { const message: unknown = JSON.parse(event.nativeEvent.data); if (!message || typeof message !== 'object' || !('session' in message) || message.session !== session) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'unavailable' && message.world === world) { fail('reason' in message && typeof message.reason === 'string' ? message.reason : 'renderer'); return; } if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'ready' && message.world === world) { sceneReady.current = true; onSceneReady?.(); return; } if (readOnly) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && 'modelSha256' in message && message.source === 'staar-scene-v1' && message.type === 'guardian-face-ready' && message.world === world && typeof message.modelSha256 === 'string') { audio.setGuardianRigHash(message.modelSha256); onGuardianModelReady?.(message.modelSha256); return; } if (world === 'hub' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.world === world) {
           if (message.type === 'guardian-arrived') { onGuardianArrival?.(); return; }
-          if (message.type === 'guardian-unavailable') { onGuardianUnavailable?.(); return; }
+          if (message.type === 'guardian-unavailable') { setGuardianFailure({ session, reason: 'reason' in message && typeof message.reason === 'string' ? message.reason : 'guardian-render' }); onGuardianUnavailable?.(); return; }
         }
         if (world === 'work' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.world === world) {
           if (message.type === 'guardian-arrived') { onGuardianArrival?.(); return; }
-          if (message.type === 'guardian-unavailable') { onGuardianUnavailable?.(); return; }
+          if (message.type === 'guardian-unavailable') { setGuardianFailure({ session, reason: 'reason' in message && typeof message.reason === 'string' ? message.reason : 'guardian-render' }); onGuardianUnavailable?.(); return; }
         }
         if(qaEnabled && 'source' in message && 'type' in message && 'world' in message &&
         'metrics' in message && message.source==='staar-scene-v1' &&
@@ -273,6 +290,6 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
           return;
         }
         const action = sceneAction(message, world); if (action) { const next = { world, action, atMs: Date.now() }; if (shouldDispatchSceneAction(lastDispatch.current, next)) { lastDispatch.current = next; onAction(action); } } } catch { /* Invalid renderer messages are ignored. */ } }}
-      style={{ backgroundColor: guardianPresentation ? 'transparent' : '#030713' }} />
+      style={{ backgroundColor: guardianPresentation ? 'transparent' : '#030713' }} />}
   </View>;
 }

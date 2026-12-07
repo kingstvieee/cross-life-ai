@@ -49,8 +49,8 @@ test('3D hub knows when its WebGL scene actually rendered and keeps the physical
  assert.match(src,/worldQaEnabled && !embedded/);
  assert.match(src,/sceneReady\.current = true; onSceneReady\?\.\(\)/);
  assert.match(src,/audio\.setGuardianRigHash\(message\.modelSha256\); onGuardianModelReady\?\.\(message\.modelSha256\)/);
- assert.match(src,/onError=\{\(\) => setLoadFailed\(true\)\}/);
- assert.match(src,/onContentProcessDidTerminate=\{\(\) => setLoadFailed\(true\)\}/);
+ assert.match(src,/onError=\{\(\) => fail\("webview-load"\)\}/);
+ assert.match(src,/onContentProcessDidTerminate=\{\(\) => fail\("webview-process"\)\}/);
 });
 test('Voluntary speech remains consent- and user-settings-gated; display correction must not covertly unmute audio',async()=>{
  const src=await home();

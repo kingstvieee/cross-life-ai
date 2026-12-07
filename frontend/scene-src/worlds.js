@@ -64,6 +64,8 @@ const immersiveHub = world === 'hub' && !guardianPresentation;
 const reduced =window.STAAR_REDUCE_GUARDIAN_MOTION === true || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const readOnly = window.STAAR_SCENE_READ_ONLY === true;
 const roomGuardian = world !== 'hub' && !readOnly;
+const signedWorkRoom = world === 'work' && window.STAAR_LOCAL_WORK_ARCHITECTURE_REVIEW?.signedInternalReview === true;
+let signedWorkReady = false;
 let canvas = document.querySelector('canvas');
 const browserRuntime = !window.ReactNativeWebView;
 const session = window.STAAR_SCENE_SESSION || '';
@@ -155,6 +157,7 @@ if (renderer) {
   let hubRig = null, hubStage = null, hubLoopReady = false, hubBloom = null;
   let guardianArrivalPending = false;
   let workGuardianStarted=false;
+  let workLandingNavigation=null;
   function startWorkGuardian(enabled){
     if(world!=='work'||!roomGuardian||disposed||!enabled||workGuardianStarted)return false;
     workGuardianStarted=true;approvedArmoredGuardian();return true;
@@ -330,6 +333,7 @@ if (renderer) {
       emissive:'#b28e55',emissiveIntensity:.45}));
     const initialGround=groundIndex.supportAt(current,groundOptions);
     if(!initialGround.supported)return false;
+    if(signedWorkRoom)workLandingNavigation={triangles,groundIndex,groundOptions};
     marker.position.set(current.x,initialGround.height+.045*scale,current.z);
     scene.add(marker);
     const held=new Set();
@@ -490,16 +494,16 @@ if (renderer) {
       ? fit : null;
     const wingedQa=build127Guardian??legacyWingedQa;
     const asset=wingedQa??internal??window.STAAR_APPROVED_GUARDIAN_MODEL;
-    const unavailable = () => {
+    const unavailable = (reason) => {
       if (disposed) return;
-      if (guardianPresentation || roomGuardian) report('guardian-unavailable');
+      report('guardian-unavailable',{reason});
       // Owner direction (24 Nov 2026): no placeholder shapes. Without a model the
       // hub keeps its pedestal, crown and light beam, and never shows a stand-in.
       if (immersiveHub && hubLoopReady) requestDraw();
     };
     if (!asset?.glbBase64 || asset.sourceImageSha256!=='d7f18158a91778a7f3ce97c7326b1c75afefdc792c77ab02c4fead0e3ffa659c') {
       // Never substitute a different person's image or a stand-in figure.
-      unavailable(); return;
+      unavailable('guardian-asset-missing'); return;
     }
     const parseLocalGlb=base64=>{
       const decoded=atob(base64);
@@ -508,8 +512,10 @@ if (renderer) {
       return offlineGltfLoader().parseAsync(bytes.buffer,'');
     };
     let guardian, donor;
-    parseLocalGlb(asset.glbBase64).then(async model=>{
-        if(!model?.scene){unavailable();return;}
+    let guardianParsed = false;
+    Promise.resolve().then(() => parseLocalGlb(asset.glbBase64)).then(async model=>{
+        guardianParsed = true;
+        if(!model?.scene){unavailable('guardian-scene-missing');return;}
         guardian=model.scene;
         if(disposed){disposeModel(guardian);return;}
         let faceRoot=guardian, wingPose;
@@ -528,7 +534,7 @@ if (renderer) {
         // head skin. Do not show a frozen head, disable two-sided face rendering,
         // or retain zero-scale legacy silver/chrome armour in the live scene.
         const integrity=wingedQa&&!prefitted?null:inspectGuardianRigIntegrity(guardian,{detachHiddenLegacy:true});
-        if(integrity && !integrity.valid){disposeModel(guardian);unavailable();return;}
+        if(integrity && !integrity.valid){disposeModel(guardian);unavailable(integrity.reason);return;}
         // V4 private visual study only: retain the exact source GLB and its hash.
         // Correct the misleading pale titanium material values without touching the face,
         // skeleton, textures, animation clips or production-approved rendering path.
@@ -572,7 +578,7 @@ if (renderer) {
           guardian.traverseVisible(node=>{if(node.isMesh)bounds.expandByObject(node,true);});
         }else bounds.setFromObject(guardian);
         const dimensions=bounds.getSize(new T.Vector3());
-        if(!Number.isFinite(dimensions.y)||dimensions.y<=.01||dimensions.y>10000){disposeModel(guardian);unavailable();return;}
+        if(!Number.isFinite(dimensions.y)||dimensions.y<=.01||dimensions.y>10000){disposeModel(guardian);unavailable('guardian-bounds');return;}
         const targetHeight=roomGuardian?2.15:(internal && immersiveHub ? 3.15 : 3.65);
         const targetSpan=roomGuardian?3.2:4.5;
         const scale=Math.min(targetHeight/dimensions.y,targetSpan/Math.max(dimensions.x,dimensions.z,.1));
@@ -671,8 +677,8 @@ if (renderer) {
         } else if (roomGuardian) {
           // Find his spot in this room's own geometry, then he flies in and lands there (roomGuardianArrival).
           const footprint=Math.max(dimensions.x,dimensions.z)*scale*.5;
-          const spot=roomGuardianSpot(footprint);
-          if(!spot){disposeModel(guardian);unavailable();return;}
+          const spot=roomGuardianSpot(footprint,dimensions.y*scale);
+          if(!spot){disposeModel(guardian);unavailable('guardian-landing-space');return;}
           const mount=new T.Group();mount.position.set(spot.x,spot.y,spot.z);
           mount.rotation.y=Math.atan2(camera.position.x-spot.x,camera.position.z-spot.z);
           const flight=new T.Group();mount.add(flight);flight.add(guardian);scene.add(mount);
@@ -813,7 +819,7 @@ if (renderer) {
       }).catch(()=>{
         if(guardian){guardian.removeFromParent();disposeModel(guardian);}
         if(donor && !donor.parent)disposeModel(donor);
-        unavailable();
+        unavailable(guardianParsed ? 'guardian-mount' : 'guardian-glb-parse');
       });
   }
   function hub() {
@@ -1402,7 +1408,17 @@ if (renderer) {
     });
     const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), from = new T.Vector3(), n = new T.Vector3(), ndc = new T.Vector3();
     const stageOf = o => { for (let x = o; x; x = x.parent) if (x.userData?.staarGuardianStage) return x; return null; };
+    const workCollision = workLandingNavigation && createTriangleCollisionIndex(workLandingNavigation.triangles,{
+      feet:workLandingNavigation.groundOptions.feet,height,
+    });
+    if(workLandingNavigation && !workCollision?.ok)return null;
     const support = (x, z) => {
+      if(workLandingNavigation){
+        const ground=workLandingNavigation.groundIndex.supportAt({x,z},{
+          ...workLandingNavigation.groundOptions,radius:footprint*.45,
+        });
+        return ground.supported ? {y:ground.height,stage:null} : null;
+      }
       from.set(x, 40, z); ray.set(from, down); ray.far = 60;
       const flat = [];
       for (const hit of ray.intersectObjects(surfaces, false)) {
@@ -1419,6 +1435,12 @@ if (renderer) {
       return top.point.y - floorY < .1 && Math.abs(top.point.y) < .3 ? {y: top.point.y, stage: null} : null;
     };
     const clearAt = (x, y, z) => {
+      if(workCollision){
+        for(const radius of [1.6,1,.6,.45].map(factor=>footprint*factor)){
+          if(!workCollision.collides({x,z},radius))return radius;
+        }
+        return 0;
+      }
       let clear = 9;
       for (const b of solids) {
         if (b.max.y <= y + .25 || b.min.y >= y + height) continue;
@@ -2273,7 +2295,11 @@ if (renderer) {
     const asset=workReview?.internalQaOnly===true&&workReview?.productionApproved===false
       ? workReview
       : build127World??(qaWorld?.internalQaOnly===true&&qaWorld?.productionApproved===false ? qaWorld : window.STAAR_APPROVED_WORLD_ASSETS?.[worldKey]);
-    if(!asset?.glbBase64)return false;
+    const importFailed = reason => {
+      if (signedWorkRoom) report('unavailable',{reason});
+      else if(roomGuardian&&!roomGuardianFlight) approvedArmoredGuardian();
+    };
+    if(!asset?.glbBase64){importFailed('work-asset-missing');return false;}
     if(worldQaEnabled){
       try{worldPhysicsQa=createWorldPhysicsProbe({worldKey:world+'-'+variant,
         modelSha256:asset.modelSha256});}catch{worldPhysicsQa=null;}
@@ -2282,7 +2308,7 @@ if (renderer) {
       const raw=atob(asset.glbBase64), bytes=new Uint8Array(raw.length);
       for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
       offlineGltfLoader().parse(bytes.buffer,'',gltf=>{
-        if(!gltf?.scene)return;
+        if(!gltf?.scene){importFailed('work-scene-missing');return;}
         if(disposed){disposeModel(gltf.scene);return;}
         const model=gltf.scene;
         const nav=gltf?.parser?.json?.extras?.staarNavigationCandidate;
@@ -2295,7 +2321,7 @@ if (renderer) {
         // and scale calculations, not only in the rendered scene.
         model.updateMatrixWorld(true);
         const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
-        if(!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.y,size.z)<=.01){disposeModel(model);return;}
+        if(!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.y,size.z)<=.01){disposeModel(model);importFailed('work-bounds');return;}
         const scale=Math.min(20/Math.max(size.x,size.z,.1),12/Math.max(size.y,.1),8);
         model.scale.setScalar(scale);
         const centre=bounds.getCenter(new T.Vector3());
@@ -2318,16 +2344,17 @@ if (renderer) {
         }
         scene.add(model);
         modelMotions.push(createModelMotion(model,gltf.animations,{reducedMotion:reduced}));
-        if(roomGuardian && world!=='work' && !roomGuardianFlight)approvedArmoredGuardian();
         // Mobile LODs must load a separately hash-verified collision proxy.
         // If it is missing or cannot parse, never enable free 3D walking.
         const updateWalkStatus=enabled=>{
+          if(signedWorkRoom && !enabled){importFailed('work-collision');return;}
+          signedWorkReady = signedWorkRoom && enabled;
           startWorkGuardian(enabled);
           addNavigationFallback();
           document.querySelector('#status').textContent=enabled
             ? '3D walking enabled · WASD, arrow keys, or touch controls'
             : '3D world loaded · navigation controls below (walking unavailable)';
-          if(roomGuardian&&!roomGuardianFlight)approvedArmoredGuardian();
+          if(roomGuardian&&!roomGuardianFlight && (world!=='work'||!enabled))approvedArmoredGuardian();
           requestDraw();
         };
         if(asset.collisionGlbBase64){
@@ -2335,7 +2362,8 @@ if (renderer) {
             const rawProxy=atob(asset.collisionGlbBase64),data=new Uint8Array(rawProxy.length);
             for(let i=0;i<rawProxy.length;i++)data[i]=rawProxy.charCodeAt(i);
             offlineGltfLoader().parse(data.buffer,'',proxy=>{
-              if(disposed||!proxy?.scene){if(proxy?.scene)disposeModel(proxy.scene);return;}
+              if(disposed){if(proxy?.scene)disposeModel(proxy.scene);return;}
+              if(!proxy?.scene){updateWalkStatus(false);return;}
               const collisionOnly=proxy.scene;
               collisionOnly.scale.copy(model.scale);
               collisionOnly.rotation.copy(model.rotation);
@@ -2349,8 +2377,8 @@ if (renderer) {
           updateWalkStatus(enableTaggedWalking(model,gltf));
         }
         requestDraw();
-      },()=>{if(roomGuardian&&!roomGuardianFlight)approvedArmoredGuardian();/* Keep working preview scene when offline GLB parsing fails. */});
-    }catch{if(roomGuardian&&!roomGuardianFlight)approvedArmoredGuardian();/* Never lose functional preview navigation on model failure. */}
+      },()=>importFailed('work-glb-parse'));
+    }catch{importFailed('work-glb-decode');}
     return true;
   }
   const awaitingImportedWorld=importApprovedWorld();
@@ -2398,7 +2426,10 @@ if (renderer) {
         if(guardianNeckPoseQa)guardianDeviceQa.recordNeckPose(guardianNeckPoseQa.snapshot());
       }
       // A scene is ready only after WebGL has successfully drawn its first frame.
-      if(!firstFrameReady){firstFrameReady=true;report('ready',{geometry:true,objects:scene.children.length});}
+      if(!firstFrameReady && (!signedWorkRoom || signedWorkReady)){
+        firstFrameReady=true;
+        report('ready',{geometry:true,objects:scene.children.length,walking:signedWorkReady});
+      }
       // Reduce Motion renders on demand; keep drawing only while a gesture or snap is in flight.
       if(!reduced || walkController?.pressedCount() || hubRig?.busy())requestDraw();
     } catch {
@@ -2406,7 +2437,7 @@ if (renderer) {
       visible=false;cancelAnimationFrame(frame);frame=0;
       document.querySelector('#reset').hidden=true;
       document.querySelector('#status').textContent='3D rendering failed. Safe world navigation remains available below.';
-      addNavigationFallback();report('unavailable');
+      addNavigationFallback();report('unavailable',{reason:'webgl-draw'});
     }
   }
   controls.addEventListener('change',requestDraw);requestDraw();
@@ -2449,7 +2480,7 @@ if (renderer) {
     ?'Ten portals surround the Guardian. Swipe to turn the ring; tap a portal to enter.'
     :'Drag to explore · pinch or scroll to move closer · tap a labelled control';
   for(const g of clickable){const b=document.createElement('button');b.textContent=g.userData.label;b.addEventListener('click',()=>report('select',{action:g.userData.action}));document.querySelector('#actions').append(b);}
-  canvas.addEventListener('webglcontextlost',e=>{worldPhysicsQa?.contextLost();e.preventDefault();visible=false;cancelAnimationFrame(frame);frame=0;document.querySelector('#reset').hidden=true;document.querySelector('#status').textContent='3D rendering stopped. Use the accessible world controls below to continue.';addNavigationFallback();report('unavailable');});
+  canvas.addEventListener('webglcontextlost',e=>{worldPhysicsQa?.contextLost();e.preventDefault();visible=false;cancelAnimationFrame(frame);frame=0;document.querySelector('#reset').hidden=true;document.querySelector('#status').textContent='3D rendering stopped. Use the accessible world controls below to continue.';addNavigationFallback();report('unavailable',{reason:'webgl-context-lost'});});
   addEventListener('pagehide',()=>{window.removeEventListener('message',onHostFaceFrame);disposed=true;mountedGuardianFaceSha256=null;visible=false;cancelAnimationFrame(frame);modelMotions.forEach(motion=>motion.dispose());walkController?.dispose();guardianFaceMotion?.dispose();guardianNeckPoseQa?.dispose();controls.dispose();hubDropBloom();disposeModel(scene);env?.dispose();renderer.dispose();});
 }
 

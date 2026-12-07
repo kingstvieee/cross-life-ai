@@ -79,3 +79,19 @@ test('signed workflow is an internal review build, not a false certification cla
   assert.match(yaml, /submit_to_testflight: false/);
   assert.doesNotMatch(yaml, /submit_to_testflight: true/);
 });
+
+test('signed iOS Work readiness requires the loaded collision route and keeps conversation in the room', async () => {
+  const [builder, worlds, dock] = await Promise.all([
+    read('../scene-src/build.mjs'),
+    read('../scene-src/worlds.js'),
+    read('../components/staarwardd/guardian-voice-dock.tsx'),
+  ]);
+  assert.match(builder, /nativeSignedWork&&world==='work'\?signedWorkAsset:null/);
+  assert.match(builder, /localWingedGuardian=nativeBuild127 \? null/);
+  assert.match(worlds, /if\(signedWorkRoom && !enabled\)\{importFailed\('work-collision'\);return;\}/);
+  assert.match(worlds, /!firstFrameReady && \(!signedWorkRoom \|\| signedWorkReady\)/);
+  assert.match(worlds, /workLandingNavigation\.groundIndex\.supportAt/);
+  assert.match(dock, /pathname === '\/environment' \? route\.world/);
+  assert.match(dock, /<GuardianConversation [^\n]*portal=\{worldId\}[^\n]*embedded/);
+  assert.doesNotMatch(dock, /router\.push\(microphoneRoute\)/);
+});

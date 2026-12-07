@@ -18,4 +18,5 @@ export type Build127BinaryAsset = {
 export type Build127SceneAssets = {
   worldAsset: Build127BinaryAsset | null;
   guardianAsset: Build127BinaryAsset | null;
+  guardianReadFailed?: boolean;
 };

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hub = readFileSync(path.join(root, 'components/staarwardd/world-hub.tsx'), 'utf8');
-const chat = readFileSync(path.join(root, 'app/chat.tsx'), 'utf8');
+const chat = readFileSync(path.join(root, 'components/staarwardd/guardian-conversation.tsx'), 'utf8');
 const presence = readFileSync(path.join(root, 'components/staarwardd/guardian-presence.tsx'), 'utf8');
 
 test('latest mainline polish preserves release guardian server consent and owner control', () => {
