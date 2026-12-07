@@ -30,7 +30,11 @@ test('Build 127 stages all eleven room variants and the exact winged Guardian', 
   assert.match(types, /productionApproved: false/);
   assert.match(types, /build127Review: true/);
   assert.match(stub, /return null/);
-  assert.match(nativeScene, /EXPO_PUBLIC_BUILD127_LOCKED_REVIEW === '1'/);
+  const ipaVerifier = await read('../scripts/verify-build127-ipa-assets.py');
+  const nativeReviewMarker = 'staar-build127-native-review-enabled-v1';
+  assert.match(nativeScene, /EXPO_PUBLIC_BUILD127_LOCKED_REVIEW === '1'\s+\? 'staar-build127-native-review-enabled-v1'/);
+  assert.match(nativeScene, /const scope = build127Enabled \? `\$\{build127ReviewScope\}_` : ''/);
+  assert.ok(ipaVerifier.includes(`b"${nativeReviewMarker}"`));
   assert.match(nativeScene, /PREPARING LOCKED 3D ROOM/);
   assert.doesNotMatch(webScene, /build127-assets\.ios|EXPO_PUBLIC_BUILD127_LOCKED_REVIEW/);
   assert.match(worlds, /staar-build127-world-review-v1/);

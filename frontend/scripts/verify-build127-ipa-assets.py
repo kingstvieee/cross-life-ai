@@ -30,7 +30,7 @@ EXPECTED = {
 RUNTIME_MARKERS = (
     b"staar-build127-world-review-v1",
     b"staar-build127-guardian-review-v1",
-    b"EXPO_PUBLIC_BUILD127_LOCKED_REVIEW",
+    b"staar-build127-native-review-enabled-v1",
 )
 
 

@@ -15,7 +15,10 @@ import {readWorldQaArchive,saveWorldQaCapture,exportWorldQaArchive,clearWorldQaA
 export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFrame = null, embedded = false, onSceneReady, onGuardianModelReady, readOnly = false, guardianPresentation = false, reduceGuardianMotion = false, onGuardianArrival, onGuardianUnavailable }: { world: string; variant?: 'realm' | 'singles'; onAction: (action: string) => void; guardianAudioFrame?: GuardianAudioFrame | null; embedded?: boolean; readOnly?: boolean; onSceneReady?: () => void; onGuardianModelReady?: (modelSha256: string) => void; guardianPresentation?: boolean; reduceGuardianMotion?: boolean; onGuardianArrival?: () => void; onGuardianUnavailable?: () => void }) {
   const audio=useStaarAudio();
   const webviewRef=useRef<WebView>(null);
-  const build127Enabled = Platform.OS === 'ios' && process.env.EXPO_PUBLIC_BUILD127_LOCKED_REVIEW === '1';
+  const build127ReviewScope = process.env.EXPO_PUBLIC_BUILD127_LOCKED_REVIEW === '1'
+    ? 'staar-build127-native-review-enabled-v1'
+    : '';
+  const build127Enabled = Platform.OS === 'ios' && build127ReviewScope !== '';
   const [build127State,setBuild127State] = useState<{resolved:boolean;assets:Build127SceneAssets|null}>({resolved:!build127Enabled,assets:null});
   useEffect(()=>{
     let active=true;
@@ -96,7 +99,10 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
       message:qaLatest.current}).catch(()=>{});
   };
   const [retryCount, setRetryCount] = useState(0);
-  const session = useMemo(() => `${Date.now()}_${Math.random().toString(36).slice(2)}`, [world, variant, retryCount, guardianPresentation, reduceGuardianMotion, readOnly, build127Revision]);
+  const session = useMemo(() => {
+    const scope = build127Enabled ? `${build127ReviewScope}_` : '';
+    return `${scope}${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  }, [world, variant, retryCount, guardianPresentation, reduceGuardianMotion, readOnly, build127Revision, build127Enabled, build127ReviewScope]);
   useEffect(()=>{
     qaLatest.current=null;worldQaLatest.current=null;
     setQaReady(false);setWorldQaReady(false);
