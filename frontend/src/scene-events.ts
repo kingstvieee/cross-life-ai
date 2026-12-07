@@ -1,4 +1,5 @@
 import { workControls } from '../scene-src/work-controls.js';
+import { interiorTools } from '../scene-src/navigation.js';
 const worlds = new Set(['hub', 'home', 'work', 'creativity', 'wellbeing', 'relationships', 'events', 'style', 'staarverse', 'staarsonic', 'diggitstaar']);
 /** The selected portal is a local identifier, never a redirect URL or a private action. */
 export function portalDestination(value: unknown): string | null {
@@ -14,6 +15,8 @@ export function sceneAction(value: unknown, world: string): string | null {
   if (world === 'hub') return action.startsWith('world:') && portalDestination(action.slice(6)) ? action : null;
   if (!worlds.has(world)) return null;
   if (world === 'work') return workControls.some(c=>c.action===action) ? action : null;
+  const interior = interiorTools(world) as Array<[string,string]> | null;
+  if (interior?.some(([, key]) => key === action)) return action;
   if (action === 'connections' || /^conversation:[012]$/.test(action)) return action;
   return world === 'home' && action === 'checkins' ? action : null;
 }
@@ -25,6 +28,8 @@ export function sceneFallbackActions(world: string): Array<[string, string]> {
   if (world === 'hub') return ids.map((id, index) => [names[index], 'world:' + id]);
   if (!ids.includes(world)) return [];
   if (world === 'work') return workControls.map(c=>[c.label,c.action]);
+  const interior = interiorTools(world) as Array<[string,string]> | null;
+  if (interior) return interior;
   return world === 'home'
     ? [['Open conversation', 'conversation:0'], ['Device & tool setup', 'connections'], ['Daily check-in', 'checkins']]
     : [['Open conversation', 'conversation:0'], ['Device & tool setup', 'connections']];

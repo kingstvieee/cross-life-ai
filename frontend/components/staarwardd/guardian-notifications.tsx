@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useGlobalSearchParams, usePathname } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useGuardianContext } from './guardian-context';
+import { WORLD_TO_BACKEND_PORTAL, type WorldId } from '@/lib/staarwardd/world-directory';
 import { useAuth } from '@/src/auth';
 import { useStaarAudio } from '@/lib/staarwardd/audio-provider';
 export function GuardianNotifications() {
@@ -10,7 +13,11 @@ export function GuardianNotifications() {
 function AccountNotifications() {
   const {user,api} = useAuth();
   const audio = useStaarAudio();
-  const router = useRouter();
+  const pathname = usePathname();
+  const { world } = useGlobalSearchParams<{world?:string}>();
+  const context = useGuardianContext();
+  const currentWorld = pathname === '/environment' && typeof world === 'string' &&
+    Object.prototype.hasOwnProperty.call(WORLD_TO_BACKEND_PORTAL,world) ? world as WorldId : undefined;
   const [line,setLine] = useState('');
   const active = useRef(true);
   const busy = useRef(false);
@@ -61,6 +68,24 @@ function AccountNotifications() {
     const subscription=AppState.addEventListener('change',state=>{if(state==='active')void run();else latest.current.stopAll();});
     return()=>{active.current=false;clearInterval(timer);subscription.remove();latest.current.stopAll();};
   },[api,user?.user_id,user?.cross_life_paused]);
-  return line ? <View style={s.box}><Text accessibilityLiveRegion="polite" style={s.text}>{line}</Text>{!!audio.voiceNotice && <Text style={s.detail}>{audio.voiceNotice}</Text>}<View style={s.row}><Pressable accessibilityRole="button" onPress={()=>router.push('/guardian-tools')}><Text style={s.link}>Guardian controls</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Dismiss Guardian greeting" onPress={()=>setLine('')}><Text style={s.link}>Dismiss</Text></Pressable></View></View> : null;
+  if (!line || context.active) return null;
+  return <View style={s.box}>
+    <LinearGradient pointerEvents="none" colors={['#604A3399','#171211D9']} style={StyleSheet.absoluteFill} />
+    <Text accessibilityLiveRegion="polite" style={s.text}>{line}</Text>
+    {!!audio.voiceNotice && <Text style={s.detail}>{audio.voiceNotice}</Text>}
+    <View style={s.row}>
+      <Pressable accessibilityRole="button" onPress={()=>{
+        context.show({world:currentWorld,portal:currentWorld ? WORLD_TO_BACKEND_PORTAL[currentWorld] : undefined,contextLine:line});
+        setLine('');
+      }}><Text style={s.link}>Continue with Guardian</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Dismiss Guardian greeting" onPress={()=>setLine('')}><Text style={s.link}>Dismiss</Text></Pressable>
+    </View>
+  </View>;
 }
-const s=StyleSheet.create({box:{position:'absolute',bottom:22,left:18,right:18,maxWidth:560,alignSelf:'center',padding:16,borderRadius:18,borderWidth:1,borderColor:'#8693A5',backgroundColor:'#111821',gap:7},text:{color:'#F0F4FA',fontSize:14,lineHeight:21},detail:{color:'#B9C4D4',fontSize:12},row:{flexDirection:'row',justifyContent:'space-between'},link:{paddingVertical:6,color:'#DEE9FA',fontWeight:'600'}});
+const s=StyleSheet.create({
+  box:{position:'absolute',bottom:90,left:18,right:18,maxWidth:560,alignSelf:'center',overflow:'hidden',padding:14,borderRadius:18,borderWidth:1,borderColor:'#D8B774',gap:7},
+  text:{color:'#F4EBDC',fontSize:14,lineHeight:21},
+  detail:{color:'#E0D3BD',fontSize:12},
+  row:{flexDirection:'row',justifyContent:'space-between'},
+  link:{paddingVertical:6,color:'#F2D9AD',fontWeight:'600'},
+});

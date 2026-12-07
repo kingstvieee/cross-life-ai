@@ -5,7 +5,7 @@ export async function loadBuild127SceneAssets(
   _world: string,
   _variant: Build127WorldVariant,
   _readOnly: boolean,
-  _nativeSignedWork = false,
+  _skipReviewWorld = false,
 ): Promise<Build127SceneAssets | null> {
   return null;
 }

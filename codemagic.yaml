@@ -220,6 +220,23 @@ workflows:
           corepack enable
           yarn install --frozen-lockfile
           node --test tests/build127-locked-room-integration.test.mjs tests/ten-portal-home-contract.test.mjs tests/hub-121-portal-entry.test.mjs tests/guardian-voice-recovery.test.mjs tests/production-backend-live-signing-gate.test.mjs
+      - name: Export the three locked review interiors
+        script: |
+          set -euo pipefail
+          umask 077
+          stage=$(mktemp -d)
+          mkdir "$stage/mount"
+          cleanup() {
+            hdiutil detach "$stage/mount" -quiet 2>/dev/null || true
+            rm -rf "$stage"
+          }
+          trap cleanup EXIT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --max-time 360 --output "$stage/blender.dmg" \
+            'https://download.blender.org/release/Blender4.0/blender-4.0.2-macos-arm64.dmg'
+          printf '%s  %s\n' '3debdaeb04fbaa13480c66889bef0c009aa563bb5fca42cdf4484f91195671d2' "$stage/blender.dmg" | shasum -a 256 -c -
+          hdiutil attach "$stage/blender.dmg" -readonly -nobrowse -mountpoint "$stage/mount" -quiet
+          "$stage/mount/Blender.app/Contents/MacOS/Blender" --background --factory-startup --python-exit-code 1 --python frontend/scripts/export-locked-interiors.py
       - name: Native iOS prebuild
         script: |
           cd frontend
@@ -265,6 +282,7 @@ workflows:
           python3 scripts/verify-diggitstaar-ipa-asset.py "$ipa"
           python3 scripts/verify-work-ipa-assets.py "$ipa"
           python3 scripts/verify-build127-ipa-assets.py "$ipa"
+          python3 scripts/verify-locked-interior-ipa.py "$ipa"
           mkdir -p "$CM_BUILD_DIR/staar-private-archive-proof"
           printf 'source=%s\nbuild_run=%s\n' "$(git rev-parse HEAD)" "$CM_BUILD_ID" > "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"
           shasum -a 256 "$ipa" >> "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"

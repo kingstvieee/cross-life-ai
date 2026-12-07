@@ -9,7 +9,8 @@ import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { hasSignedWorkReview } from '@/generated/world-runtime';
+import { hasNativeLockedInteriorReview, hasSignedWorkReview } from '@/generated/world-runtime';
+import { useGuardianContext } from '@/components/staarwardd/guardian-context';
 import { WorldScene } from '@/components/staarwardd/world-scene';
 import { artworkForSignedInPortal, hasDiggitstaarStudio } from '@/components/staarwardd/locked-portal-artwork';
 import { useAuth } from '@/src/auth';
@@ -21,6 +22,7 @@ export default function Environment() {
   const world: WorldId | 'hub' = typeof raw === 'string' && Object.prototype.hasOwnProperty.call(WORLD_BY_ID, raw) ? raw as WorldId : 'hub';
   const variant = world === 'relationships' && rawVariant === 'singles' ? 'singles' : 'realm';
   const router = useRouter();
+  const guardianContext = useGuardianContext();
   // Return to an existing Hub rather than replacing the portal with a second Hub.
   // Expo Router replaces the current route when /hub is absent (e.g. a deep link).
   const returnToHub = () => router.dismissTo('/hub');
@@ -57,16 +59,19 @@ export default function Environment() {
     }
     if (value.startsWith('world:')) { router.replace({ pathname: '/environment', params: { world: value.slice(6) } } as never); return; }
     if (value === 'checkins') { router.push('/checkins' as never); return; }
+    if (value === 'home:safety' && world === 'home') { router.push('/guardian-tools' as never); return; }
+    if (value === 'diggitstaar:campaign' && world === 'diggitstaar') { router.push('/diggit-campaign' as never); return; }
     if (value === 'connections') { router.push({ pathname: '/connections', params: { world } } as never); return; }
     if (value.startsWith('conversation:')) {
       const choice = WORLD_BY_ID[world]?.choices[Number(value.slice(13))];
       const conversation = choice && worldConversation(world, choice);
-      if (conversation) router.push({ pathname: '/chat', params: conversation } as never);
+      if (conversation && user) guardianContext.show({ ...conversation, world });
     }
-  }, [router, world, user]);
+  }, [router, world, user, guardianContext]);
   const debugScene = __DEV__ && preview === 'geometry';
   const signedWork = hasSignedWorkReview && Platform.OS === 'ios' && world === 'work' && Boolean(user && !user.is_demo);
-  const showScene = debugScene || signedWork;
+  const lockedInterior = Platform.OS === 'ios' && hasNativeLockedInteriorReview(world);
+  const showScene = debugScene || signedWork || lockedInterior;
   if (world !== 'hub' && !showScene) {
     const entry = WORLD_BY_ID[world];
     const privateStudio = Boolean(user && !user.is_demo && hasDiggitstaarStudio);
@@ -115,7 +120,7 @@ export default function Environment() {
       {world !== 'hub' && <Pressable accessibilityRole="button" accessibilityLabel="Open this world's tools and connections" onPress={() => router.push({ pathname: '/connections', params: { world } } as never)} style={{ minHeight: 44, justifyContent: 'center', flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: '#E8D8AE', fontWeight: '700' }}>World tools</Text></Pressable>}
       {world !== 'hub' && <Pressable accessibilityRole="button" onPress={() => router.replace({ pathname: '/environment', params: { world: 'hub' } } as never)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: '#C6D6EB' }}>Portal chamber</Text></Pressable>}
     </View>
-    {debugScene && !signedWork && <View style={{ paddingHorizontal: 18, paddingVertical: 7, backgroundColor: '#17202B' }}>
+    {debugScene && !signedWork && !lockedInterior && <View style={{ paddingHorizontal: 18, paddingVertical: 7, backgroundColor: '#17202B' }}>
       <Text style={{ color: '#F1DDAF', fontWeight: '700', fontSize: 12 }}>3D DEVELOPMENT PREVIEW</Text>
       <Text style={{ color: '#C5CEDB', fontSize: 11, lineHeight: 17 }}>Offline scene geometry only. Locked artwork, facial animation and final immersive set dressing are not yet approved or replaced.</Text>
     </View>}

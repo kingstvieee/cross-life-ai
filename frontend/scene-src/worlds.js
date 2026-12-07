@@ -65,7 +65,9 @@ const reduced =window.STAAR_REDUCE_GUARDIAN_MOTION === true || matchMedia('(pref
 const readOnly = window.STAAR_SCENE_READ_ONLY === true;
 const roomGuardian = world !== 'hub' && !readOnly;
 const signedWorkRoom = world === 'work' && window.STAAR_LOCAL_WORK_ARCHITECTURE_REVIEW?.signedInternalReview === true;
+const lockedInteriorRequired = window.STAAR_REQUIRE_LOCKED_INTERIOR === true;
 let signedWorkReady = false;
+let lockedInteriorReady = false;
 let canvas = document.querySelector('canvas');
 const browserRuntime = !window.ReactNativeWebView;
 const session = window.STAAR_SCENE_SESSION || '';
@@ -128,7 +130,7 @@ if (renderer) {
   // Hub: Khronos PBR Neutral keeps the skyline photo, portal artwork and brand colours
   // faithful (no hue shift) while still rolling off bright highlights for bloom.
   renderer.toneMapping = immersiveHub ? T.NeutralToneMapping : T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = immersiveHub ? 1 : 1.1;
+  renderer.toneMappingExposure = lockedInteriorRequired ? .74 : immersiveHub ? 1 : 1.1;
   const createEnvironment = () => immersiveHub ? hubEnvironment() : (() => {
     const room = new RoomEnvironment(), pmrem = new T.PMREMGenerator(renderer);
     const target = pmrem.fromScene(room, .04); room.dispose(); pmrem.dispose(); return target;
@@ -140,10 +142,12 @@ if (renderer) {
     renderer.setRenderTarget(null);
   }
   if (env) scene.environment = env.texture;
-  scene.add(new T.HemisphereLight('#d6edff', '#392818', immersiveHub ? .35 : bright ? 3 : 1.6));
+  if (lockedInteriorRequired) scene.environmentIntensity = .52;
+  scene.add(new T.HemisphereLight('#d6edff', '#392818', lockedInteriorRequired ? .65 : immersiveHub ? .35 : bright ? 3 : 1.6));
   if (immersiveHub) scene.add(new T.AmbientLight('#cbd5ff', .45));
   for (const [color, intensity, position] of immersiveHub
     ? [['#ffe6c0',1.5,[6,15,9]],['#7cbcff',1.1,[-10,5,-5]]]
+    : lockedInteriorRequired ? [['#fff0d5',2.1,[5,12,8]],['#c3baf4',.8,[-7,7,-7]]]
     : [['#fff3dc',4,[6,15,9]],['#5daeff',2,[-10,5,-5]]]) {
     const light = new T.DirectionalLight(color, intensity); light.position.set(...position); scene.add(light);
   }
@@ -169,6 +173,7 @@ if (renderer) {
   let guardianPlacementQa = null; // QA only: where he stands and whether his feet are on the surface
   let hubPortalQa = null; // QA only: on-screen centre and visibility of every ring card
   let importedControls = [];
+  let lockedControlTargets = [];
   let workControlOverlay = null;
   let walkController = null;
   let guardianFaceMotion = null;
@@ -333,7 +338,7 @@ if (renderer) {
       emissive:'#b28e55',emissiveIntensity:.45}));
     const initialGround=groundIndex.supportAt(current,groundOptions);
     if(!initialGround.supported)return false;
-    if(signedWorkRoom)workLandingNavigation={triangles,groundIndex,groundOptions};
+    if(signedWorkRoom||lockedInteriorRequired)workLandingNavigation={triangles,groundIndex,groundOptions};
     marker.position.set(current.x,initialGround.height+.045*scale,current.z);
     scene.add(marker);
     const held=new Set();
@@ -398,8 +403,8 @@ if (renderer) {
         pad.remove();scene.remove(marker);marker.geometry.dispose();marker.material.dispose();
       },
     };
-    camera.position.set(current.x,feet+3.4*scale,current.z+6*scale);
-    controls.target.set(current.x,feet+1.15*scale,current.z);
+    camera.position.set(current.x,feet+(lockedInteriorRequired ? 1.75 : 3.4)*scale,current.z+6*scale);
+    controls.target.set(current.x,feet+(lockedInteriorRequired ? 1.9 : 1.15)*scale,current.z);
     controls.update();controls.saveState();
     worldPhysicsQa?.navigationReady({groundTriangleCount:groundIndex.triangleCount,
       solidTriangleCount:collisionIndex.triangleCount,routePassed:true});
@@ -2185,8 +2190,32 @@ if (renderer) {
   }
   function studio() {shell();stars();for(const x of[-8.5,8.5]){island(x,5.5,-6,2.2,black);tree(x,-6,material('#c56b15'),5.6,.8);waterfall(x-.3,2.6,-4.5,5.6);}plinth(0,-2.5,3);const g=new T.Group();g.position.set(0,3.5,-2.5);scene.add(g);mesh(new T.TorusGeometry(1.7,.16,12,64,Math.PI),chrome,0,0,0,g);for(const s of[-1,1]){cylinder(s*1.7,-.2,0,.65,.35,chrome,g).rotation.z=Math.PI/2;cylinder(s*1.48,-.2,0,.54,.25,material('#5d2e1b',.05,.65),g).rotation.z=Math.PI/2;ring(s*1.9,-.2,0,.45,.025,amber,false,g).rotation.y=Math.PI/2;}animated.push(t=>{if(!reduced)g.rotation.y=t*Math.PI*2/30;});box(0,.8,2.2,10,.3,2.2);for(let i=0;i<30;i++){const x=-4.7+i*.32;box(x,.98,2.6,.04,.03,.65,black);box(x,1.02,2.6+Math.sin(i)*.25,.12,.08,.15,white);for(let j=0;j<3;j++)cylinder(x,1,1.7+j*.18,.035,.06,j%2?blue:amber);}for(const x of[-3.6,0,3.6]){box(x,1.65,1.4,2.7,1.3,.15,black);for(let i=0;i<20;i++)box(x-1.2+i*.126,1.6,1.49,.035,.1+Math.abs(Math.sin(i*2.1+x))*.8,.02,x===0?amber:blue);}for(const x of[-5.6,5.6]){box(x,1.45,1.3,.9,2.9,.8,black);for(const y of[.7,1.5,2.3]){cylinder(x,y,1.73,.28,.05,gold).rotation.x=Math.PI/2;sphere(x,y,1.79,.12,black).scale.z=.4;}}panel('Music library','conversation:0',-4.5,2.4,-2,amber);panel('AI tools & studio','connections',4.5,2.4,-2);panel('Plan a release','conversation:1',0,.7,4.5,amber,4);}
   const previewBaseline=new Set(scene.children);
-  ({hub,home,work,creativity:()=>dreams(),wellbeing:health,relationships:()=>singles?singlesLounge():love(),events:village,style:closet,staarverse,staarsonic:studio,diggitstaar})[world]();
+  if(!lockedInteriorRequired) ({hub,home,work,creativity:()=>dreams(),wellbeing:health,relationships:()=>singles?singlesLounge():love(),events:village,style:closet,staarverse,staarsonic:studio,diggitstaar})[world]();
   const previewWorldObjects=scene.children.filter(object=>!previewBaseline.has(object));
+  function mountLockedControlTargets(controls) {
+    return controls.map(({ node, action, label }) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', label);
+      button.dataset.roomTool = action;
+      button.style.cssText = 'position:absolute;z-index:3;width:64px;height:48px;min-height:48px;padding:0;transform:translate(-50%,-50%);background:transparent;border:0;touch-action:manipulation';
+      button.hidden = true;
+      button.addEventListener('click', () => report('select', { action }));
+      document.body.append(button);
+      return { node, button, point: new T.Vector3() };
+    });
+  }
+  function positionLockedControlTargets() {
+    for (const { node, button, point } of lockedControlTargets) {
+      node.getWorldPosition(point).project(camera);
+      button.hidden = Math.abs(point.x) > .96 || Math.abs(point.y) > .94 || Math.abs(point.z) > 1;
+      if (!button.hidden) {
+        button.style.left = String((point.x + 1) * 50) + '%';
+        button.style.top = String((1 - point.y) * 50) + '%';
+      }
+    }
+  }
+
   // Local Work material review: preserve pinned geometry, collision and other rooms.
   const workMaterialParameters = {
     'Exterior silver glass': {color:[.4,.5,.61,.38],metalness:0,roughness:.12,alphaMode:'BLEND',extensions:{KHR_materials_transmission:{transmissionFactor:.65}}},
@@ -2292,11 +2321,11 @@ if (renderer) {
         ? window.STAAR_BUILD127_WORLD_ASSET : null;
     const qaWorld=worldQaEnabled&&window.STAAR_PRIVATE_WORLDS_QA?.[worldKey];
     const workReview=world==='work' && window.STAAR_LOCAL_WORK_ARCHITECTURE_REVIEW;
-    const asset=workReview?.internalQaOnly===true&&workReview?.productionApproved===false
+    const asset=lockedInteriorRequired ? window.STAAR_LOCKED_INTERIOR_ASSET : workReview?.internalQaOnly===true&&workReview?.productionApproved===false
       ? workReview
       : build127World??(qaWorld?.internalQaOnly===true&&qaWorld?.productionApproved===false ? qaWorld : window.STAAR_APPROVED_WORLD_ASSETS?.[worldKey]);
     const importFailed = reason => {
-      if (signedWorkRoom) report('unavailable',{reason});
+      if (signedWorkRoom || lockedInteriorRequired) report('unavailable',{reason:lockedInteriorRequired ? reason.replace(/^work-/, 'interior-') : reason});
       else if(roomGuardian&&!roomGuardianFlight) approvedArmoredGuardian();
     };
     if(!asset?.glbBase64){importFailed('work-asset-missing');return false;}
@@ -2333,6 +2362,13 @@ if (renderer) {
         for(const item of previewWorldObjects)item.visible=false;
         clickable.length=0;
         importedControls=modelControls(model,world);
+        if(lockedInteriorRequired)for(const control of importedControls){
+          const width=control.node.userData.staarLabelWidth;
+          if(!Number.isFinite(width)||width<.5||width>4)continue;
+          const label=text(control.label,0,0,.15,width);
+          control.node.add(label);
+        }
+        if(lockedInteriorRequired&&!readOnly)lockedControlTargets=mountLockedControlTargets(importedControls);
         if(!readOnly)clickable.push(...importedControls.map(control=>control.node));
         if(workReview===asset){applyLocalWorkMaterials(model);applyLocalWorkLighting(model);
           if(!readOnly){
@@ -2348,7 +2384,9 @@ if (renderer) {
         // If it is missing or cannot parse, never enable free 3D walking.
         const updateWalkStatus=enabled=>{
           if(signedWorkRoom && !enabled){importFailed('work-collision');return;}
+          if(lockedInteriorRequired && !enabled){importFailed('work-collision');return;}
           signedWorkReady = signedWorkRoom && enabled;
+          lockedInteriorReady = lockedInteriorRequired && enabled;
           startWorkGuardian(enabled);
           addNavigationFallback();
           document.querySelector('#status').textContent=enabled
@@ -2399,6 +2437,7 @@ if (renderer) {
       animated.forEach(fn=>fn(activeSeconds));
       if(hubRig){hubRig.update(delta);hubAlignBackdrop();if(!reduced)hubAdaptiveResolution(delta);}else controls.update();
       workControlOverlay?.update();
+      if(lockedControlTargets.length){camera.updateMatrixWorld(true);positionLockedControlTargets();}
       const renderStart=guardianDeviceQa ? performance.now() : 0;
       if(hubBloom && browserRuntime){
         try { hubBloom.render(delta); }
@@ -2426,9 +2465,18 @@ if (renderer) {
         if(guardianNeckPoseQa)guardianDeviceQa.recordNeckPose(guardianNeckPoseQa.snapshot());
       }
       // A scene is ready only after WebGL has successfully drawn its first frame.
-      if(!firstFrameReady && (!signedWorkRoom || signedWorkReady)){
+      if(!firstFrameReady && (!signedWorkRoom || signedWorkReady) && (!lockedInteriorRequired || lockedInteriorReady)){
         firstFrameReady=true;
-        report('ready',{geometry:true,objects:scene.children.length,walking:signedWorkReady});
+        report('ready',{geometry:true,objects:scene.children.length,walking:signedWorkReady || lockedInteriorReady});
+        if(lockedInteriorReady&&!readOnly){
+          const point = new T.Vector3();
+          camera.updateMatrixWorld(true);
+          const controls = importedControls.map(({node,action})=>{
+            node.getWorldPosition(point).project(camera);
+            return {action,x:(point.x+1)/2,y:(1-point.y)/2};
+          });
+          report('interior-controls',{controls});
+        }
       }
       // Reduce Motion renders on demand; keep drawing only while a gesture or snap is in flight.
       if(!reduced || walkController?.pressedCount() || hubRig?.busy())requestDraw();
@@ -2481,6 +2529,6 @@ if (renderer) {
     :'Drag to explore · pinch or scroll to move closer · tap a labelled control';
   for(const g of clickable){const b=document.createElement('button');b.textContent=g.userData.label;b.addEventListener('click',()=>report('select',{action:g.userData.action}));document.querySelector('#actions').append(b);}
   canvas.addEventListener('webglcontextlost',e=>{worldPhysicsQa?.contextLost();e.preventDefault();visible=false;cancelAnimationFrame(frame);frame=0;document.querySelector('#reset').hidden=true;document.querySelector('#status').textContent='3D rendering stopped. Use the accessible world controls below to continue.';addNavigationFallback();report('unavailable',{reason:'webgl-context-lost'});});
-  addEventListener('pagehide',()=>{window.removeEventListener('message',onHostFaceFrame);disposed=true;mountedGuardianFaceSha256=null;visible=false;cancelAnimationFrame(frame);modelMotions.forEach(motion=>motion.dispose());walkController?.dispose();guardianFaceMotion?.dispose();guardianNeckPoseQa?.dispose();controls.dispose();hubDropBloom();disposeModel(scene);env?.dispose();renderer.dispose();});
+  addEventListener('pagehide',()=>{window.removeEventListener('message',onHostFaceFrame);disposed=true;mountedGuardianFaceSha256=null;visible=false;cancelAnimationFrame(frame);modelMotions.forEach(motion=>motion.dispose());lockedControlTargets.forEach(({button})=>button.remove());walkController?.dispose();guardianFaceMotion?.dispose();guardianNeckPoseQa?.dispose();controls.dispose();hubDropBloom();disposeModel(scene);env?.dispose();renderer.dispose();});
 }
 

@@ -92,6 +92,6 @@ test('signed iOS Work readiness requires the loaded collision route and keeps co
   assert.match(worlds, /!firstFrameReady && \(!signedWorkRoom \|\| signedWorkReady\)/);
   assert.match(worlds, /workLandingNavigation\.groundIndex\.supportAt/);
   assert.match(dock, /pathname === '\/environment' \? route\.world/);
-  assert.match(dock, /<GuardianConversation [^\n]*portal=\{worldId\}[^\n]*embedded/);
+  assert.match(dock, /<GuardianConversation [^\n]*\{\.\.\.context\.active\} embedded/);
   assert.doesNotMatch(dock, /router\.push\(microphoneRoute\)/);
 });

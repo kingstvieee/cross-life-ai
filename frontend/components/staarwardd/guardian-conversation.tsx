@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/src/auth';
 import { theme, portalMeta } from '@/src/theme';
+import { WORLD_BY_ID } from '@/lib/staarwardd/world-directory';
 import { GuardianPresence } from '@/components/staarwardd/guardian-presence';
 import { VoiceInput } from '@/components/staarwardd/voice-input';
 import { useStaarAudio } from '@/lib/staarwardd/audio-provider';
@@ -28,9 +29,11 @@ type GuardianConversationProps = {
   workFocus?: string;
   onClose: () => void;
   embedded?: boolean;
+  world?: string;
+  contextLine?: string;
 };
 
-export function GuardianConversation({ portal, draft, voiceIntent, workFocus, onClose, embedded = false }: GuardianConversationProps) {
+export function GuardianConversation({ portal, draft, voiceIntent, workFocus, onClose, embedded = false, world, contextLine }: GuardianConversationProps) {
   const insets = useSafeAreaInsets();
   const { api, user } = useAuth();
   const audio = useStaarAudio();
@@ -165,19 +168,19 @@ export function GuardianConversation({ portal, draft, voiceIntent, workFocus, on
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={embedded ? [] : ['top']} testID="chat-root">
+    <SafeAreaView style={[styles.root, embedded && styles.glass]} edges={embedded ? [] : ['top']} testID="chat-root">
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel={embedded ? "Close Guardian conversation" : "Go back"} style={styles.backBtn} onPress={onClose} testID="back-btn">
           <Ionicons name="chevron-back" size={20} color="#F3F4F6" />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={styles.h}>{companion}</Text>
-          <Text style={styles.sub}>{portal ? `${portalMeta[portal]?.name?.toUpperCase()} PORTAL CONTEXT` : 'PRIVATE CONVERSATION'}</Text>
+          <Text style={styles.sub}>{world && WORLD_BY_ID[world] ? WORLD_BY_ID[world].name.toUpperCase() : portal ? `${portalMeta[portal]?.name?.toUpperCase()} PORTAL CONTEXT` : 'PRIVATE CONVERSATION'}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={voiceOn ? 'Mute companion' : 'Enable spoken replies'} onPress={() => { if (voiceOn) audio.setSpeechQuiet(true); else { audio.update({ master: true, voice: true }); audio.setSpeechQuiet(false); } }}><Ionicons name={voiceOn ? 'volume-high-outline' : 'volume-mute-outline'} size={22} color="#DCE2E9" /></Pressable>
       </View>
 
-      {user?.companion === 'guardian' && <GuardianPresence listening={listening} thinking={busy} />}
+      {!embedded && user?.companion === 'guardian' && <GuardianPresence listening={listening} thinking={busy} />}
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -188,6 +191,7 @@ export function GuardianConversation({ portal, draft, voiceIntent, workFocus, on
           contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 16, flexGrow: 1, width: '100%', maxWidth: 680, alignSelf: 'center' }}
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
         >
+          {contextLine && <Text accessibilityLiveRegion="polite" style={styles.contextLine}>{contextLine}</Text>}
           {!historyReady && <ActivityIndicator accessibilityLabel="Loading conversation" color="#DDE3EA" />}
           {notice ? <Text accessibilityRole="alert" style={styles.sub}>{notice}</Text> : null}
           {msgs.length === 0 && (
@@ -248,6 +252,8 @@ export function GuardianConversation({ portal, draft, voiceIntent, workFocus, on
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#0A0B0E' },
+  glass: { backgroundColor: 'transparent' },
+  contextLine: { color: '#F2D9AD', fontSize: 14, lineHeight: 21, marginBottom: 12 },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 12,
     borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.07)',

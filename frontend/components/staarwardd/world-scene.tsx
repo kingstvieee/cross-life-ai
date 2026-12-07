@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { WebView } from 'react-native-webview';
 import { useStaarAudio } from '@/lib/staarwardd/audio-provider';
 import { guardianWireFrame, type GuardianAudioFrame } from '@/src/guardian-audio-frame';
-import { hasSignedWorkReview, worldSceneHtml } from '@/generated/world-runtime';
+import { hasNativeLockedInteriorReview, hasSignedWorkReview, worldSceneHtml } from '@/generated/world-runtime';
 import { loadBuild127SceneAssets } from '@/src/build127-assets';
 import type { Build127SceneAssets } from '@/src/build127-assets.types';
 import { sceneAction, sceneFallbackActions } from '@/src/scene-events';
@@ -20,8 +20,10 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
     : '';
   const build127Enabled = Platform.OS === 'ios' && build127ReviewScope !== '';
   const nativeSignedWork = Platform.OS === 'ios' && hasSignedWorkReview && world === 'work';
+  const nativeLockedInterior = Platform.OS === 'ios' && hasNativeLockedInteriorReview(world);
+  const skipReviewWorld = nativeSignedWork || nativeLockedInterior;
   const [retryCount, setRetryCount] = useState(0);
-  const assetRequest = JSON.stringify([world, variant, readOnly, nativeSignedWork, retryCount]);
+  const assetRequest = JSON.stringify([world, variant, readOnly, skipReviewWorld, retryCount]);
   const [assetResult, setAssetResult] = useState<{
     request: string;
     assets: Build127SceneAssets | null;
@@ -32,11 +34,11 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
   useEffect(() => {
     if (!build127Enabled) return;
     let active = true;
-    void loadBuild127SceneAssets(world, variant, readOnly, nativeSignedWork)
+    void loadBuild127SceneAssets(world, variant, readOnly, skipReviewWorld)
       .then(assets => { if (active) setAssetResult({ request: assetRequest, assets }); })
       .catch(() => { if (active) setAssetResult({ request: assetRequest, assets: null, error: 'asset-read' }); });
     return () => { active = false; };
-  }, [assetRequest, build127Enabled, world, variant, readOnly, nativeSignedWork]);
+  }, [assetRequest, build127Enabled, world, variant, readOnly, skipReviewWorld]);
   const build127Revision = currentAssets?.assets?.worldAsset?.modelSha256
     ?? currentAssets?.assets?.guardianAsset?.modelSha256 ?? (assetsReady ? 'resolved' : 'loading');
   const pushGuardianFrame=()=>{
@@ -141,7 +143,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
     return ()=>audio.setGuardianRigHash(null);
   },[world,variant,session,audio.setGuardianRigHash,readOnly]);
 
-  const html = useMemo(() => assetsReady ? worldSceneHtml(world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, currentAssets?.assets?.worldAsset ?? null, currentAssets?.assets?.guardianAsset ?? null, nativeSignedWork) : '', [assetsReady, world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, currentAssets, nativeSignedWork]);
+  const html = useMemo(() => assetsReady ? worldSceneHtml(world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, currentAssets?.assets?.worldAsset ?? null, currentAssets?.assets?.guardianAsset ?? null, nativeSignedWork, nativeLockedInterior) : '', [assetsReady, world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, currentAssets, nativeSignedWork, nativeLockedInterior]);
   const [loadFailure, setLoadFailure] = useState<{ session: string; reason: string } | null>(null);
   const [guardianFailure, setGuardianFailure] = useState<{ session: string; reason: string } | null>(null);
   const reason = currentAssets?.error ?? (loadFailure?.session === session ? loadFailure.reason : null);

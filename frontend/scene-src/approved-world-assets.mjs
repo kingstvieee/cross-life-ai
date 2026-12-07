@@ -31,7 +31,7 @@ const safeKey=value=>typeof value==='string' && /^[a-z0-9_-]{2,96}$/.test(value)
 /** Every approved world needs its own geometry, visual evidence and production permissions.
  * One asset reused across worlds cannot satisfy the ten locked portal designs.
  */
-export function validateWorldAsset(bytes,receipt,expected) {
+export function inspectWorldGeometry(bytes,expected) {
  if(!expected || !productionEntries.some(x=>x.key===expected.key)) fail('unknown_world');
  if(!Buffer.isBuffer(bytes)||bytes.length<40||bytes.length>32*1024*1024) fail('invalid_size');
  if(bytes.toString('ascii',0,4)!=='glTF'||bytes.readUInt32LE(4)!==2||bytes.readUInt32LE(8)!==bytes.length) fail('invalid_glb');
@@ -57,6 +57,10 @@ export function validateWorldAsset(bytes,receipt,expected) {
  if(gltf.extensionsRequired?.some(x=>['KHR_draco_mesh_compression','EXT_meshopt_compression','KHR_texture_basisu'].includes(x)))fail('unsupported_decoder');
  const binAt=20+len;
  if(binAt+8>bytes.length||bytes.toString('ascii',binAt+4,binAt+7)!=='BIN'||bytes.readUInt32LE(binAt)<36||binAt+8+bytes.readUInt32LE(binAt)>bytes.length||gltf.bufferViews.some(v=>v.buffer===0&&((v.byteOffset||0)+v.byteLength>bytes.readUInt32LE(binAt))))fail('missing_geometry');
+ return gltf;
+}
+export function validateWorldAsset(bytes,receipt,expected) {
+ inspectWorldGeometry(bytes,expected);
  if(!receipt||receipt.schema!=='staar-world-asset-v1'||receipt.worldId!==expected.id||receipt.variant!==expected.variant)fail('wrong_world_receipt');
  const digest=createHash('sha256').update(bytes).digest('hex');
  if(!sha(receipt.modelSha256)||receipt.modelSha256!==digest)fail('model_hash');

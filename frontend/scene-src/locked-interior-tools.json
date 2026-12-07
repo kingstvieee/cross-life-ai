@@ -1,0 +1,56 @@
+{
+  "home": [
+    [
+      "Rooms & routines",
+      "conversation:0"
+    ],
+    [
+      "Device connections",
+      "connections"
+    ],
+    [
+      "Daily check-in",
+      "checkins"
+    ],
+    [
+      "Home security",
+      "home:safety"
+    ]
+  ],
+  "creativity": [
+    [
+      "Creative brief",
+      "conversation:0"
+    ],
+    [
+      "Content series",
+      "conversation:1"
+    ],
+    [
+      "Creative projects",
+      "conversation:2"
+    ],
+    [
+      "Connect studio tools",
+      "connections"
+    ]
+  ],
+  "diggitstaar": [
+    [
+      "Campaign studio",
+      "diggitstaar:campaign"
+    ],
+    [
+      "Client content pilot",
+      "conversation:1"
+    ],
+    [
+      "Production planning",
+      "conversation:2"
+    ],
+    [
+      "Connect studio tools",
+      "connections"
+    ]
+  ]
+}
