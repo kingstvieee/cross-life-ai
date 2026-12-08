@@ -1,4 +1,5 @@
 """Pure companion turn logic; importable without server side-effects."""
+from contextlib import aclosing
 import json
 from typing import Any, Awaitable, Callable, Optional
 
@@ -49,11 +50,14 @@ async def chat_turn(
         raise PrivacyChanged()
     chat = llm_factory(system_prompt + context_note)
     parts: list[str] = []
-    async for ev in chat.stream_message(user_message_factory(message)):
-        if isinstance(ev, text_delta_type):
-            parts.append(ev.content)
-        elif isinstance(ev, stream_done_type):
-            break
+    async with aclosing(chat.stream_message(user_message_factory(message))) as events:
+        async for ev in events:
+            if isinstance(ev, text_delta_type):
+                parts.append(ev.content)
+            elif isinstance(ev, stream_done_type):
+                break
+        else:
+            raise EmptyReply()
 
     fresh = await require_fresh_user()
     fresh_policy = policy_key_of(fresh)

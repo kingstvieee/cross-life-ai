@@ -19,7 +19,9 @@ from pydantic import ValidationError
 import pytest
 
 from guardian_notice_store import record_notice_poll
-from guardian_staging_capture import append_frame, assemble_services, load_journal, seal_bundle
+from guardian_staging_capture import (
+    append_frame, assemble_services, load_journal, seal_bundle, summarize_service_status,
+)
 from guardian_staging_evidence import review_bundle
 from guardian_staging_sampler import (
     HEALTH_COLLECTIONS, ROLES, PollFrame, api_poll, api_probe_url, capture_frame, sampler_role, sampling_config,
@@ -33,6 +35,57 @@ def frame(*, timestamp=NOW, run_id=RUN, replacements=None):
     polls = {role: {"instance": role, "state": "ready"} for role in ROLES}
     polls.update(replacements or {})
     return PollFrame.model_validate({"observed_at": timestamp, "run_id": run_id, "polls": polls})
+
+
+def test_service_status_no_samples_is_unknown_on_the_cli(tmp_path):
+    journal = tmp_path / "polls.jsonl"
+    journal.touch()
+    result = subprocess.run(
+        [sys.executable, str(Path(__file__).parents[1] / "guardian_staging_capture.py"), "status", str(journal)],
+        check=True, capture_output=True, text=True,
+    )
+    report = json.loads(result.stdout)
+    assert report["recorded_frames"] == 0
+    assert report["last_poll_at"] is None
+    assert set(report["services"]) == set(ROLES)
+    for service in report["services"].values():
+        assert service["state"] == "unknown"
+        assert service["measured_samples"] == 0
+        assert service["sample_success_percent"] is None
+
+
+def test_service_status_isolates_probe_failure_reports_coverage_and_records_recovery(tmp_path):
+    journal = tmp_path / "polls.jsonl"
+    append_frame(journal, frame(timestamp=NOW - timedelta(minutes=31)))
+    append_frame(journal, frame(timestamp=NOW - timedelta(minutes=1), replacements={
+        "worker": {"instance": "private-worker-identity", "state": "unavailable"},
+        "relay": {"instance": None, "state": "missing"},
+    }))
+    failed = summarize_service_status(journal, now=NOW)
+    assert failed["recorded_frames"] == 1
+    assert failed["services"]["worker"]["state"] == "unavailable"
+    assert failed["services"]["worker"]["sample_success_percent"] == 0
+    assert failed["services"]["relay"]["state"] == "unknown"
+    assert failed["services"]["relay"]["sample_success_percent"] is None
+    assert failed["services"]["api"]["state"] == "ready"
+    append_frame(journal, frame())
+    recovered = summarize_service_status(journal, now=NOW)
+    assert recovered["recorded_frames"] == 2
+    assert recovered["services"]["worker"]["state"] == "ready"
+    assert recovered["services"]["worker"]["sample_success_percent"] == 50
+    assert recovered["services"]["relay"]["measured_samples"] == 1
+    assert "private-worker-identity" not in json.dumps(recovered)
+
+
+def test_service_status_ages_out_and_rejects_future_evidence(tmp_path):
+    journal = tmp_path / "polls.jsonl"
+    append_frame(journal, frame())
+    assert summarize_service_status(journal, now=NOW + timedelta(minutes=15))["services"]["api"]["state"] == "stale"
+    api = summarize_service_status(journal, now=NOW + timedelta(minutes=31))["services"]["api"]
+    assert api["state"] == "stale"
+    assert api["sample_success_percent"] is None
+    with pytest.raises(ValueError, match="ahead of"):
+        summarize_service_status(journal, now=NOW - timedelta(seconds=1))
 
 
 def test_journal_resumes_with_another_instance_and_preserves_the_previous_record(tmp_path):

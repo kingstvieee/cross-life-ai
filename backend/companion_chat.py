@@ -27,6 +27,28 @@ class StreamDone:
     pass
 
 
+@dataclass(frozen=True)
+class ResponseUsage:
+    receipt_ref: str
+    input_tokens: int
+    output_tokens: int
+
+
+def _terminal_usage(response, model):
+    usage = response.get("usage")
+    receipt = response.get("id")
+    if (response.get("model") != model or not isinstance(usage, dict)
+            or not isinstance(receipt, str) or not receipt.startswith("resp_") or len(receipt) > 200):
+        return None
+    counts = (usage.get("input_tokens"), usage.get("output_tokens"))
+    if any(type(count) is not int or count < 0 for count in counts):
+        return None
+    return ResponseUsage("openai:" + receipt, *counts)
+
+
+MAX_OUTPUT_TOKENS = 2048
+
+
 def chat_provider():
     selected = os.environ.get('GUARDIAN_CHAT_PROVIDER', '').strip().lower()
     if selected and selected not in ('openai', 'emergent'):
@@ -38,6 +60,8 @@ class DirectChat:
     def __init__(self, system_message, client_factory=None, *, model='gpt-5.2', deadline_seconds=60):
         self.system_message = system_message
         self.model = model
+        self.request_model = os.environ.get('OPENAI_CHAT_MODEL', model).strip() or model
+        self.report_usage = False
         self.deadline_seconds = deadline_seconds
         self.client_factory = client_factory or (lambda: httpx.AsyncClient(
             timeout=httpx.Timeout(60, connect=10), follow_redirects=False))
@@ -67,9 +91,9 @@ class DirectChat:
         if not key:
             raise HTTPException(503, 'companion_chat_not_configured')
         payload = {
-            'model': os.environ.get('OPENAI_CHAT_MODEL', self.model).strip() or self.model,
+            'model': self.request_model,
             'instructions': self.system_message, 'input': message.text,
-            'store': False, 'stream': True, 'max_output_tokens': 2048,
+            'store': False, 'stream': True, 'max_output_tokens': MAX_OUTPUT_TOKENS,
         }
         try:
             async with self.client_factory() as client:
@@ -92,12 +116,20 @@ class DirectChat:
                                 if not isinstance(delta, str):
                                     raise HTTPException(502, 'invalid_chat_stream')
                                 yield TextDelta(delta)
-                            elif kind == 'response.completed':
-                                if event.get('response', {}).get('status') != 'completed':
-                                    raise HTTPException(502, 'incomplete_chat_stream')
-                                yield StreamDone()
-                                return
-                            elif kind in ('error', 'response.failed', 'response.incomplete'):
+                            elif kind in ('response.completed', 'response.failed', 'response.incomplete'):
+                                result = event.get('response', {})
+                                status = kind.split('.', 1)[1]
+                                if result.get('status') == status:
+                                    if self.report_usage:
+                                        usage = _terminal_usage(result, self.request_model)
+                                        if usage is not None:
+                                            yield usage
+                                    if status == 'completed':
+                                        yield StreamDone()
+                                        return
+                                detail = 'incomplete_chat_stream' if status == 'completed' else 'companion_chat_unavailable'
+                                raise HTTPException(502, detail)
+                            elif kind == 'error':
                                 raise HTTPException(502, 'companion_chat_unavailable')
             # A severed stream must never be saved as a completed reply.
             raise HTTPException(502, 'incomplete_chat_stream')

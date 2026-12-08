@@ -1,7 +1,8 @@
 """Record Guardian service polls and assemble a validator-ready evidence bundle."""
 import argparse
+from collections import Counter
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import fcntl
 from hashlib import sha256
 import json
@@ -17,12 +18,14 @@ from pydantic import Field, TypeAdapter
 
 from guardian_staging_evidence import ARTIFACT_BYTES, MANIFEST_BYTES, bounded_read, resolve_artifact
 from guardian_staging_manifest import ARTIFACT_MODELS, Manifest, Observation, ServiceInstance, Services, Token
-from guardian_staging_sampler import PollFrame, capture_frame, sampling_config, sampler_role
+from guardian_staging_sampler import ROLES, PollFrame, capture_frame, sampling_config, sampler_role
 
 MAX_FRAME_BYTES = 4096
 MAX_JOURNAL_BYTES = 8 * 1024 * 1024
 MAX_JOURNAL_FRAMES = 5900
 RUN_TOKEN = TypeAdapter(Token)
+STATUS_WINDOW = timedelta(minutes=30)
+STATUS_STALE_AFTER = timedelta(minutes=15)
 
 
 class ServiceRegistry(Observation):
@@ -62,8 +65,10 @@ def append_frame(path, frame):
         os.fsync(journal.fileno())
 
 
-def load_journal(path):
+def load_journal(path, *, allow_empty=False):
     data = bounded_read(path, MAX_JOURNAL_BYTES)
+    if not data and allow_empty:
+        return []
     if not data or not data.endswith(b"\n"):
         raise ValueError("Poll journal is empty or has an interrupted last record")
     lines = data[:-1].split(b"\n")
@@ -76,6 +81,38 @@ def load_journal(path):
             validate_continuation(frames[-1], frame)
         frames.append(frame)
     return frames
+
+
+def summarize_service_status(journal, *, now=None):
+    """Summarize observed staging probes without estimating uptime between polls."""
+    now = now if now is not None else datetime.now(timezone.utc)
+    frames = load_journal(journal, allow_empty=True)
+    if frames and frames[-1].observed_at > now:
+        raise ValueError("Poll journal is ahead of the review clock")
+    latest = frames[-1] if frames else None
+    recent = [frame for frame in frames if frame.observed_at >= now - STATUS_WINDOW]
+    services = {}
+    for role in ROLES:
+        counts = Counter(frame.polls[role].state for frame in recent)
+        measured = counts["ready"] + counts["unavailable"]
+        state = latest.polls[role].state if latest else "missing"
+        if latest and now - latest.observed_at >= STATUS_STALE_AFTER:
+            state = "stale"
+        services[role] = {
+            "state": "unknown" if state == "missing" else state,
+            "measured_samples": measured,
+            "ready_samples": counts["ready"],
+            "unavailable_samples": counts["unavailable"],
+            "sample_success_percent": 100 * counts["ready"] / measured if measured else None,
+        }
+    return {
+        "as_of": now.isoformat(),
+        "last_poll_at": latest.observed_at.isoformat() if latest else None,
+        "window_seconds": int(STATUS_WINDOW.total_seconds()),
+        "stale_after_seconds": int(STATUS_STALE_AFTER.total_seconds()),
+        "recorded_frames": len(recent),
+        "services": services,
+    }
 
 
 def write_new_json(path, data, *, maximum):
@@ -172,6 +209,8 @@ def main():
     live.add_argument("--api-instance", required=True)
     live.add_argument("--count", type=int, default=1)
     live.add_argument("--interval", type=int, default=60)
+    status = commands.add_parser("status", help="Summarize observed service probes from a journal")
+    status.add_argument("journal", type=Path)
     assemble = commands.add_parser("assemble-services", help="Export typed service evidence")
     assemble.add_argument("registry", type=Path)
     assemble.add_argument("journal", type=Path)
@@ -191,6 +230,8 @@ def main():
         if args.command == "sample":
             asyncio.run(journal_services(args.journal, run_id=args.run_id, api_instance=args.api_instance,
                                          count=args.count, interval=args.interval))
+        elif args.command == "status":
+            print(json.dumps(summarize_service_status(args.journal), sort_keys=True))
         elif args.command == "assemble-services":
             assemble_services(args.registry, args.journal, args.output)
         elif args.command == "seal":

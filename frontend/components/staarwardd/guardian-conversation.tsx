@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { randomUUID } from 'expo-crypto';
 import { useAuth } from '@/src/auth';
 import { theme, portalMeta } from '@/src/theme';
 import { WORLD_BY_ID } from '@/lib/staarwardd/world-directory';
@@ -69,6 +70,7 @@ export function GuardianConversation({ portal, draft, voiceIntent, workFocus, on
   const [historyReady, setHistoryReady] = useState(false);
   const [notice, setNotice] = useState('');
   const [retryMessage, setRetryMessage] = useState<string | null>(null);
+  const accountingKey = useRef<string | null>(null);
   useEffect(() => { if (audio.voiceNotice) setNotice(audio.voiceNotice); }, [audio.voiceNotice]);
   const pending = useRef(false);
   const requestContext = useRef(`${userKey}:${sessionKey}`);
@@ -80,6 +82,7 @@ export function GuardianConversation({ portal, draft, voiceIntent, workFocus, on
       requestAbort.current?.abort();
       requestAbort.current = null;
       pendingMessage.current = null;
+      accountingKey.current = null;
       pending.current = false;
       setBusy(false);
       setRetryMessage(null);
@@ -125,6 +128,15 @@ export function GuardianConversation({ portal, draft, voiceIntent, workFocus, on
     const message = (text ?? input).trim();
     if (!message || pending.current || !historyReady || listening) return;
     if (message.length > MAX_CHAT_CHARS) { setNotice('Message is too long. Limit: 50,000 characters.'); return; }
+    const utcDay = new Date().toISOString().slice(0, 10);
+    if (retry && accountingKey.current && !accountingKey.current.startsWith(`${utcDay}:`)) {
+      setNotice('This retry expired. Check conversation history before sending the message again.');
+      setRetryMessage(null);
+      setInput(message);
+      return;
+    }
+    const turnKey = (retry && accountingKey.current) || `${utcDay}:${randomUUID().replace(/-/g, '')}`;
+    accountingKey.current = turnKey;
     pending.current = true;
     setRetryMessage(null);
     setNotice('');
@@ -139,6 +151,7 @@ export function GuardianConversation({ portal, draft, voiceIntent, workFocus, on
       const r = await api('/api/guardian/chat-once', {
         method: 'POST',
         signal: abort.signal,
+        headers: { 'Idempotency-Key': turnKey },
         body: JSON.stringify({ message, portal: portal || null, companion: user?.companion || 'guardian' }),
       });
       if (requestId !== requestGeneration.current || !mounted.current) return;
@@ -148,6 +161,12 @@ export function GuardianConversation({ portal, draft, voiceIntent, workFocus, on
         setMsgs((m) => [...m, { role: 'assistant', text: data.reply || '…' }]);
         if (voiceOn) void audio.speak(data.reply);
       } else {
+        const error = r.status === 409 ? await r.json().catch(() => null) : null;
+        if (requestId !== requestGeneration.current || !mounted.current) return;
+        if (error?.detail === 'chat_request_already_claimed') {
+          setNotice('Guardian already accepted this message. Reopen the conversation to check for a reply.');
+          return;
+        }
         setRetryMessage(message);
         setNotice(r.status === 413 || r.status === 422 ? 'The server rejected this message size or format. Your text is preserved for editing or retry; shorter sections may work better.' : r.status === 429 ? 'Guardian is receiving too many requests. Your message is preserved; retry after the limit resets.' : 'Guardian could not complete that request. Retry when ready.');
       }

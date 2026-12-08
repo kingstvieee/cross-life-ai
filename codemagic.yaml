@@ -282,11 +282,15 @@ workflows:
           python3 scripts/verify-diggitstaar-ipa-asset.py "$ipa"
           python3 scripts/verify-work-ipa-assets.py "$ipa"
           python3 scripts/verify-build127-ipa-assets.py "$ipa"
-          python3 scripts/verify-locked-interior-ipa.py "$ipa"
+          room_proof=$(mktemp)
+          trap 'rm -f "$room_proof"' EXIT
+          python3 scripts/verify-locked-interior-ipa.py "$ipa" > "$room_proof"
+          cat "$room_proof"
           mkdir -p "$CM_BUILD_DIR/staar-private-archive-proof"
           printf 'source=%s\nbuild_run=%s\n' "$(git rev-parse HEAD)" "$CM_BUILD_ID" > "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"
           shasum -a 256 "$ipa" >> "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"
-          printf '%s\n' 'archive_checks=app_metadata,watch,exact_studio_bytes,exact_work_bytes,build127_worlds_guardian' >> "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"
+          cat "$room_proof" >> "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"
+          printf '%s\n' 'archive_checks=app_metadata,watch,exact_studio_bytes,exact_work_bytes,build127_worlds_guardian,locked_walkable_interiors' >> "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"
     artifacts:
       - frontend/build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log

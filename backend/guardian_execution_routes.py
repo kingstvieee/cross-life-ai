@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from pymongo.errors import DuplicateKeyError
+from guardian_portal_intent import available_portals
 from guardian_github_adapter import read_repository_with_readback, GitHubAdapterError, permitted_actor, configured_repo
 
 
@@ -77,11 +78,7 @@ def build_guardian_execution_router(*, require_account_user, portals, db):
                     {"$set": {"state": "verified", "receipt": receipt,
                               "updated_at": datetime.now(timezone.utc)}})
                 return receipt
-            enabled = set(user.get("portals_enabled") or [])
-            privacy = user.get("portal_privacy") or {}
-            paused = bool(user.get("cross_life_paused"))
-            visible = [dict(p) for p in portals if not paused and p["id"] in enabled
-                       and (privacy.get(p["id"]) or {}).get("access") is True]
+            visible = available_portals(portals, user)
             # Read back from the same canonical server registry, independently
             # of the constructed response. This is NOT external-provider readback.
             canonical_ids = {p["id"] for p in portals}

@@ -69,7 +69,7 @@ async def test_missing_approval_never_invokes_handler(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("outcome", ["success", "handler_failure", "lease_loss", "approval_revoked"])
+@pytest.mark.parametrize("outcome", ["success", "handler_failure", "lease_loss", "approval_revoked", "paid_handler"])
 async def test_execution_requires_lease_and_separate_verification(monkeypatch, outcome):
     transitions = []
     executing = asyncio.Event()
@@ -78,6 +78,8 @@ async def test_execution_requires_lease_and_separate_verification(monkeypatch, o
                "lease_token": "token", "handler": "safe",
                "approved": True, "granted_scopes": ["safe"],
                "estimated_cost_cad": 0, "budget_cad": 0}
+    if outcome == "paid_handler":
+        mission.update(estimated_cost_cad=1, budget_cad=1)
     async def recover(_):
         pass
     async def claim(_, **kwargs):
@@ -86,7 +88,7 @@ async def test_execution_requires_lease_and_separate_verification(monkeypatch, o
         transitions.append(kwargs["target"])
         return {**mission, "approved": False} if outcome == "approval_revoked" else mission
     async def handler(_):
-        assert outcome != "approval_revoked"
+        assert outcome not in {"approval_revoked", "paid_handler"}
         if outcome == "handler_failure":
             raise RuntimeError("provider result unknown")
         if outcome == "lease_loss":
@@ -112,7 +114,7 @@ async def test_execution_requires_lease_and_separate_verification(monkeypatch, o
         return
     assert await worker.run_once() is True
     assert transitions == ["running", {
-        "success": "verifying", "handler_failure": "blocked",
+        "success": "verifying", "handler_failure": "blocked", "paid_handler": "blocked",
         "approval_revoked": "awaiting_approval",
     }[outcome]]
 

@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode, urlsplit
 
 import httpx
+import jwt
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse, JSONResponse
 from pydantic import BaseModel
@@ -61,6 +62,14 @@ def config(provider):
     try:
         for key in ("AUTH_AUTHORIZE_URL", "AUTH_TOKEN_URL", "AUTH_USERINFO_URL", "AUTH_ISSUER", "AUTH_CALLBACK_URL", "AUTH_APP_URL"):
             secure_url(values[key])
+        jwks_url = os.environ.get("AUTH_OIDC_JWKS_URL", "").strip()
+        if jwks_url:
+            issuer = urlsplit(values["AUTH_ISSUER"])
+            endpoints = ("AUTH_AUTHORIZE_URL", "AUTH_TOKEN_URL", "AUTH_USERINFO_URL")
+            locations = [urlsplit(values[key]) for key in endpoints] + [urlsplit(secure_url(jwks_url))]
+            if issuer.query or any(location.netloc != issuer.netloc for location in locations):
+                raise ValueError("OIDC endpoints must belong to the configured broker")
+            values["jwks_url"] = jwks_url
     except ValueError:
         return None
     return values
@@ -68,6 +77,38 @@ def config(provider):
 
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
+
+
+async def verified_subject(client, cfg, token, nonce_hash):
+    if not isinstance(token, str) or not 0 < len(token) <= 8192 or not nonce_hash:
+        raise ValueError("ID token or login nonce unavailable")
+    if "jwks_url" not in cfg:
+        raise ValueError("OIDC verification is unavailable")
+    header = jwt.get_unverified_header(token)
+    kid = header.get("kid")
+    if header.get("alg") != "RS256" or not isinstance(kid, str) or not 0 < len(kid) <= 128:
+        raise ValueError("Invalid ID token header")
+    async with client.stream("GET", cfg["jwks_url"], follow_redirects=False) as response:
+        response.raise_for_status()
+        payload = bytearray()
+        async for data in response.aiter_bytes(chunk_size=16384):
+            payload.extend(data)
+            if len(payload) > 65536:
+                raise ValueError("OIDC key set exceeds limit")
+    jwks = jwt.PyJWKSet.from_json(payload)
+    candidates = [key for key in jwks.keys if key.key_id == kid and key.algorithm_name == "RS256"
+                  and key.public_key_use in (None, "sig")]
+    if len(candidates) != 1 or candidates[0].key.key_size < 2048:
+        raise ValueError("Unknown or ambiguous signing key")
+    audience = cfg["AUTH_CLIENT_ID"]
+    claims = jwt.decode(token, candidates[0].key, algorithms=["RS256"], audience=audience,
+                        issuer=cfg["AUTH_ISSUER"], options={"require": ["exp", "iat", "sub", "nonce"]})
+    nonce = claims["nonce"]
+    if (claims["aud"] not in (audience, [audience]) or claims.get("azp", audience) != audience
+            or not isinstance(nonce, str) or len(nonce) > 256
+            or not secrets.compare_digest(digest(nonce), nonce_hash)):
+        raise ValueError("ID token binding failed")
+    return claims["sub"]
 
 
 async def ensure_identity_indexes(db):
@@ -102,12 +143,14 @@ def build_identity_router(*, db, limiter=None, now=None, http_client=None):
             if not re.fullmatch(r"[A-Za-z0-9_-]{43}", native_challenge):
                 raise HTTPException(400, "invalid_native_challenge")
         state, browser_binding, verifier = (secrets.token_urlsafe(32) for _ in range(3))
+        nonce = secrets.token_urlsafe(32) if "jwks_url" in cfg else None
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
         await db.auth_flows.insert_one({
             "state_hash": digest(state), "browser_hash": digest(browser_binding),
             "provider": provider, "verifier": verifier, "native_challenge": native_challenge,
             "native_redirect": native_redirect() if native_challenge else None,
             "web_challenge": web_challenge,
+            "nonce_hash": digest(nonce) if nonce else None,
             "expires_at": clock() + timedelta(minutes=5),
         })
         # Return locations and provider endpoints are configured by the server,
@@ -116,6 +159,8 @@ def build_identity_router(*, db, limiter=None, now=None, http_client=None):
                   "redirect_uri": cfg["AUTH_CALLBACK_URL"], "scope": "openid profile email",
                   "state": state, "code_challenge": challenge, "code_challenge_method": "S256",
                   "connection": cfg["connection"]}
+        if nonce:
+            params["nonce"] = nonce
         response = RedirectResponse(cfg["AUTH_AUTHORIZE_URL"] + ("&" if "?" in cfg["AUTH_AUTHORIZE_URL"] else "?") + urlencode(params), status_code=302)
         response.set_cookie(FLOW_COOKIE, browser_binding, max_age=300, secure=True, httponly=True, samesite="none", path="/")
         response.headers["Cache-Control"] = "no-store"
@@ -162,14 +207,20 @@ def build_identity_router(*, db, limiter=None, now=None, http_client=None):
                 })
                 if token_response.status_code != 200:
                     raise ValueError("token exchange rejected")
-                access_token = token_response.json().get("access_token")
+                token_data = token_response.json()
+                if not isinstance(token_data, dict):
+                    raise ValueError("invalid token response")
+                subject_claim = None
+                if "jwks_url" in cfg or flow.get("nonce_hash"):
+                    subject_claim = await verified_subject(client, cfg, token_data.get("id_token"), flow.get("nonce_hash"))
+                access_token = token_data.get("access_token")
                 if not isinstance(access_token, str) or not access_token:
                     raise ValueError("access token missing")
                 identity_response = await client.get(cfg["AUTH_USERINFO_URL"], headers={"Authorization": "Bearer " + access_token})
                 if identity_response.status_code != 200:
                     raise ValueError("identity read rejected")
                 identity = identity_response.json()
-        except (httpx.HTTPError, ValueError, TypeError):
+        except (httpx.HTTPError, jwt.PyJWTError, ValueError, TypeError):
             raise HTTPException(401, "identity_verification_failed")
         # Identity comes from authenticated HTTPS userinfo, not caller email,
         # unverified ID-token decoding, or an access token submitted by the app.
@@ -178,6 +229,8 @@ def build_identity_router(*, db, limiter=None, now=None, http_client=None):
         subject, email = identity.get("sub"), identity.get("email")
         if not isinstance(subject, str) or not subject or not isinstance(email, str) or "@" not in email or identity.get("email_verified") is not True:
             raise HTTPException(401, "verified_identity_required")
+        if subject_claim is not None and subject != subject_claim:
+            raise HTTPException(401, "identity_verification_failed")
         user_id = "oidc_" + digest(cfg["AUTH_ISSUER"] + "|" + subject)
         user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
         if not user:

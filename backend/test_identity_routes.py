@@ -6,7 +6,9 @@ from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from identity_routes import FLOW_COOKIE, SESSION_COOKIE, build_identity_router, digest
@@ -29,7 +31,7 @@ class Collection:
         return None
 
 
-def make(monkeypatch, *, verified=True):
+def make(monkeypatch, *, verified=True, oidc=None):
     env = {
         "AUTH_AUTHORIZE_URL": "https://identity.example.test/authorize",
         "AUTH_TOKEN_URL": "https://identity.example.test/token",
@@ -43,6 +45,9 @@ def make(monkeypatch, *, verified=True):
         "AUTH_CONNECTION_YAHOO": "yahoo",
         "AUTH_CONNECTION_EMAIL": "email-account",
     }
+    monkeypatch.delenv("AUTH_OIDC_JWKS_URL", raising=False)
+    if oidc:
+        env["AUTH_OIDC_JWKS_URL"] = "https://identity.example.test/.well-known/jwks.json"
     for key, value in env.items():
         monkeypatch.setenv(key, value)
     db = SimpleNamespace(auth_flows=Collection(), auth_native_grants=Collection(), users=Collection(), user_sessions=Collection())
@@ -51,7 +56,12 @@ def make(monkeypatch, *, verified=True):
     def provider(request):
         requests.append(request)
         if request.url.path == "/token":
-            return httpx.Response(200, json={"access_token": "provider-only-token"})
+            payload = {"access_token": "provider-only-token"}
+            if oidc:
+                payload["id_token"] = oidc["id_token"]
+            return httpx.Response(200, json=payload)
+        if oidc and request.url.path == "/.well-known/jwks.json":
+            return httpx.Response(200, json={"keys": [oidc["key"]]})
         return httpx.Response(200, json={"sub": "stable-subject", "email": "test@example.test",
                                         "email_verified": verified, "name": "Test User"})
 
@@ -65,6 +75,35 @@ def begin(client, method="google"):
     assert r.status_code == 302
     params = parse_qs(urlsplit(r.headers["location"]).query)
     return r, params
+
+
+@pytest.fixture(scope="module")
+def oidc_signer():
+    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+@pytest.mark.parametrize("case", ["valid", "nonce", "issuer", "audience", "subject", "signature", "expired", "downgrade"])
+def test_signed_broker_identity_is_bound_to_login(monkeypatch, oidc_signer, case):
+    key = jwt.algorithms.RSAAlgorithm.to_jwk(oidc_signer.public_key(), as_dict=True)
+    oidc = {"key": {**key, "alg": "RS256", "kid": "fixture-key", "use": "sig"}}
+    client, db, _ = make(monkeypatch, oidc=oidc)
+    _, params = begin(client)
+    now = datetime.now(timezone.utc)
+    claims = {"sub": "stable-subject", "iss": "https://identity.example.test/", "aud": "test-client",
+              "nonce": params["nonce"][0], "iat": now, "exp": now + timedelta(minutes=1)}
+    modifications = {
+        "nonce": {"nonce": "wrong"}, "issuer": {"iss": "https://other.example.test/"},
+        "audience": {"aud": "different-app"}, "subject": {"sub": "foreign-subject"},
+        "expired": {"exp": now - timedelta(seconds=1)},
+    }
+    signer = rsa.generate_private_key(public_exponent=65537, key_size=2048) if case == "signature" else oidc_signer
+    oidc["id_token"] = jwt.encode({**claims, **modifications.get(case, {})}, signer, algorithm="RS256",
+                                 headers={"kid": "fixture-key"})
+    if case == "downgrade":
+        monkeypatch.delenv("AUTH_OIDC_JWKS_URL")
+    result = client.get("/api/auth/callback", params={"state": params["state"][0], "code": "fixture-code"})
+    assert result.status_code == (303 if case == "valid" else 401)
+    assert len(db.user_sessions.docs) == int(case == "valid")
 
 
 def test_native_handoff_requires_pkce_and_is_single_use(monkeypatch):

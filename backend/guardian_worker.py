@@ -59,6 +59,13 @@ class GuardianWorker:
                              expected="running", target="awaiting_approval",
                              lease_token=token)
             return True
+        # This worker has only a zero-cost execution contract. Paid adapters
+        # must first bind accounting and verified provider usage to dispatch.
+        if mission["estimated_cost_cad"] != 0:
+            await transition(self.collection, owner_id=owner, mission_id=mid,
+                             expected="running", target="blocked", lease_token=token,
+                             checkpoint={"reason": "paid_execution_unavailable"})
+            return True
         stop = asyncio.Event()
         heartbeat = asyncio.create_task(self._heartbeat(owner, mid, token, stop))
         execution = asyncio.create_task(handler(mission))

@@ -95,3 +95,17 @@ test('signed iOS Work readiness requires the loaded collision route and keeps co
   assert.match(dock, /<GuardianConversation [^\n]*\{\.\.\.context\.active\} embedded/);
   assert.doesNotMatch(dock, /router\.push\(microphoneRoute\)/);
 });
+
+test('signed archive retains exact interior evidence and embedded chat retains its accounting key', async () => {
+  const [yaml, route, conversation] = await Promise.all([
+    read('../../codemagic.yaml'),
+    read('../app/chat.tsx'),
+    read('../components/staarwardd/guardian-conversation.tsx'),
+  ]);
+  assert.ok(yaml.includes('verify-locked-interior-ipa.py "$ipa" > "$room_proof"'));
+  assert.ok(yaml.includes('cat "$room_proof" >> "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"'));
+  assert.ok(route.includes('<GuardianConversation'));
+  assert.ok(conversation.includes("headers: { 'Idempotency-Key': turnKey }"));
+  assert.ok(conversation.includes('(retry && accountingKey.current)'));
+  assert.ok(conversation.includes('chat_request_already_claimed'));
+});
