@@ -236,7 +236,19 @@ workflows:
             'https://download.blender.org/release/Blender4.0/blender-4.0.2-macos-arm64.dmg'
           printf '%s  %s\n' '3debdaeb04fbaa13480c66889bef0c009aa563bb5fca42cdf4484f91195671d2' "$stage/blender.dmg" | shasum -a 256 -c -
           hdiutil attach "$stage/blender.dmg" -readonly -nobrowse -mountpoint "$stage/mount" -quiet
-          "$stage/mount/Blender.app/Contents/MacOS/Blender" --background --factory-startup --python-exit-code 1 --python frontend/scripts/export-locked-interiors.py
+          blender="$stage/mount/Blender.app/Contents/MacOS/Blender"
+          "$blender" --background --factory-startup --python-exit-code 1 --python frontend/scripts/export-locked-interiors.py
+          "$blender" --background --factory-startup --python-exit-code 1 --python frontend/scripts/export-locked-interiors.py -- --output-dir "$stage/repeat"
+          rooms=frontend/scene-src/assets/locked-interior-review
+          for room in home-residence creativity-dream diggitstaar-workstation; do
+            for extension in glb json; do
+              if ! cmp -s "$rooms/$room.$extension" "$stage/repeat/$room.$extension"; then
+                printf 'BLOCKED: repeated room export differs for %s.%s\n' "$room" "$extension" >&2
+                exit 1
+              fi
+            done
+          done
+          echo "LOCKED_ROOM_EXPORT_REPRODUCIBILITY_VERIFIED=3"
       - name: Native iOS prebuild
         script: |
           cd frontend
@@ -290,7 +302,7 @@ workflows:
           printf 'source=%s\nbuild_run=%s\n' "$(git rev-parse HEAD)" "$CM_BUILD_ID" > "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"
           shasum -a 256 "$ipa" >> "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"
           cat "$room_proof" >> "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"
-          printf '%s\n' 'archive_checks=app_metadata,watch,exact_studio_bytes,exact_work_bytes,build127_worlds_guardian,locked_walkable_interiors' >> "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"
+          printf '%s\n' 'archive_checks=app_metadata,watch,exact_studio_bytes,exact_work_bytes,build127_worlds_guardian,locked_walkable_interiors,repeat_room_exports' >> "$CM_BUILD_DIR/staar-private-archive-proof/receipt.txt"
     artifacts:
       - frontend/build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log

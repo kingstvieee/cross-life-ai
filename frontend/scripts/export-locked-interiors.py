@@ -1,4 +1,8 @@
 """Rebuild the three private room review exports from repository artwork."""
+from contextlib import contextmanager, nullcontext
+
+import argparse
+
 import bpy
 import hashlib
 import json
@@ -196,9 +200,42 @@ def patch_nav(target):
     target.write_bytes(data)
     return hashlib.sha256(data).hexdigest()
 
-def build():
+@contextmanager
+def stable_dream_sphere_export():
+    import numpy as np
+    from io_scene_gltf2.blender.exp import gltf2_blender_gather_primitives_extract as extractor
+
+    original = extractor.extract_primitives
+    count = 0
+
+    def extract(materials, mesh, *args):
+        nonlocal count
+        primitives = original(materials, mesh, *args)
+        if mesh.name.partition(".")[0] == "Sphere":
+            for primitive in primitives:
+                indices = primitive["indices"]
+                if primitive.get("mode") not in (None, 4) or indices is None:
+                    raise ValueError("Expected an indexed triangle mesh for the Dreams sphere")
+                # Normalize before Blender caches accessors. Cyclic rotations preserve winding.
+                corners = iter(indices)
+                triangles = sorted(min((a, b, c), (b, c, a), (c, a, b))
+                                   for a, b, c in zip(corners, corners, corners, strict=True))
+                primitive["indices"] = np.asarray(triangles, dtype=indices.dtype).reshape(-1)
+                count += 1
+        return primitives
+
+    extractor.extract_primitives = extract
+    try:
+        yield
+        if count != 16:
+            raise RuntimeError(f"Expected 16 stabilized Dreams spheres, got {count}")
+    finally:
+        extractor.extract_primitives = original
+
+
+def build(destination):
     tools=json.loads((ROOT/"scene-src/locked-interior-tools.json").read_text())
-    DEST.mkdir(parents=True,exist_ok=True)
+    destination.mkdir(parents=True,exist_ok=True)
     for key,(stage,art,*colors) in ROOMS.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         mats=[material(name,rgb,metal,glow) for name,rgb,metal,glow in zip(
@@ -210,15 +247,19 @@ def build():
         for (name,action), (x,y,z) in zip(tools[key.split("-")[0]],stations):
             box(name+" pedestal",(x,y,(z-.25)/2),(.46,.50,z-.25),mats[2],"solid")
             sign(name,action,x,y,z,mats[2],mats[5])
-        bpy.ops.wm.save_as_mainfile(filepath=str(DEST/(key+".blend")))
-        target=DEST/(key+".glb")
-        bpy.ops.export_scene.gltf(filepath=str(target),export_format="GLB",export_extras=True,export_apply=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(destination/(key+".blend")))
+        target=destination/(key+".glb")
+        with stable_dream_sphere_export() if key == "creativity-dream" else nullcontext():
+            bpy.ops.export_scene.gltf(filepath=str(target),export_format="GLB",export_extras=True,export_apply=True)
         digest=patch_nav(target)
         reference=hashlib.sha256((ROOT/art).read_bytes()).hexdigest()
         receipt={"schema":"staar-locked-interior-review-v1","worldKey":key,"modelSha256":digest,
                  "designEvidenceId":"repository-room-art-"+reference}
-        (DEST/(key+".json")).write_text(json.dumps(receipt,indent=2)+"\n")
+        (destination/(key+".json")).write_text(json.dumps(receipt,indent=2)+"\n")
         print(f"ROOM_EXPORT {key} {target.stat().st_size} {digest}",flush=True)
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=DEST)
+    arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    build(parser.parse_args(arguments).output_dir.resolve())
