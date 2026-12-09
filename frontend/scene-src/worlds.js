@@ -2725,7 +2725,10 @@ if (renderer) {
 // B264: placement of the Tripo room candidates (height m, floor position, yaw); kept apart from the room definitions.
 // B265 real-world scale from renders of each model: the people in the lounge stand ~1.7 m, the studio desk ~0.9 m; the
 // creativity, staarverse and Toronto models are miniature dioramas, so they stand as ~1.3 m display pieces, never as room-sized walls.
-const ROOM_VISUAL_PLACEMENT={'creativity':[{height:1.3,position:[-5.2,0,-2.8],yaw:0.6}],'wellbeing':[{height:2.4,position:[-8.5,0,-4.0],yaw:0.5}],'relationships':[{height:1.9,position:[-5.0,0,-3.0],yaw:0.5},{height:0.7,position:[4.2,0,-3.4],yaw:-0.6}],'events':[{height:1.3,position:[-7.0,0,-3.2],yaw:0.5},{height:1.2,position:[6.5,0,-3.0],yaw:-0.4}],'style':[{height:2.4,position:[-4.8,0,-3.2],yaw:0.5},{height:2.8,position:[5.6,0,-3.4],yaw:-0.5}],'staarverse':[{height:1.4,position:[-10,0,-6],yaw:0.5}],'staarsonic':[{height:1.9,position:[-4.8,0,-2.6],yaw:0.5}],'home':[{height:1.6,position:[-6.5,0,-3.0],yaw:0.5}]};
+// B273 each Tripo piece at the size of what it shows (a studio console a person sits at, a lounge sofa, a seated teddy),
+// standing on the room's floor beside the picture: az is degrees round from the picture's centre (- left, + right),
+// dist metres from the eye; it turns to face the visitor. lift raises a piece that floats (STARVERSE's islands).
+const ROOM_VISUAL_PLACEMENT={'creativity':[{height:1.9,az:-78,dist:5}],'wellbeing':[{height:3.6,az:-74,dist:6.5}],'relationships':[{height:2.0,az:-78,dist:4.6},{height:1.5,az:80,dist:4}],'events':[{height:3.0,az:-74,dist:7},{height:1.7,az:80,dist:5}],'style':[{height:1.8,az:-80,dist:4.4},{height:2.8,az:82,dist:4.8}],'staarverse':[{height:3.0,az:-82,dist:9,lift:.6}],'staarsonic':[{height:2.8,az:-80,dist:5}],'home':[{height:2.4,az:-80,dist:4.6}]};
   const EXACT_ROOMS={
     diggitstaar:{grid:[1250,703],eye:[0,1.25,0],room:[12,6.5,4.4,3.5],floorZ:-1.5,route:[[0,0],[-3.4,0],[-3.4,2.9]],
       mesh:{scale:4.2,position:[0,0,-1.85],yaw:0},solids:[],
@@ -2834,19 +2837,31 @@ const ROOM_VISUAL_PLACEMENT={'creativity':[{height:1.3,position:[-5.2,0,-2.8],ya
     // polished floor that truly reflects the room above it (a mirrored camera render, Guardian included).
     const mirrorTarget=new T.WebGLRenderTarget(512,512),mirrorVP=new T.Matrix4(),blank=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);blank.needsUpdate=true;
     const projected=base=>new T.ShaderMaterial({uniforms:{art:{value:texture},ambient:{value:ambient},haze:{value:haze},depthMap:{value:depthTarget.depthTexture},projVP:{value:projVP},base:{value:new T.Color(base)},ready:{value:0},eye:{value:EYE},tanHalf:{value:new T.Vector2(tx,ty)},texel:{value:new T.Vector2(1/2048,1/1152)},
-      mirror:{value:blank},mirrorVP:{value:mirrorVP},floorFlag:{value:0},mirrorReady:{value:0}},side:T.DoubleSide,
+      mirror:{value:blank},mirrorVP:{value:mirrorVP},floorFlag:{value:0},mirrorReady:{value:0},accent:{value:new T.Vector3()},roomBox:{value:new T.Vector4(RW/2,-RD,RF,RH)}},side:T.DoubleSide,
       vertexShader:'uniform mat4 projVP;varying vec4 vProj;varying vec3 vNormal;varying vec3 vWorld;void main(){vec4 w=modelMatrix*vec4(position,1.);vWorld=w.xyz;vProj=projVP*w;vNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}',
-      fragmentShader:'uniform sampler2D art;uniform sampler2D ambient;uniform sampler2D haze;uniform sampler2D depthMap;uniform sampler2D mirror;uniform mat4 mirrorVP;uniform vec3 base;uniform vec3 eye;uniform vec2 tanHalf;uniform vec2 texel;uniform float ready;uniform float floorFlag;uniform float mirrorReady;varying vec4 vProj;varying vec3 vNormal;varying vec3 vWorld;'+
+      fragmentShader:'uniform sampler2D art;uniform sampler2D ambient;uniform sampler2D haze;uniform sampler2D depthMap;uniform sampler2D mirror;uniform mat4 mirrorVP;uniform vec3 base;uniform vec3 eye;uniform vec2 tanHalf;uniform vec2 texel;uniform float ready;uniform float floorFlag;uniform float mirrorReady;uniform vec3 accent;uniform vec4 roomBox;varying vec4 vProj;varying vec3 vNormal;varying vec3 vWorld;'+
         'void main(){vec3 N=normalize(vNormal);float l=.62+.38*max(dot(N,normalize(vec3(.3,.9,.4))),0.);if(ready<.5){gl_FragColor=vec4(base*l,1.);return;}'+
         // where this surface lies in the picture's own view, and how far beyond the picture's edge (0 inside)
         'vec3 d=vWorld-eye;float az=atan(d.x,-d.z),m=atan(tanHalf.x),pv=d.y/max(length(d.xz),.0001)/max(cos(clamp(az,-m,m)),.05)/tanHalf.y;'+
         'float edge=max(max(abs(az)-m,0.),max(abs(pv)-1.,0.)*atan(tanHalf.y));'+
         'vec2 eu=clamp(vec2(tan(clamp(az,-m,m))/tanHalf.x,pv)*.5+.5,0.,1.);vec3 tone=texture2D(haze,eu).rgb;'+
+        // B273 the picture's colour, not its grey average: an average of a vivid edge is muddier than the edge itself
+        'tone=mix(tone,texture2D(haze,vec2(1.-eu.x,eu.y)).rgb,.5*smoothstep(m,3.14159,abs(az)));'+ // behind the visitor the two edges meet: blended, no seam
+        'tone=clamp(mix(vec3(dot(tone,vec3(.2126,.7152,.0722))),tone,1.4),0.,1.);'+
         // the room's own surfaces: polished floor with a true reflection, ceiling, walls
         'vec3 room;if(floorFlag>.5&&N.y>.7){vec4 mp=mirrorVP*vec4(vWorld,1.);vec2 mu=mp.xy/mp.w*.5+.5;'+
         'vec3 refl=(mirrorReady>.5&&mp.w>0.&&abs(mu.x-.5)<.5&&abs(mu.y-.5)<.5)?(texture2D(mirror,mu).rgb*.28+(texture2D(mirror,mu+vec2(.009,0.)).rgb+texture2D(mirror,mu-vec2(.009,0.)).rgb+texture2D(mirror,mu+vec2(0.,.012)).rgb+texture2D(mirror,mu-vec2(0.,.012)).rgb)*.18):vec3(0.);'+
-        'float fres=.22+.45*pow(1.-max(dot(normalize(eye-vWorld),N),0.),2.);room=tone*.2+refl*fres;}'+
-        'else if(N.y<-.7)room=tone*.24;else room=tone*.5*l;'+
+        'float fres=.22+.45*pow(1.-max(dot(normalize(eye-vWorld),N),0.),2.);room=tone*.5+refl*fres;'+
+        // the cove light along the walls pools on the floor beside them
+        'float dw=min(roomBox.x-abs(vWorld.x),min(vWorld.z-roomBox.y,roomBox.z-vWorld.z));room+=accent*exp(-max(dw,0.)*1.6)*.32;}'+
+        // B273 one room: the walls and ceiling carry the picture's edge colour at close to its own brightness (they were
+        // drawn at half or less, so turning from the picture met a dark void); the walls lighten a touch toward the top
+        'else if(N.y>.7)room=tone*.5;'+ // other upward surfaces (a sky deck's distant ground, the tops of fittings)
+        'else if(N.y<-.7)room=tone*.62+accent*.1;else{'+
+        // the walls as architecture: panels with fine seams every 2.4 m, and the picture's own accent light in a cove
+        // strip at the floor and at the ceiling (its colour only, never its detail)
+        'float a=abs(N.x)>.5?vWorld.z:vWorld.x,f=fract(a/2.4+.5),seam=smoothstep(0.,.008,f)*smoothstep(1.,.992,f);'+
+        'room=tone*(.84+.12*smoothstep(0.,6.,vWorld.y))*l*(.86+.14*seam)+accent*(exp(-abs(vWorld.y)*5.)*.55+exp(-abs(roomBox.w-vWorld.y)*4.)*.4);}'+
         // inside the picture: the artwork itself, untouched, on every surface its camera can see (the farthest of the
         // five nearest depth samples, so a surface seen at a shallow angle or beside an edge is never speckled).
         // A surface that camera cannot see (uncovered behind something standing in the picture when the visitor moves)
@@ -2965,27 +2980,67 @@ const ROOM_VISUAL_PLACEMENT={'creativity':[{height:1.3,position:[-5.2,0,-2.8],ya
         requestDraw();resolve();
       },()=>{report('exact-room-mesh-unavailable',{room:key});resolve();});
     }):Promise.resolve();
+    // B273 a soft contact shadow under each piece, so it stands on the floor instead of hovering over it
+    const blob=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,6,64,64,62);
+      r.addColorStop(0,'rgba(0,0,0,.85)');r.addColorStop(.55,'rgba(0,0,0,.42)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+      const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;return t;})();
     const loadVisual=(b64,place,idx)=>new Promise(resolve=>{
       const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
       offlineGltfLoader().parse(bin.buffer,'',gltf=>{
-        const root=gltf.scene,{height,position,yaw}=place;root.rotation.y=yaw;root.updateMatrixWorld(true);
-        const b0=new T.Box3().setFromObject(root);root.scale.setScalar(height/Math.max(.001,b0.getSize(new T.Vector3()).y));root.updateMatrixWorld(true);
-        const box=new T.Box3().setFromObject(root),c=box.getCenter(new T.Vector3());
-        // The approved picture is the opening view, so a placed candidate must stay out of that view: slide it outward
+        const root=gltf.scene,{height}=place,lift=place.lift??0;
+        // where it stands: round from the picture's centre at a set distance, inside the room
+        let px=place.position?.[0]??0,pz=place.position?.[2]??0;
+        if(place.az!=null){const a=place.az*Math.PI/180;px=EYE.x+Math.sin(a)*place.dist;pz=EYE.z-Math.cos(a)*place.dist;}
+        const faceYaw=()=>Math.atan2(EYE.x-px,EYE.z-pz); // a Tripo piece's front faces +z
+        root.rotation.y=place.az!=null?faceYaw():place.yaw;root.updateMatrixWorld(true);
+        const b0=new T.Box3().setFromObject(root);let scale=height/Math.max(.001,b0.getSize(new T.Vector3()).y);
+        root.scale.setScalar(scale);root.updateMatrixWorld(true);
+        let box=new T.Box3().setFromObject(root);const size=()=>box.getSize(new T.Vector3());
+        // never through a wall: shrink only if it cannot fit at all, then keep it inside with a margin
+        const roomX=RW-.7,roomZ=depth-.7,s0=size(),fit=Math.min(1,roomX/Math.max(.001,s0.x),roomZ/Math.max(.001,s0.z),(RH-lift-.2)/Math.max(.001,s0.y));
+        if(fit<1){scale*=fit;root.scale.setScalar(scale);root.updateMatrixWorld(true);box=new T.Box3().setFromObject(root);}
+        const half=size(),inside=()=>{const lx=RW/2-.35-half.x/2;px=Math.max(-lx,Math.min(lx,px));pz=Math.max(-RD+.35+half.z/2,Math.min(RF-.35-half.z/2,pz));};
+        inside();
+        // The approved picture is the opening view, so a placed piece must stay out of that view: slide it outward
         // along x (inside the room) and then toward the viewer until its padded box leaves the opening frustum.
         const fr=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(projector.projectionMatrix,projector.matrixWorldInverse));
-        const half=box.getSize(new T.Vector3()),side=position[0]<0?-1:1,limit=RW/2-.35-half.x/2;
-        let px=position[0],pz=position[2],moved=0;
-        const clear=()=>!fr.intersectsBox(new T.Box3(new T.Vector3(px-half.x/2-.2,0,pz-half.z/2-.2),new T.Vector3(px+half.x/2+.2,half.y,pz+half.z/2+.2)));
+        const side=px<EYE.x?-1:1,limit=RW/2-.35-half.x/2;let moved=0;
+        const clear=()=>!fr.intersectsBox(new T.Box3(new T.Vector3(px-half.x/2-.2,lift,pz-half.z/2-.2),new T.Vector3(px+half.x/2+.2,lift+half.y,pz+half.z/2+.2)));
         while(!clear()&&moved<80){moved++;if(Math.abs(px)<limit)px+=side*.2;else pz+=.2;}
-        root.position.set(px-c.x,position[1]-box.min.y,pz-c.z);
-        root.traverse(m=>{if(!m.isMesh)return;m.userData.staarCollisionRole='solid';m.userData.staarRoomVisual=true;m.frustumCulled=true;m.renderOrder=2;});
-        root.name='staar-room-visual';studio.add(root);studio.updateMatrixWorld(true);
+        const c=box.getCenter(new T.Vector3());
+        root.position.set(px-c.x,lift-box.min.y,pz-c.z);
+        root.traverse(m=>{if(!m.isMesh)return;if(lift<=.05)m.userData.staarCollisionRole='solid';m.userData.staarRoomVisual=true;m.frustumCulled=true;m.renderOrder=2;
+          // lit by the room: the picture's own light and reflections (scene lights and environment, set from the picture)
+          const mats=Array.isArray(m.material)?m.material:[m.material];for(const mt of mats)if(mt&&'envMapIntensity' in mt){mt.envMapIntensity=1;mt.needsUpdate=true;}});
+        root.name='staar-room-visual';studio.add(root);
+        if(lift<.05){const sh=new T.Mesh(new T.PlaneGeometry(half.x*1.3,half.z*1.3).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:blob,transparent:true,depthWrite:false,color:'#000000',opacity:.7}));
+          sh.position.set(px,.012,pz);sh.rotation.y=root.rotation.y;sh.renderOrder=1;sh.name='staar-room-visual-shadow';sh.userData.staarBackdrop=true;studio.add(sh);}
+        studio.updateMatrixWorld(true);
         if(window.STAAR_GUARDIAN_QA===true){window.__staarRoomVisuals=(window.__staarRoomVisuals||[]);window.__staarRoomVisuals[idx]=root;if(idx===0)window.__staarRoomVisual=root;}
         let tris=0;root.traverse(m=>{if(m.isMesh)tris+=(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3;});
-        report('exact-room-visual',{room:key,idx,clearOfPicture:clear(),slid:moved,at:[+px.toFixed(2),+pz.toFixed(2)],triangles:tris,size:new T.Box3().setFromObject(root).getSize(new T.Vector3()).toArray().map(v=>+v.toFixed(2))});
+        report('exact-room-visual',{room:key,idx,clearOfPicture:clear(),slid:moved,fit:+fit.toFixed(2),at:[+px.toFixed(2),+pz.toFixed(2)],triangles:tris,size:new T.Box3().setFromObject(root).getSize(new T.Vector3()).toArray().map(v=>+v.toFixed(2))});
         requestDraw();resolve();
       },()=>{report('exact-room-visual-unavailable',{room:key,idx});resolve();});
+    });
+    // B273 the room is lit by its own picture from the start (Guardian or not): sky and ground colour from the picture's
+    // top and bottom, and reflections from the picture wrapped round the room. The Guardian's own light rig refines this.
+    probeReady.then(probe=>{
+      if(!probe)return;
+      const tint=(c,sat,light)=>{const col=new T.Color().setRGB(c[0],c[1],c[2],T.SRGBColorSpace),hsl={};col.getHSL(hsl);return col.setHSL(hsl.h,Math.min(1,hsl.s*sat),light);};
+      const L=.2126*probe.all[0]+.7152*probe.all[1]+.0722*probe.all[2],hemi=sceneLights.hemi,[keyLight]=sceneLights.dirs;
+      hemi.color.copy(tint(probe.top,1,.66));hemi.groundColor.copy(tint(probe.bottom,1,.46));hemi.intensity=1.2+1.6*L;
+      if(keyLight){keyLight.color.copy(tint(probe.key,1,.74));keyLight.position.copy(EYE).addScaledVector(probe.keyDir,14);keyLight.target.position.set(EYE.x,1,EYE.z);keyLight.intensity=3;}
+      try{const wrap=new T.CanvasTexture(probe.wrap);wrap.colorSpace=T.SRGBColorSpace;wrap.mapping=T.EquirectangularReflectionMapping;
+        const pmrem=new T.PMREMGenerator(renderer),target=pmrem.fromEquirectangular(wrap);pmrem.dispose();wrap.dispose();
+        scene.environment=target.texture;scene.environmentIntensity=1.1;}catch{renderer.setRenderTarget(null);}
+      // the picture's accent colour for the room's cove light: its most vivid bright colour (a bright pixel counts by
+      // how saturated it is), not its brightest spot, which is often a white highlight
+      let accent=[0,0,0];try{const d=soft.getContext('2d').getImageData(0,0,96,54).data,acc=[0,0,0];let wsum=0;
+        for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),sv=mx>0?(mx-mn)/mx:0,w=sv*sv*mx*(mx>.45?1:0);
+          acc[0]+=r*w;acc[1]+=g*w;acc[2]+=b*w;wsum+=w;}
+        if(wsum>0){const c=acc.map(v=>v/wsum),cl=.2126*c[0]+.7152*c[1]+.0722*c[2],sat=c.map(v=>Math.max(0,cl+(v-cl)*1.3)),top=Math.max(.001,...sat);accent=sat.map(v=>v/top*.95);}}catch{}
+      for(const m of mats)m.uniforms.accent.value.set(...accent);
+      report('exact-room-light',{room:key,ambient:+L.toFixed(3),accent:accent.map(v=>+v.toFixed(2))});requestDraw();
     });
     const visualReady=ROOM_VISUAL_PLACEMENT[key]&&ROOM_VISUALS[key]?Promise.all(ROOM_VISUALS[key].map((g,i)=>ROOM_VISUAL_PLACEMENT[key][i]?loadVisual(g,ROOM_VISUAL_PLACEMENT[key][i],i):Promise.resolve())):Promise.resolve();
     for(const m of mats)m.uniforms.ready.value=1;

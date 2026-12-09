@@ -57,7 +57,8 @@ test('B261 beyond the picture the room carries on calmly: the art inside, a soft
   assert.match(room, /const calm=document\.createElement\('canvas'\);calm\.width=16;calm\.height=9;/);
   // (B262 replaced the stretched haze copy with the room's own surfaces, toned from the picture's nearest edge)
   assert.match(room, /vec2 eu=clamp\(vec2\(tan\(clamp\(az,-m,m\)\)\/tanHalf\.x,pv\)\*\.5\+\.5,0\.,1\.\);vec3 tone=texture2D\(haze,eu\)\.rgb;/);
-  assert.match(room, /else if\(N\.y<-\.7\)room=tone\*\.24;else room=tone\*\.5\*l;/);
+  // (B273 brightened them to the edge colour's own strength, with panels and the picture's accent in a cove light)
+  assert.match(room, /else if\(N\.y<-\.7\)room=tone\*\.62\+accent\*\.1;else\{/);
   // inside the picture nothing changed: the artwork itself wherever its camera can see
   assert.match(room, /gl_FragColor=vec4\(n\.z\*\.5\+\.5<=far\+\.00004\?texture2D\(art,uv\)\.rgb:texture2D\(ambient,uv\)\.rgb\*\.8,1\.\);return;/);
 });

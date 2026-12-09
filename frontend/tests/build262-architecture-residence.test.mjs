@@ -15,7 +15,9 @@ test('B262 beyond the picture the room is its own architecture: walls, ceiling a
   assert.doesNotMatch(beyond, /texture2D\(art|texture2D\(haze,vec2\(\.5\+/); // no art and no stretched haze outside the picture
   // the tone is read at the picture's nearest edge (clamped), so a wall carries the colour of the room it continues
   assert.match(shader, /vec2 eu=clamp\(vec2\(tan\(clamp\(az,-m,m\)\)\/tanHalf\.x,pv\)\*\.5\+\.5,0\.,1\.\);vec3 tone=texture2D\(haze,eu\)\.rgb;/);
-  assert.match(shader, /else if\(N\.y<-\.7\)room=tone\*\.24;else room=tone\*\.5\*l;/);
+  assert.match(shader, /else if\(N\.y<-\.7\)room=tone\*\.62\+accent\*\.1;else\{/); // B273: at the edge colour's own strength
+  // B273: only the 16 x 9 edge average is ever read beyond the picture (behind the visitor the two edges are blended)
+  assert.match(shader, /'tone=mix\(tone,texture2D\(haze,vec2\(1\.-eu\.x,eu\.y\)\)\.rgb,\.5\*smoothstep\(m,3\.14159,abs\(az\)\)\);'/);
   // inside the picture: the artwork itself, unchanged
   assert.match(shader, /gl_FragColor=vec4\(n\.z\*\.5\+\.5<=far\+\.00004\?texture2D\(art,uv\)\.rgb:texture2D\(ambient,uv\)\.rgb\*\.8,1\.\);return;\}\}/);
   assert.ok(shader.indexOf('return;}}') < shader.indexOf("'gl_FragColor=vec4(mix(texture2D(ambient,eu)"));
@@ -23,7 +25,7 @@ test('B262 beyond the picture the room is its own architecture: walls, ceiling a
 
 test('B262 the floor is polished stone with a true reflection of the room, drawn without a feedback loop', () => {
   assert.match(shader, /if\(floorFlag>\.5&&N\.y>\.7\)\{vec4 mp=mirrorVP\*vec4\(vWorld,1\.\);vec2 mu=mp\.xy\/mp\.w\*\.5\+\.5;/);
-  assert.match(shader, /float fres=\.22\+\.45\*pow\(1\.-max\(dot\(normalize\(eye-vWorld\),N\),0\.\),2\.\);room=tone\*\.2\+refl\*fres;/);
+  assert.match(shader, /float fres=\.22\+\.45\*pow\(1\.-max\(dot\(normalize\(eye-vWorld\),N\),0\.\),2\.\);room=tone\*\.5\+refl\*fres;/);
   assert.match(room, /const mirrorTarget=new T\.WebGLRenderTarget\(512,512\),mirrorVP=new T\.Matrix4\(\),blank=new T\.DataTexture/);
   const reflect = room.slice(room.indexOf('const reflect=()=>{'), room.indexOf('exactWalk={'));
   // the eye mirrored in the floor plane, looking along the mirrored direction
