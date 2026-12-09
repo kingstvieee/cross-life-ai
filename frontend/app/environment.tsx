@@ -15,6 +15,7 @@ import { WorldScene } from '@/components/staarwardd/world-scene';
 import { artworkForSignedInPortal, hasDiggitstaarStudio } from '@/components/staarwardd/locked-portal-artwork';
 import { useAuth } from '@/src/auth';
 import { relationshipNotesMode } from '@/src/relationship-notes';
+import { roomTools } from '@/src/room-tools';
 import { WORLD_BY_ID, worldConversation, type WorldId } from '@/lib/staarwardd/world-directory';
 
 export default function Environment() {
@@ -61,6 +62,11 @@ export default function Environment() {
     if (value === 'checkins') { router.push('/checkins' as never); return; }
     if (value === 'home:safety' && world === 'home') { router.push('/guardian-tools' as never); return; }
     if (value === 'diggitstaar:campaign' && world === 'diggitstaar') { router.push('/diggit-campaign' as never); return; }
+    if (value === 'wellbeing:petcare' && world === 'wellbeing') { router.push('/petcare' as never); return; }
+    if (value === 'events:discovery' && world === 'events') { router.push('/community-discovery' as never); return; }
+    if (value === 'relationships:notes' && world === 'relationships') { router.push({ pathname: '/guardian-tools', params: { view: 'relationship-notes' } }); return; }
+    if (value === 'staarsonic:track-sheet' && world === 'staarsonic') { router.push('/staarsonic-track-sheet' as never); return; }
+    if (value === 'style:swap' && world === 'style') { router.push('/style-swap' as never); return; }
     if (value === 'connections') { router.push({ pathname: '/connections', params: { world } } as never); return; }
     if (value.startsWith('conversation:')) {
       const choice = WORLD_BY_ID[world]?.choices[Number(value.slice(13))];
@@ -71,7 +77,20 @@ export default function Environment() {
   const debugScene = __DEV__ && preview === 'geometry';
   const signedWork = hasSignedWorkReview && Platform.OS === 'ios' && world === 'work' && Boolean(user && !user.is_demo);
   const lockedInterior = Platform.OS === 'ios' && hasNativeLockedInteriorReview(world);
-  const showScene = debugScene || signedWork || lockedInterior;
+  // The Build 127 private package ships a locked 3D room for every portal
+  // (ten worlds + Singles Lounge). When it is in the build, enter that room
+  // instead of the flat artwork card.
+  const build127Room = Platform.OS === 'ios' && world !== 'hub' &&
+    process.env.EXPO_PUBLIC_BUILD127_LOCKED_REVIEW === '1';
+  const showScene = debugScene || signedWork || lockedInterior || build127Room;
+  // Every tool this portal offers stays one tap away inside its 3D room.
+  const tools = roomTools(world, {
+    choices: world === 'hub' ? [] : WORLD_BY_ID[world]?.choices ?? [],
+    variant,
+    signedIn: Boolean(user && !user.is_demo),
+    relationshipNotes: relationshipNotesMode('relationship-notes', user) === 'relationship-notes',
+    web: Platform.OS === 'web',
+  });
   if (world !== 'hub' && !showScene) {
     const entry = WORLD_BY_ID[world];
     const privateStudio = Boolean(user && !user.is_demo && hasDiggitstaarStudio);
@@ -120,7 +139,14 @@ export default function Environment() {
       {world !== 'hub' && <Pressable accessibilityRole="button" accessibilityLabel="Open this world's tools and connections" onPress={() => router.push({ pathname: '/connections', params: { world } } as never)} style={{ minHeight: 44, justifyContent: 'center', flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: '#E8D8AE', fontWeight: '700' }}>World tools</Text></Pressable>}
       {world !== 'hub' && <Pressable accessibilityRole="button" onPress={() => router.replace({ pathname: '/environment', params: { world: 'hub' } } as never)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: '#C6D6EB' }}>Portal chamber</Text></Pressable>}
     </View>
-    {debugScene && !signedWork && !lockedInterior && <View style={{ paddingHorizontal: 18, paddingVertical: 7, backgroundColor: '#17202B' }}>
+    {tools.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={'Room tools'}
+      style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 10, gap: 8 }}>
+      {tools.map(tool => <Pressable key={tool.action} accessibilityRole="button" accessibilityLabel={tool.label} onPress={() => action(tool.action)}
+        style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderWidth: 1, borderColor: '#B89A5E', borderRadius: 22, backgroundColor: '#0E1522' }}>
+        <Text style={{ color: '#F1DDAF', fontWeight: '600', fontSize: 13 }}>{tool.label}</Text>
+      </Pressable>)}
+    </ScrollView>}
+    {debugScene && !signedWork && !lockedInterior && !build127Room && <View style={{ paddingHorizontal: 18, paddingVertical: 7, backgroundColor: '#17202B' }}>
       <Text style={{ color: '#F1DDAF', fontWeight: '700', fontSize: 12 }}>3D DEVELOPMENT PREVIEW</Text>
       <Text style={{ color: '#C5CEDB', fontSize: 11, lineHeight: 17 }}>Offline scene geometry only. Locked artwork, facial animation and final immersive set dressing are not yet approved or replaced.</Text>
     </View>}
