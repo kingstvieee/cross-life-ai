@@ -1,0 +1,44 @@
+name: SIE backend tests with disposable MongoDB
+
+# A throwaway MongoDB runs inside this job and disappears with it. No real database, no real secret.
+# The root password below is a test-only value for that ephemeral container.
+on:
+  workflow_dispatch:
+  push:
+    branches: [sie-2.0]
+    paths:
+      - '.github/workflows/sie-backend-mongo.yml'
+      - 'backend/sie_*.py'
+      - 'backend/test_sie_*.py'
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        env:
+          MONGO_INITDB_ROOT_USERNAME: testroot
+          MONGO_INITDB_ROOT_PASSWORD: test-only-ephemeral
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})' -u testroot -p test-only-ephemeral --authenticationDatabase admin"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      GUARDIAN_TEST_MONGO_URL: mongodb://testroot:test-only-ephemeral@localhost:27017/?authSource=admin
+      GUARDIAN_TEST_MONGO_AUTH: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt pytest pytest-xdist pytest-asyncio
+      - name: Full backend suite (records skips so unrun tests are visible)
+        run: python -m pytest -q -rs | tee pytest.out
+      - name: Fail if any Mongo-gated test was skipped
+        run: |
+          if grep -E "MongoDB is unavailable|disposable authenticated MongoDB" pytest.out; then echo "Mongo-gated tests were skipped: not a pass"; exit 1; fi
