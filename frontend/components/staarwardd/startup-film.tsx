@@ -18,7 +18,7 @@ export function StartupFilmBoundary({ children }: { children: React.ReactNode })
   const [muted, setMuted] = useState(WEB_REQUIRES_MUTED_AUTOPLAY);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const opacity = useRef(new Animated.Value(1)).current;
+  const opacity = useState(() => new Animated.Value(1))[0];
   const finishing = useRef(false);
   const finish = useCallback(() => {
     if (finishing.current) return;

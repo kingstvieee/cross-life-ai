@@ -31,15 +31,15 @@ function motionClipFor(state: GuardianState): GuardianMotionClip | null {
 }
 
 export function GuardianCharacter({ state, mood = "neutral", portalMode = "hub", size = 300, reducedMotion = false, onMotionEnd }: { state: GuardianState; mood?: GuardianMood; portalMode?: GuardianPortalMode; size?: number; reducedMotion?: boolean; onMotionEnd?: () => void }) {
-  const x = useRef(new Animated.Value(0)).current;
-  const y = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(1)).current;
-  const rotate = useRef(new Animated.Value(0)).current;
-  const opacity = useRef(new Animated.Value(1)).current;
-  const energy = useRef(new Animated.Value(0.2)).current;
-  const leftHand = useRef(new Animated.Value(0)).current;
-  const rightHand = useRef(new Animated.Value(0)).current;
-  const poseMix = useRef(new Animated.Value(1)).current;
+  const x = useState(() => new Animated.Value(0))[0];
+  const y = useState(() => new Animated.Value(0))[0];
+  const scale = useState(() => new Animated.Value(1))[0];
+  const rotate = useState(() => new Animated.Value(0))[0];
+  const opacity = useState(() => new Animated.Value(1))[0];
+  const energy = useState(() => new Animated.Value(0.2))[0];
+  const leftHand = useState(() => new Animated.Value(0))[0];
+  const rightHand = useState(() => new Animated.Value(0))[0];
+  const poseMix = useState(() => new Animated.Value(1))[0];
   const stateRef = useRef(state);
   const targetSource = sourceFor(state);
   const [visibleSource, setVisibleSource] = useState<ImageSourcePropType>(targetSource);

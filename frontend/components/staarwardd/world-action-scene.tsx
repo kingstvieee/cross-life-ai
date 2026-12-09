@@ -1,5 +1,5 @@
 import { glow } from "@/lib/staarwardd/shadow";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { GuardianCharacter, type GuardianState } from "@/components/staarwardd/guardian-character";
@@ -23,8 +23,8 @@ export function WorldActionScene({ portalId }: { portalId: PortalId }) {
   const experience = PORTAL_EXPERIENCES[portalId];
   const audio = useStaarAudio();
   const [ready, setReady] = useState(false);
-  const spark = useRef(new Animated.Value(0)).current;
-  const sweep = useRef(new Animated.Value(0)).current;
+  const spark = useState(() => new Animated.Value(0))[0];
+  const sweep = useState(() => new Animated.Value(0))[0];
   const copy = WORLD_COPY[portalId];
   const accents = useMemo(() => Array.from({ length: 12 }, (_, index) => ({ left: `${8 + ((index * 19) % 83)}%` as `${number}%`, top: `${13 + ((index * 29) % 62)}%` as `${number}%`, size: 3 + (index % 4) })), []);
 

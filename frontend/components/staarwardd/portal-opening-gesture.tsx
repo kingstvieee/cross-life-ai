@@ -1,13 +1,13 @@
 import { glow } from "@/lib/staarwardd/shadow";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 
 export function PortalOpeningGesture({ color, compact = false }: { color: string; compact?: boolean }) {
-  const left = useRef(new Animated.Value(0)).current;
-  const right = useRef(new Animated.Value(0)).current;
-  const core = useRef(new Animated.Value(0)).current;
-  const release = useRef(new Animated.Value(0.2)).current;
-  const sparks = useRef(new Animated.Value(0)).current;
+  const left = useState(() => new Animated.Value(0))[0];
+  const right = useState(() => new Animated.Value(0))[0];
+  const core = useState(() => new Animated.Value(0))[0];
+  const release = useState(() => new Animated.Value(0.2))[0];
+  const sparks = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     const motion = Animated.sequence([
       Animated.parallel([

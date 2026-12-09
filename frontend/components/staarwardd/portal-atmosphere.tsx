@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
@@ -14,7 +14,7 @@ const PARTICLES = Array.from({ length: 18 }, (_, index) => ({
 }));
 
 export function PortalAtmosphere({ portalId }: { portalId: PortalId }) {
-  const pulse = useRef(new Animated.Value(0.25)).current;
+  const pulse = useState(() => new Animated.Value(0.25))[0];
   const experience = PORTAL_EXPERIENCES[portalId];
   const portal = PORTAL_META_BY_ID[portalId];
   useEffect(() => {
