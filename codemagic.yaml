@@ -166,8 +166,13 @@ workflows:
           rm -rf frontend/scene-src/assets/build127-private frontend/src/build127-assets.ios.ts
           mkdir -p frontend/scene-src/assets/build127-private
           unzip -q "$bundle" -d frontend/scene-src/assets/build127-private
-          node frontend/scripts/stage-build127-private-assets.mjs             frontend/scene-src/assets/build127-private frontend/src/build127-assets.ios.ts
+          node frontend/scripts/stage-build127-private-assets.mjs             frontend/scene-src/assets/build127-private frontend/src/build127-assets.ios.ts             frontend/scene-src/assets/guardian-v2/guardian-v2-pearl-gold.glb
           test -s frontend/src/build127-assets.ios.ts
+          # B274: when Guardian v2 was unlocked, the hub must use it (never fall back to the old Guardian silently)
+          if [ -s frontend/scene-src/assets/guardian-v2/guardian-v2-pearl-gold.glb ]; then
+            grep -q "readAsset('guardian-v2-pearl-gold'" frontend/src/build127-assets.ios.ts || { echo 'Guardian v2 was unlocked but not staged' >&2; exit 1; }
+            echo 'Guardian v2 pearl-gold is the hub and room Guardian for this build.'
+          fi
           echo 'EXPO_PUBLIC_BUILD127_LOCKED_REVIEW=1' >> "$CM_ENV"
           export EXPO_PUBLIC_BUILD127_LOCKED_REVIEW=1
           echo 'Build 127 private package staged for internal review; physical and founder certification remain separate.'

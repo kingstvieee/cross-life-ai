@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(process.argv[2] || 'scene-src/assets/build127-private');
 const output = path.resolve(process.argv[3] || 'src/build127-assets.ios.ts');
@@ -24,7 +25,10 @@ const SOURCE_IMAGE_SHA = 'd7f18158a91778a7f3ce97c7326b1c75afefdc792c77ab02c4fead
 // the hub on 9 Dec 2026. It is decrypted from private-encrypted/ only when its Codemagic key is configured.
 const GUARDIAN_V2_SHA = 'd57d05c0bef7322a4e2fa786664d8a9c8ab0161985039d42aa02ecccf254f491';
 const GUARDIAN_V2_BYTES = 6941460;
-const v2File = path.resolve(process.argv[4] || 'scene-src/assets/guardian-v2/guardian-v2-pearl-gold.glb');
+// B274: found next to this script, not relative to wherever the build happens to run it from (Codemagic runs it from
+// the repository root, so a cwd-relative default never saw the unlocked file and the hub silently kept the old Guardian)
+const v2File = process.argv[4] ? path.resolve(process.argv[4])
+  : fileURLToPath(new URL('../scene-src/assets/guardian-v2/guardian-v2-pearl-gold.glb', import.meta.url));
 
 const manifest = JSON.parse(await readFile(path.join(root, 'manifest.json'), 'utf8'));
 if (manifest.schema !== 'staar-build127-private-asset-bundle-v1' || manifest.build !== '127' || manifest.version !== '1.0.4')

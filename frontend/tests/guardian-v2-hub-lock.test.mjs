@@ -39,3 +39,16 @@ test('the scene accepts Guardian v2 only with its exact hash, and still skips th
   assert.match(scene, /wingedQa\.wingless===true&&\(wingedQa\.localOnly===true\|\|wingedQa\.key==='guardian-v2-pearl-gold'\)/);
   assert.match(scene, /window\.STAAR_BUILD127_GUARDIAN\?\.productionApproved===false/);
 });
+
+// B274: build 132 unlocked Guardian v2 but staged the old winged Guardian, because the script looked for v2 relative
+// to the directory Codemagic runs it from. The path is now found from the script itself, passed explicitly by the
+// build, and the build fails if v2 was unlocked but not staged.
+test('B274 the staged Guardian v2 is found wherever the build runs the script from', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const script = await readFile(new URL('../scripts/stage-build127-private-assets.mjs', import.meta.url), 'utf8');
+  assert.match(script, /fileURLToPath\(new URL\('\.\.\/scene-src\/assets\/guardian-v2\/guardian-v2-pearl-gold\.glb', import\.meta\.url\)\)/);
+  assert.doesNotMatch(script, /path\.resolve\(process\.argv\[4\] \|\| 'scene-src/);
+  const yaml = await readFile(new URL('../../codemagic.yaml', import.meta.url), 'utf8');
+  assert.match(yaml, /frontend\/src\/build127-assets\.ios\.ts +frontend\/scene-src\/assets\/guardian-v2\/guardian-v2-pearl-gold\.glb/);
+  assert.match(yaml, /Guardian v2 was unlocked but not staged/);
+});
