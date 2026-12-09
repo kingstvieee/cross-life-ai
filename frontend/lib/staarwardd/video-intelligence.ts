@@ -7,7 +7,7 @@ export type Priority = 'P0' | 'P1' | 'P2';
 export type Portal = 'home' | 'work' | 'community' | 'health' | 'style' | 'creativity';
 export type Verification = 'unverified' | 'conditional' | 'verified' | 'avoid';
 export type Component = Readonly<{id:string;name:string;priority:Priority;portal:Portal;requires:string[];releaseGate:string}>;
-const definitions: Array<[string,string,Priority,Portal,string[],string]> = [
+const definitions: [string,string,Priority,Portal,string[],string][] = [
  ['network-inventory','Network inventory','P0','home',['authorized LAN discovery'],'Inventory reviewed and user-approved'],
  ['secure-remote','Secure remote access','P0','home',['identity provider','Tailscale or equivalent'],'Unauthorized remote connections rejected'],
  ['tuya-adapter','Tuya control adapter','P0','home',['Tuya credentials','compatible device'],'Command response and physical device state agree'],

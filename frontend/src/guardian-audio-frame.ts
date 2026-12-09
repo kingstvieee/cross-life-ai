@@ -11,7 +11,7 @@ export type GuardianAudioFrame = {
   playing: boolean;
   playheadMs: number;
   durationMs: number;
-  cues: Array<{atMs: number; viseme: string; weight: number}>;
+  cues: {atMs: number; viseme: string; weight: number}[];
 };
 export function guardianWireFrame(frame: GuardianAudioFrame | null, session: string) {
   return frame

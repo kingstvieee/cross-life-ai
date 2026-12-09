@@ -198,7 +198,7 @@ export function CinematicHub({ greet = false }: { greet?: boolean }) {
           router.push("/scorecard" as never);
         }}
         onStage={(stage) => {
-          const scenes: Array<{ portalId: PortalId; action: string; trigger: string } | null> = [
+          const scenes: ({ portalId: PortalId; action: string; trigger: string } | null)[] = [
             null,
             { portalId: "work", action: "Triage the urgent product review and rank the three meeting blockers", trigger: "Four time-sensitive risks arrived together" },
             { portalId: "work", action: "Build the decision-first meeting recovery plan and owner map", trigger: "Guardian continued safe preparation without another command" },

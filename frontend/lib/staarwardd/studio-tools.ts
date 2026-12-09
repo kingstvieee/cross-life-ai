@@ -3,14 +3,14 @@ export type StudioToolId = 'gmail' | 'video' | 'images' | 'scripts' | 'voice' | 
   | 'integrations' | 'dashboard' | 'projects' | 'workload' | 'calendar' | 'assets' | 'analytics' | 'team' | 'website';
 export type StudioGroup = 'gmail' | 'create' | 'production' | 'studio';
 
-export const STUDIO_GROUPS: ReadonlyArray<{ id: StudioGroup; name: string }> = [
+export const STUDIO_GROUPS: readonly { id: StudioGroup; name: string }[] = [
   { id: 'gmail', name: 'Gmail Connect' },
   { id: 'create', name: 'AI Content Creation' },
   { id: 'production', name: 'Production' },
   { id: 'studio', name: 'Studio' },
 ];
 
-export const STUDIO_TOOLS: ReadonlyArray<{ id: StudioToolId; name: string; detail: string; group: StudioGroup }> = [
+export const STUDIO_TOOLS: readonly { id: StudioToolId; name: string; detail: string; group: StudioGroup }[] = [
   { id: 'gmail', name: 'Gmail Connect', detail: 'Inbox, Client Requests, Projects & Briefs, Collaborations and Opportunities: label counts only, read-only', group: 'gmail' },
   { id: 'video', name: 'Generate Video', detail: 'A saved production spec from your script and brand, ready for a render provider', group: 'create' },
   { id: 'images', name: 'Generate Images', detail: 'A saved image spec with sizes, count and brand palette', group: 'create' },

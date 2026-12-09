@@ -16,7 +16,7 @@ export function sceneAction(value: unknown, world: string): string | null {
   if (!worlds.has(world)) return null;
   // Work: the painted Work controls (main) or one of the nine named Work tool tiles (B257). Local navigation only.
   if (world === 'work') return workControls.some(c=>c.action===action) || /^tool:(schedule|projects|calendar|finance|documents|workforce|employer|import|setup)$/.test(action) ? action : null;
-  const interior = interiorTools(world) as Array<[string,string]> | null;
+  const interior = interiorTools(world) as [string,string][] | null;
   if (interior?.some(([, key]) => key === action)) return action;
   if (action === 'connections' || /^conversation:[012]$/.test(action)) return action;
   // STAAR Work tool tiles open the matching in-app tool screen: local navigation only.
@@ -29,13 +29,13 @@ export function sceneAction(value: unknown, world: string): string | null {
 }
 
 /** Host-side fallback when the sandboxed 3D WebView cannot load. No provider/device execution. */
-export function sceneFallbackActions(world: string): Array<[string, string]> {
+export function sceneFallbackActions(world: string): [string, string][] {
   const ids = ['home', 'work', 'creativity', 'wellbeing', 'relationships', 'events', 'style', 'staarverse', 'staarsonic', 'diggitstaar'];
   const names = ['STAAR Hub', 'STAAR Work', 'STAAR Dreams', 'STAAR Health', 'STAAR Love', 'STAAR Village', 'STAAR Closet', 'STARVERSE', 'STAARSONIC', 'DIGGITSTAAR'];
   if (world === 'hub') return ids.map((id, index) => [names[index], 'world:' + id]);
   if (!ids.includes(world)) return [];
   if (world === 'work') return workControls.map(c=>[c.label,c.action]);
-  const interior = interiorTools(world) as Array<[string,string]> | null;
+  const interior = interiorTools(world) as [string,string][] | null;
   if (interior) return interior;
   return world === 'home'
     ? [['Open conversation', 'conversation:0'], ['Device & tool setup', 'connections'], ['Daily check-in', 'checkins']]

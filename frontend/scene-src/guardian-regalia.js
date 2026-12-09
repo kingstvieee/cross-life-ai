@@ -75,7 +75,8 @@ function furMaterial(layer, thickness, H) {
   return m;
 }
 
-export function createGuardianRegalia(guardian, {reducedMotion = false} = {}) {
+// B274 owner direction (9 Dec 2026): no cape. The cape is off unless a caller asks for it.
+export function createGuardianRegalia(guardian, {reducedMotion = false, cape: withCape = false} = {}) {
   const parts = [], src = largestSkinnedMesh(guardian);
   if (!src) return {ready: false, update() {}, setRoomBrightness() {}, snapshot: () => ({ready: false}), dispose() {}};
   guardian.updateMatrixWorld(true);
@@ -94,7 +95,7 @@ export function createGuardianRegalia(guardian, {reducedMotion = false} = {}) {
   const chest = guardian.getObjectByName('B230_QA_Joint_Chest'), neck = guardian.getObjectByName('NeckTwist01') ?? chest;
   const shoulder = guardian.getObjectByName('B230_QA_Joint_UpperArm_L'), pelvis = guardian.getObjectByName('B230_QA_Joint_Pelvis');
   let cape = null, capeUniforms = null;
-  if (chest && shoulder && pelvis) {
+  if (withCape && chest && shoulder && pelvis) {
     const inv = new Matrix4().copy(guardian.matrixWorld).invert(), at = o => o.getWorldPosition(new Vector3()).applyMatrix4(inv);
     const s = at(shoulder), n = at(neck), p = at(pelvis), half = Math.abs(s.x);
     // an oval section: wide over the shoulder armour, close across the back, flaring toward the hem; open in front

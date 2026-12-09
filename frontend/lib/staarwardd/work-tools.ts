@@ -1,7 +1,7 @@
 /** STAAR Work tools. Names are exactly the ones on the locked STAAR Work artwork. */
 export type WorkToolId = 'schedule' | 'projects' | 'calendar' | 'finance' | 'documents' | 'workforce' | 'employer' | 'import' | 'setup';
 
-export const WORK_TOOLS: ReadonlyArray<{ id: WorkToolId; name: string; detail: string; group: 'tools' | 'connect' }> = [
+export const WORK_TOOLS: readonly { id: WorkToolId; name: string; detail: string; group: 'tools' | 'connect' }[] = [
   { id: 'schedule', name: 'Schedule & Shifts', detail: 'Your shifts, hours and overlaps', group: 'tools' },
   { id: 'projects', name: 'Projects & Tasks', detail: 'Open work and priorities', group: 'tools' },
   { id: 'calendar', name: 'Calendar & Meetings', detail: 'Google or Microsoft calendar, read-only', group: 'tools' },

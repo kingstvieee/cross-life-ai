@@ -17,7 +17,7 @@ export type RoutineBriefing = {
   heading: string;
   prompt: string;
   narration: string;
-  questions: Array<{ id: PortalId; name: string; question: string }>;
+  questions: { id: PortalId; name: string; question: string }[];
 };
 
 const PORTAL_NAMES: Record<PortalId, string> = {

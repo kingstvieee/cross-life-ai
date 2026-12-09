@@ -12,7 +12,7 @@ export type ReleaseEvidence = {
   privateEasArchiveInspected: boolean;
   founderTestFlightAccepted: boolean;
 };
-export const RELEASE_REQUIREMENTS: ReadonlyArray<keyof ReleaseEvidence> = [
+export const RELEASE_REQUIREMENTS: readonly (keyof ReleaseEvidence)[] = [
   'startupFilmHashPassed', 'elevenVisualMasterHashesPassed',
   'nineLocked3DWorldsAccepted', 'guardianApprovedRigAndLipSync',
   'realProviderAuthReadbackPassed', 'actualIphoneAndWatchAccepted',

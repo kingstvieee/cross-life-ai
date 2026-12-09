@@ -18,7 +18,7 @@ type DemoStage = {
   urgency: string;
   signals: string[];
   proactive: string[];
-  systems: Array<{ name: string; status: string }>;
+  systems: { name: string; status: string }[];
   duration: number;
 };
 

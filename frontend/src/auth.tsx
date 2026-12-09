@@ -1,10 +1,9 @@
 import { bindCheckinAccount } from './checkins';
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { backendUrl, sameOriginApi, identityBackend } from './backend-config';
 import { beginWebLogin, finishWebLogin } from './web-session';
-import { AppState } from 'react-native';
 import { shareWithWatch } from './watch';
 import { nativeLogin } from './native-login';
 
