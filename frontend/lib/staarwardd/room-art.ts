@@ -1,6 +1,6 @@
 // B260: the rooms that open as their own approved picture (an "exact room") in the real app.
-// STAAR Work keeps its own build (B256/B257) and the hub is the portal chamber, so neither is listed.
-export const EXACT_ROOM_WORLDS = ['home', 'creativity', 'wellbeing', 'relationships', 'events', 'style', 'staarverse', 'staarsonic', 'diggitstaar'] as const;
+// B272: STAAR Work opens as its locked picture too. The hub is the portal chamber, so it is not listed.
+export const EXACT_ROOM_WORLDS = ['home', 'work', 'creativity', 'wellbeing', 'relationships', 'events', 'style', 'staarverse', 'staarsonic', 'diggitstaar'] as const;
 export type ExactRoomWorld = typeof EXACT_ROOM_WORLDS[number];
 
 /** A room has an exact 3D interior when it is listed and, for DIGGITSTAAR, when the approved studio master is staged in this build. */

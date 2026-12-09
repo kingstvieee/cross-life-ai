@@ -6,7 +6,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
 
 const ROOM_NAMES = {diggitstaar: 'DIGGITSTAAR', home: 'STAAR Hub / Residence', creativity: 'STAAR Dreams', wellbeing: 'STAAR Health', relationships: 'STAAR Love Lounge',
-  'relationships-singles': 'STAAR Singles Realm', events: 'STAAR Community', style: 'STAAR Style', staarverse: 'STARVERSE', staarsonic: 'STAARSONIC'};
+  'relationships-singles': 'STAAR Singles Realm', events: 'STAAR Community', style: 'STAAR Style', staarverse: 'STARVERSE', staarsonic: 'STAARSONIC', work: 'STAAR Work'};
 const slug = text => text.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export async function roomControlRegistry() {
@@ -14,7 +14,7 @@ export async function roomControlRegistry() {
   const from = scene.indexOf('  const talk=labels=>'), to = scene.indexOf('  function exactRoom(art,cfg,key){');
   if (from < 0 || to < from) throw new Error('Room definitions not found in the scene source');
   const rooms = new Function(scene.slice(from, to) + ';return EXACT_ROOMS;')();
-  const destination = (action, key) => action.startsWith('tool:') ? `/${key === 'home' ? 'residence' : 'studio'}-tools?tool=${action.slice(5)}` : action.startsWith('conversation:') ? '/chat (room conversation ' + (Number(action.slice(13)) + 1) + ')' : action;
+  const destination = (action, key) => key === 'work' && action === 'tool:calendar' ? '/connections?world=work' : action.startsWith('tool:') ? `/${key === 'home' ? 'residence' : key === 'work' ? 'work' : 'studio'}-tools?tool=${action.slice(5)}` : action.startsWith('conversation:') ? '/chat (room conversation ' + (Number(action.slice(13)) + 1) + ')' : action;
   return {schema: 'staar-room-control-registry-v1', generatedFrom: 'frontend/scene-src/worlds.js EXACT_ROOMS',
     note: 'Only the controls listed are interactive. Other tiles painted in a room picture are artwork until a later build gives them a real capability.',
     rooms: Object.entries(rooms).map(([key, cfg]) => {

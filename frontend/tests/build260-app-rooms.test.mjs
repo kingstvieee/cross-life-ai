@@ -55,11 +55,14 @@ test('B260 a room accepts only its own approved master; one changed byte, anothe
     [{room: 'style', dataUrl: url(home)}, 'style', 'not-the-approved-master'],            // the residence picture offered as the Style room
     [{room: 'home', dataUrl: 'data:text/html;base64,' + home.toString('base64')}, 'home', 'not-a-picture'],
     [{room: 'home', dataUrl: url(home), sha256: checker(null).ROOM_ART_SHA.home, qaCopy: true}, 'style', null], // asked for a different room
-    [{room: 'work', dataUrl: url(await bytesOf('../assets/images/staarwardd/locked/work.png'))}, 'work', null],  // STAAR Work has no exact room
+    [{room: 'work', dataUrl: url(home)}, 'work', 'not-the-approved-master'],             // B272: Work accepts only its own master
   ]) {
     const reports = []; assert.equal(checker(art, reports).roomArt(key), null);
     assert.equal(reports[0]?.reason ?? null, reason);
   }
+  // B272: the locked Work master is accepted as the Work room, at its own size
+  const work = await bytesOf('../assets/images/staarwardd/locked/work.png'), workRoom = checker({room: 'work', dataUrl: url(work)}).roomArt('work');
+  assert.deepEqual([workRoom.room, workRoom.width, workRoom.height, workRoom.sha256], ['work', 1671, 941, createHash('sha256').update(work).digest('hex')]);
   // a declared checksum on changed bytes is not believed
   assert.equal(checker({room: 'home', dataUrl: url(changed), sha256: checker(null).ROOM_ART_SHA.home}).roomArt('home'), null);
   const studio = await studioBytes();
@@ -94,11 +97,11 @@ test('B260/B261 the real room screen opens straight into the room, full screen: 
   assert.match(await read('../components/staarwardd/room-art-loader.web.ts'), /new URL\(uri\)\.origin !== window\.location\.origin\) return null;/);
 });
 
-test('B260 the rooms listed for the app are the rooms the scene can build; STAAR Work and the hub keep their own builds', () => {
+test('B260/B272 the rooms listed for the app are the rooms the scene can build; the hub keeps its own build', () => {
   const sceneRooms = [...scene.slice(scene.indexOf('  const EXACT_ROOMS={'), scene.indexOf('  function exactRoom(art,cfg,key){')).matchAll(/\n    '?([a-z-]+)'?:\{grid:/g)].map(m => m[1]);
   assert.deepEqual([...EXACT_ROOM_WORLDS].sort(), sceneRooms.filter(k => k !== 'relationships-singles').sort());
   assert.ok(sceneRooms.includes('relationships-singles'));
-  assert.equal(hasExactRoom('work', true), false); assert.equal(hasExactRoom('hub', true), false); assert.equal(hasExactRoom('nope', true), false);
+  assert.equal(hasExactRoom('work', true), true); assert.equal(hasExactRoom('hub', true), false); assert.equal(hasExactRoom('nope', true), false);
   assert.equal(hasExactRoom('style', false), true);
   assert.equal(hasExactRoom('diggitstaar', false), false); assert.equal(hasExactRoom('diggitstaar', true), true); // only where the studio master is staged
   assert.equal(roomArtDataUrl('iVBORw0KGgoAAAANSUhEUg=='), 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==');
@@ -122,7 +125,7 @@ test('B260 the room control register lists exactly what is tappable, with unique
   assert.deepEqual(saved, live, 'the saved register is out of date: run node scripts/room-control-registry.mjs --write');
   const ids = live.rooms.flatMap(r => [...r.picturedControls, ...r.barControls].map(c => c.id));
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(live.rooms.map(r => r.room).sort(), ['creativity', 'diggitstaar', 'events', 'home', 'relationships', 'relationships-singles', 'staarsonic', 'staarverse', 'style', 'wellbeing']);
+  assert.deepEqual(live.rooms.map(r => r.room).sort(), ['creativity', 'diggitstaar', 'events', 'home', 'relationships', 'relationships-singles', 'staarsonic', 'staarverse', 'style', 'wellbeing', 'work']);
   for (const room of live.rooms) for (const control of [...room.picturedControls, ...room.barControls]) {
     // the same check the app applies to a message from the scene: an action it does not list for that world is dropped
     assert.equal(sceneAction({source: 'staar-scene-v1', type: 'select', world: room.world, action: control.action}, room.world), control.action, control.id);

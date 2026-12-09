@@ -118,8 +118,8 @@ export default function Environment() {
   const debugScene = __DEV__ && preview === 'geometry';
   const signedIn = Boolean(user && !user.is_demo);
   const signedWork = hasSignedWorkReview && Platform.OS === 'ios' && world === 'work' && Boolean(user && !user.is_demo);
-  // B265: the nine exact rooms open as your locked picture in 3D, with their painted controls and Tools sheet.
-  // They come first; Work keeps its signed build, and the Build 127 rooms cover anything without an exact room.
+  // B265: the exact rooms open as your locked picture in 3D, with their painted controls and Tools sheet.
+  // They come first (B272: STAAR Work included); the Build 127 rooms cover anything without an exact room.
   const exactRoom = world !== 'hub' && hasExactRoom(world, world === 'diggitstaar' ? Boolean(signedIn && hasDiggitstaarStudio) : true);
   const lockedInterior = Platform.OS === 'ios' && hasNativeLockedInteriorReview(world);
   // The Build 127 private package ships a locked 3D room for every portal
@@ -127,7 +127,7 @@ export default function Environment() {
   // instead of the flat artwork card.
   const build127Room = Platform.OS === 'ios' && world !== 'hub' &&
     process.env.EXPO_PUBLIC_BUILD127_LOCKED_REVIEW === '1';
-  const showScene = debugScene || signedWork || (!exactRoom && (lockedInterior || build127Room));
+  const showScene = debugScene || (!exactRoom && (signedWork || lockedInterior || build127Room));
   // Every tool this portal offers stays one tap away inside its 3D room.
   const roomToolList = [
     ...roomTools(world, {

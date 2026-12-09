@@ -845,6 +845,358 @@
     }
    ],
    "interactiveControlCount": 3
+  },
+  {
+   "room": "work",
+   "name": "STAAR Work",
+   "world": "work",
+   "variant": "realm",
+   "picturedControls": [
+    {
+     "id": "work.picture.my-employment",
+     "label": "My Employment",
+     "action": "tool:employer",
+     "destination": "/work-tools?tool=employer",
+     "layer": "cards",
+     "rectPx": [
+      570,
+      258,
+      720,
+      412
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.my-businesses",
+     "label": "My Businesses",
+     "action": "tool:projects",
+     "destination": "/work-tools?tool=projects",
+     "layer": "cards",
+     "rectPx": [
+      724,
+      258,
+      898,
+      412
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.my-career",
+     "label": "My Career",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)",
+     "layer": "cards",
+     "rectPx": [
+      902,
+      258,
+      1070,
+      412
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.my-teams",
+     "label": "My Teams",
+     "action": "tool:workforce",
+     "destination": "/work-tools?tool=workforce",
+     "layer": "cards",
+     "rectPx": [
+      1074,
+      258,
+      1232,
+      412
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.schedule-and-shifts",
+     "label": "Schedule & Shifts",
+     "action": "tool:schedule",
+     "destination": "/work-tools?tool=schedule",
+     "layer": "tools",
+     "rectPx": [
+      342,
+      605,
+      520,
+      719
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.projects-and-tasks",
+     "label": "Projects & Tasks",
+     "action": "tool:projects",
+     "destination": "/work-tools?tool=projects",
+     "layer": "tools",
+     "rectPx": [
+      524,
+      605,
+      708,
+      719
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.calendar-and-meetings",
+     "label": "Calendar & Meetings",
+     "action": "tool:calendar",
+     "destination": "/connections?world=work",
+     "layer": "tools",
+     "rectPx": [
+      712,
+      605,
+      898,
+      719
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.financial-command-cad",
+     "label": "Financial Command (CAD)",
+     "action": "tool:finance",
+     "destination": "/work-tools?tool=finance",
+     "layer": "tools",
+     "rectPx": [
+      902,
+      605,
+      1091,
+      719
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.documents-and-files",
+     "label": "Documents & Files",
+     "action": "tool:documents",
+     "destination": "/work-tools?tool=documents",
+     "layer": "tools",
+     "rectPx": [
+      1095,
+      605,
+      1283,
+      719
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.ai-workforce",
+     "label": "AI Workforce",
+     "action": "tool:workforce",
+     "destination": "/work-tools?tool=workforce",
+     "layer": "tools",
+     "rectPx": [
+      1287,
+      605,
+      1476,
+      719
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.connect-my-workplace",
+     "label": "Connect My Workplace",
+     "action": "connections",
+     "destination": "connections",
+     "layer": "connect",
+     "rectPx": [
+      332,
+      741,
+      553,
+      823
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.microsoft-365-outlook",
+     "label": "Microsoft 365 / Outlook",
+     "action": "work:microsoft365",
+     "destination": "work:microsoft365",
+     "layer": "connect",
+     "rectPx": [
+      557,
+      741,
+      708,
+      823
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.google-workspace",
+     "label": "Google Workspace",
+     "action": "work:google-docs",
+     "destination": "work:google-docs",
+     "layer": "connect",
+     "rectPx": [
+      712,
+      741,
+      886,
+      823
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.employer-hr",
+     "label": "Employer / HR",
+     "action": "tool:employer",
+     "destination": "/work-tools?tool=employer",
+     "layer": "connect",
+     "rectPx": [
+      890,
+      741,
+      1078,
+      823
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.import-work-info",
+     "label": "Import Work Info",
+     "action": "tool:import",
+     "destination": "/work-tools?tool=import",
+     "layer": "connect",
+     "rectPx": [
+      1082,
+      741,
+      1281,
+      823
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.set-up-manually",
+     "label": "Set Up Manually",
+     "action": "tool:setup",
+     "destination": "/work-tools?tool=setup",
+     "layer": "connect",
+     "rectPx": [
+      1285,
+      741,
+      1481,
+      823
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.guardian",
+     "label": "Guardian",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)",
+     "layer": "bar",
+     "rectPx": [
+      284,
+      855,
+      1258,
+      915
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.talk-to-guardian",
+     "label": "Talk to Guardian",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)",
+     "layer": "buttons",
+     "rectPx": [
+      1281,
+      855,
+      1348,
+      915
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    },
+    {
+     "id": "work.picture.connection-settings",
+     "label": "Connection settings",
+     "action": "connections",
+     "destination": "connections",
+     "layer": "buttons",
+     "rectPx": [
+      1356,
+      855,
+      1422,
+      915
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    }
+   ],
+   "barControls": [
+    {
+     "id": "work.bar.organize-my-priorities",
+     "label": "Organize my priorities",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)"
+    },
+    {
+     "id": "work.bar.prepare-a-client-proposal",
+     "label": "Prepare a client proposal",
+     "action": "conversation:1",
+     "destination": "/chat (room conversation 2)"
+    },
+    {
+     "id": "work.bar.plan-a-focused-work-session",
+     "label": "Plan a focused work session",
+     "action": "conversation:2",
+     "destination": "/chat (room conversation 3)"
+    }
+   ],
+   "interactiveControlCount": 22
   }
  ]
 }

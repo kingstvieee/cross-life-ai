@@ -43,7 +43,7 @@ test('public portal builds use artwork and never default to debug geometry', () 
   assert.match(env, /const debugScene = __DEV__ && preview === 'geometry'/);
   // Public builds still render artwork; only a signed internal iOS Work review may override it.
   assert.match(env, /const signedWork = hasSignedWorkReview && Platform\.OS === 'ios' && world === 'work' && Boolean\(user && !user\.is_demo\)/);
-  assert.match(env, /const showScene = debugScene \|\| signedWork/);
+  assert.match(env, /const showScene = debugScene \|\| \(!exactRoom && \(signedWork \|\|/); // B272: Work opens as its locked picture first
   assert.match(env, /if \(world !== 'hub' && !showScene\)/);
   const loader = readFileSync(new URL('../scene-src/local-work-architecture-review.mjs', import.meta.url), 'utf8');
   const builder = readFileSync(new URL('../scene-src/build.mjs', import.meta.url), 'utf8');

@@ -2681,7 +2681,7 @@ if (renderer) {
     wellbeing:'98c4458da7915e88697eb84d30fb2300b2fa1f13bfd365a912e22fa3a8757a43',relationships:'0cda735785380b7b22d453ee08cff023cfb9c317c83fbece4e2bb3db0e33b9ae',
     'relationships-singles':'ae99eb05a5a460767a156d3966b67b6deb1bcfc9979cafe73f181442623080b7',events:'ad103af417909fa572c9bcec55a5ec25105e9fb881eda1c44cdf8b64af624e50',
     style:'24a48643cffdcf7774e2baa27885524836c9ff7ee99a805a9f7f8d13f9a02db2',staarverse:'13a6568f6beada989103c0275fc1f3dbda42d86992d28907fb6825294eb60756',
-    staarsonic:'4b5ad3f5b6256f79651a13d27446521f0c4bf33eb409d7318271c90fe95536db',diggitstaar:'d40d9bf127137782cede02b4b2ce1d97d84653bec0519bf0e0b03828fb1aa503'}; // DIGGITSTAAR: owner-approved 2 Dec 2026 studio JPEG, 800,886 bytes
+    staarsonic:'4b5ad3f5b6256f79651a13d27446521f0c4bf33eb409d7318271c90fe95536db',work:'b11c3217b0e699bb2acd59e50e9ccdd714341c3f8c2e9345235318fdc83410be',diggitstaar:'d40d9bf127137782cede02b4b2ce1d97d84653bec0519bf0e0b03828fb1aa503'}; // DIGGITSTAAR: owner-approved 2 Dec 2026 studio JPEG, 800,886 bytes
   // B260: the scene hashes the picture bytes it is about to show (SHA-256, FIPS 180-4) and reads their size from the
   // file header. Nothing is taken on trust from whoever handed the picture over.
   function sha256Hex(bytes){
@@ -2770,6 +2770,22 @@ const ROOM_VISUAL_PLACEMENT={'creativity':[{height:1.3,position:[-5.2,0,-2.8],ya
       mattes:{vocal:[95,210,395,295,4.2],beat:[65,420,380,490,4],musicLibrary:[65,660,350,735,3.8],mix:[1285,220,1565,295,4.2],video:[1325,425,1605,490,4],live:[1325,660,1615,735,3.8],
         pads:[185,825,1485,930,2.3],headphones:[685,210,1005,505,6.5]},
       controls:[],bar:talk(['Build a playlist brief','Plan a music release','Find music for my mood'])},
+    // B272 STAAR Work as its locked picture (bright Toronto command centre, 1671 x 941). Every painted tile is a control:
+    // the six Work tools, the Connect My Workplace row, the four "My" cards and the Guardian bar. The painted portal list
+    // stays picture: a room never sends the visitor to another portal by itself ("All worlds" leaves the room).
+    work:{grid:[1671,941],room:[30,22,12,4],solids:[[0,.6,-9,8,1.2,5]],
+      mattes:{title:[30,0,440,230,4.5],nav:[30,268,252,790,2.4,1],cards:[565,255,1235,415,8],tools:[338,602,1480,722,3.4],connect:[328,738,1485,826,2.9],
+        bar:[280,852,1262,918,2.3],buttons:[1278,852,1425,918,2.3],hologram:[1395,110,1560,350,9]},
+      controls:[['cards',570,258,720,412,'My Employment','tool:employer'],['cards',724,258,898,412,'My Businesses','tool:projects'],
+        ['cards',902,258,1070,412,'My Career','conversation:0'],['cards',1074,258,1232,412,'My Teams','tool:workforce'],
+        ['tools',342,605,520,719,'Schedule & Shifts','tool:schedule'],['tools',524,605,708,719,'Projects & Tasks','tool:projects'],
+        ['tools',712,605,898,719,'Calendar & Meetings','tool:calendar'],['tools',902,605,1091,719,'Financial Command (CAD)','tool:finance'],
+        ['tools',1095,605,1283,719,'Documents & Files','tool:documents'],['tools',1287,605,1476,719,'AI Workforce','tool:workforce'],
+        ['connect',332,741,553,823,'Connect My Workplace','connections'],['connect',557,741,708,823,'Microsoft 365 / Outlook','work:microsoft365'],
+        ['connect',712,741,886,823,'Google Workspace','work:google-docs'],['connect',890,741,1078,823,'Employer / HR','tool:employer'],
+        ['connect',1082,741,1281,823,'Import Work Info','tool:import'],['connect',1285,741,1481,823,'Set Up Manually','tool:setup'],
+        ['bar',284,855,1258,915,'Guardian','conversation:0'],['buttons',1281,855,1348,915,'Talk to Guardian','conversation:0'],['buttons',1356,855,1422,915,'Connection settings','connections']],
+      bar:talk(['Organize my priorities','Prepare a client proposal','Plan a focused work session'])},
   };
   function exactRoom(art,cfg,key){
     const [GW,GH]=cfg.grid,EYE=new T.Vector3(...(cfg.eye??[0,1.6,0])),FOV=60,ASPECT=art.width/art.height,ty=Math.tan(FOV*Math.PI/360),tx=ty*ASPECT;
@@ -3260,10 +3276,11 @@ const ROOM_VISUAL_PLACEMENT={'creativity':[{height:1.3,position:[-5.2,0,-2.8],ya
   }
   function studio() {shell();stars();for(const x of[-8.5,8.5]){island(x,5.5,-6,2.2,black);tree(x,-6,material('#c56b15'),5.6,.8);waterfall(x-.3,2.6,-4.5,5.6);}plinth(0,-2.5,3);const g=new T.Group();g.position.set(0,3.5,-2.5);scene.add(g);mesh(new T.TorusGeometry(1.7,.16,12,64,Math.PI),chrome,0,0,0,g);for(const s of[-1,1]){cylinder(s*1.7,-.2,0,.65,.35,chrome,g).rotation.z=Math.PI/2;cylinder(s*1.48,-.2,0,.54,.25,material('#5d2e1b',.05,.65),g).rotation.z=Math.PI/2;ring(s*1.9,-.2,0,.45,.025,amber,false,g).rotation.y=Math.PI/2;}animated.push(t=>{if(!reduced)g.rotation.y=t*Math.PI*2/30;});box(0,.8,2.2,10,.3,2.2);for(let i=0;i<30;i++){const x=-4.7+i*.32;box(x,.98,2.6,.04,.03,.65,black);box(x,1.02,2.6+Math.sin(i)*.25,.12,.08,.15,white);for(let j=0;j<3;j++)cylinder(x,1,1.7+j*.18,.035,.06,j%2?blue:amber);}for(const x of[-3.6,0,3.6]){box(x,1.65,1.4,2.7,1.3,.15,black);for(let i=0;i<20;i++)box(x-1.2+i*.126,1.6,1.49,.035,.1+Math.abs(Math.sin(i*2.1+x))*.8,.02,x===0?amber:blue);}for(const x of[-5.6,5.6]){box(x,1.45,1.3,.9,2.9,.8,black);for(const y of[.7,1.5,2.3]){cylinder(x,y,1.73,.28,.05,gold).rotation.x=Math.PI/2;sphere(x,y,1.79,.12,black).scale.z=.4;}}panel('Music library','conversation:0',-4.5,2.4,-2,amber);panel('AI tools & studio','connections',4.5,2.4,-2);panel('Plan a release','conversation:1',0,.7,4.5,amber,4);}
   const previewBaseline=new Set(scene.children);
-  // B259: a room whose approved artwork was supplied is built as that artwork (exact view, created floor); STAAR Work
-  // and the hub keep their own builds, and without the artwork every room falls back to its preview build.
+  // B259: a room whose approved artwork was supplied is built as that artwork (exact view, created floor); the hub keeps
+  // its own build, and without the artwork every room falls back to its preview build. B272: STAAR Work is now one of
+  // them, built from its locked picture like the other rooms.
   const exactKey=world==='relationships'&&singles?'relationships-singles':world;
-  const exactArt=world!=='hub'&&world!=='work'&&EXACT_ROOMS[exactKey]?roomArt(exactKey):null;
+  const exactArt=world!=='hub'&&EXACT_ROOMS[exactKey]?roomArt(exactKey):null;
   if(exactArt)exactRoom(exactArt,EXACT_ROOMS[exactKey],exactKey);
   else ({hub,home,work,creativity:()=>dreams(),wellbeing:health,relationships:()=>singles?singlesLounge():love(),events:village,style:closet,staarverse,staarsonic:studio,diggitstaar})[world]();
   const previewWorldObjects=scene.children.filter(object=>!previewBaseline.has(object));
@@ -3547,7 +3564,7 @@ const ROOM_VISUAL_PLACEMENT={'creativity':[{height:1.3,position:[-5.2,0,-2.8],ya
       if (guardianArrivalPending) {
         guardianArrivalPending = false;
         report('guardian-arrived');
-        if(world==='work' && !reduced && guardianFaceHome?.room && guardianLocomotion?.ready){
+        if(world==='work' && !exactWalk && !reduced && guardianFaceHome?.room && guardianLocomotion?.ready){
           const {guardian,room,legFits,cancelLeg}=guardianFaceHome;
           guardian.rotation.y=room.spot.walkHeading-room.mount.rotation.y;
           const fits=legFits('walk').fits;

@@ -84,7 +84,7 @@ if(workArchitectureReview&&!signedWork){
     return 'window.STAAR_ROOM_ART='+JSON.stringify({room,dataUrl:'data:image/'+(png?'png':'jpeg')+';base64,'+bytes.toString('base64')})+';';
   };
   const locked=name=>path.join(root,'../assets/images/staarwardd/locked/'+name+'.png');
-  const masters={home:'home',creativity:'creativity',wellbeing:'wellbeing',relationships:'love','relationships-singles':'love-singles',events:'events',style:'style',staarverse:'staarverse',staarsonic:'staarsonic'};
+  const masters={home:'home',creativity:'creativity',wellbeing:'wellbeing',relationships:'love','relationships-singles':'love-singles',events:'events',style:'style',staarverse:'staarverse',staarsonic:'staarsonic',work:'work'};
   for(const [world,variant] of [['home'],['work'],['creativity'],['wellbeing'],['relationships','realm'],['relationships','singles'],['events'],['style'],['staarverse'],['staarsonic'],['diggitstaar']]){
     const key=world+(variant==='singles'?'-singles':''),room=world==='relationships'&&variant==='singles'?'relationships-singles':world;
     const art=masters[room]?await artFor(room,locked(masters[room])):room==='diggitstaar'&&process.env.STAAR_LOCAL_DIGGITSTAAR_MASTER?await artFor(room,path.resolve(process.env.STAAR_LOCAL_DIGGITSTAAR_MASTER)):'';

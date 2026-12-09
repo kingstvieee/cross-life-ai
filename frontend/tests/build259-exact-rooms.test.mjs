@@ -7,17 +7,17 @@ const read = p => readFile(new URL(p, import.meta.url), 'utf8');
 const scene = await read('../scene-src/worlds.js');
 const build = await read('../scene-src/build.mjs');
 const block = scene.slice(scene.indexOf('  const ROOM_ART_SHA={'), scene.indexOf('  function diggitstaar() {'));
-const ROOMS = ['diggitstaar', 'home', 'creativity', 'wellbeing', 'relationships', 'relationships-singles', 'events', 'style', 'staarverse', 'staarsonic'];
+const ROOMS = ['diggitstaar', 'home', 'work', 'creativity', 'wellbeing', 'relationships', 'relationships-singles', 'events', 'style', 'staarverse', 'staarsonic'];
 const MASTER_FILE = {home: 'home', creativity: 'creativity', wellbeing: 'wellbeing', relationships: 'love', 'relationships-singles': 'love-singles', events: 'events',
-  style: 'style', staarverse: 'staarverse', staarsonic: 'staarsonic'};
+  style: 'style', staarverse: 'staarverse', staarsonic: 'staarsonic', work: 'work'};
 const config = key => { const name = /^[a-z]+$/.test(key) ? key : `'${key}'`, at = block.indexOf(`\n    ${name}:{grid:`); assert.ok(at > 0, key); return block.slice(at, block.indexOf('\n    ', at + 8) < 0 ? undefined : block.indexOf('bar:', at) + 400); };
 
-test('B259 every room except STAAR Work and the Portal Hub has an exact-room definition', () => {
+test('B259/B272 every room except the Portal Hub has an exact-room definition (STAAR Work included since B272)', () => {
   for (const key of ROOMS) assert.match(config(key), /grid:\[\d+,\d+\]/, key);
-  assert.doesNotMatch(block, /\n    work:\{grid:/);
+  assert.match(block, /\n    work:\{grid:\[1671,941\]/);
   assert.doesNotMatch(block, /\n    hub:\{grid:/);
-  // STAAR Work (B256/B257) and the hub keep their own builds even if a picture is supplied
-  assert.match(scene, /const exactArt=world!=='hub'&&world!=='work'&&EXACT_ROOMS\[exactKey\]\?roomArt\(exactKey\):null;/);
+  // the hub keeps its own build even if a picture is supplied
+  assert.match(scene, /const exactArt=world!=='hub'&&EXACT_ROOMS\[exactKey\]\?roomArt\(exactKey\):null;/);
   assert.match(scene, /const exactKey=world==='relationships'&&singles\?'relationships-singles':world;/);
   // without an accepted picture the room falls back to its earlier build, never to a blank scene
   assert.match(scene, /if\(exactArt\)exactRoom\(exactArt,EXACT_ROOMS\[exactKey\],exactKey\);\s*else \(\{hub,home,work/);
@@ -30,7 +30,7 @@ test('B259 each public room is pinned to the SHA-256 of its locked master file',
     assert.ok(block.includes(`${/^[a-z]+$/.test(key) ? key : `'${key}'`}:'${sha}'`), `${key} pin does not match locked/${file}.png`);
     assert.equal(bytes.readUInt32BE(16) / bytes.readUInt32BE(20) > 1.75 && bytes.readUInt32BE(16) / bytes.readUInt32BE(20) < 1.8, true, `${key} is 16:9`);
   }
-  assert.match(build, /const masters=\{home:'home',creativity:'creativity',wellbeing:'wellbeing',relationships:'love','relationships-singles':'love-singles',events:'events',style:'style',staarverse:'staarverse',staarsonic:'staarsonic'\};/);
+  assert.match(build, /const masters=\{home:'home',creativity:'creativity',wellbeing:'wellbeing',relationships:'love','relationships-singles':'love-singles',events:'events',style:'style',staarverse:'staarverse',staarsonic:'staarsonic',work:'work'\};/);
 });
 
 test('B259/B260 a picture is accepted only when its own bytes hash to the pinned master', async () => {
@@ -95,9 +95,13 @@ test('B259/B261 the Guardian is placed against the picture; beside it he is fram
 test('B259 controls painted in a picture keep their existing actions; no new action type is introduced', () => {
   const actions = [...block.matchAll(/'((?:tool|conversation):[a-z0-9]+)'/g)].map(m => m[1]);
   assert.ok(actions.length >= 20);
-  for (const a of actions) assert.match(a, /^(tool:(gmail|video|images|scripts|voice|brand|campaign|editor|workflow|leads|integrations|dashboard|projects|workload|calendar|assets|analytics|team|website|rooms|devices|security|scenes|status|settings|more)|conversation:[0-2])$/, a);
-  // tool actions exist in the DIGGITSTAAR studio (B258) and the residence (B262); the other rooms keep their three conversation choices
-  for (const key of ROOMS.filter(k => k !== 'diggitstaar' && k !== 'home')) assert.doesNotMatch(config(key), /'tool:/, key);
+  for (const a of actions) assert.match(a, /^(tool:(gmail|video|images|scripts|voice|brand|campaign|editor|workflow|leads|integrations|dashboard|projects|workload|calendar|assets|analytics|team|website|rooms|devices|security|scenes|status|settings|more|schedule|finance|documents|workforce|employer|import|setup)|conversation:[0-2])$/, a);
+  // tool actions exist in the DIGGITSTAAR studio (B258), the residence (B262) and STAAR Work (B272); the other rooms keep their three conversation choices
+  for (const key of ROOMS.filter(k => k !== 'diggitstaar' && k !== 'home' && k !== 'work')) assert.doesNotMatch(config(key), /'tool:/, key);
+  // B272 Work's painted tiles open its nine existing Work tools or its existing Work controls; never another portal
+  for (const a of [...config('work').matchAll(/,'([a-z]+:[a-z0-9-]+|connections)'\]/g)].map(m => m[1]))
+    assert.match(a, /^(tool:(schedule|projects|calendar|finance|documents|workforce|employer|import|setup)|work:(microsoft365|google-docs)|connections|conversation:0)$/, a);
+  assert.doesNotMatch(config('work'), /'world:/);
   for (const a of [...config('home').matchAll(/'(tool:[a-z]+)'/g)].map(m => m[1])) assert.match(a, /^tool:(rooms|devices|security|scenes|status|settings|more)$/, a);
   assert.match(block, /const talk=labels=>labels\.map\(\(label,i\)=>\[label,'conversation:'\+i\]\);/);
 });
