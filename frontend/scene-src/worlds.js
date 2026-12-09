@@ -191,6 +191,7 @@ if (renderer) {
   }
   let presentationFlightActive = false;
   let frame=0, visible=!document.hidden, firstFrameReady=false, lastFrameAt=null, activeSeconds=0;
+  let hubPowerFlight = null; // B277: {pf, begin(i)} once the wingless Guardian's power flight is mounted
   let hubGuardianFlight = null; // immersive hub: {flight, guardian, active} once the Guardian model is mounted
   let guardianGait = null, guardianArmRelax = null, guardianRegalia = null; // B269 whole-body walk layer, relaxed arms
   let roomGuardianFlight = null; // B255 rooms: {mount, flight, guardian, active, spot} once mounted
@@ -1457,6 +1458,7 @@ if (renderer) {
       const pf = createPowerFlight({flight, guardian, parent: hubStage.mount, camera, groundY: HUB_STAGE_TOP, reduced});
       const arrival = pf.arrive(guardianArrivalSpline(false));
       let begin = null;
+      hubPowerFlight = {pf, occupy, land};
       if (window.STAAR_FLIGHT_QA === true) { // render/QA only: scrub any frame; never set in the shipped scene
         window.__staarFlight = {
           duration: {arrive: arrival.duration},
@@ -2266,6 +2268,22 @@ if (renderer) {
     function enter(i) {
       const now = performance.now(); if (now - st.lastEnter < 900) return; st.lastEnter = now;
       const portal = hubPortals[i]; portal.flash = 1; if (!reduced) st.push = 0;
+      if (hubPowerFlight && !reduced && !st.diving && hubGuardianFlight && !hubGuardianFlight.active && hubStage.guardian) { // B277: the Guardian dives into the portal, then the app opens the world
+        st.diving = true;
+        const w = new T.Vector3(); portal.lifted.getWorldPosition(w); w.y += portal.mid * 1.1;
+        const target = hubStage.mount.worldToLocal(w); target.multiplyScalar(.94);
+        const seq = hubPowerFlight.pf.depart(target); let t0 = null, sent = false;
+        animated.push(function dive(time) {
+          t0 ??= time; const t = time - t0;
+          if (t < seq.duration) hubPowerFlight.pf.play(seq, t);
+          if (!sent && t >= seq.duration - .15) { sent = true; report('select', {action: 'world:' + portal.id}); }
+          if (t >= seq.duration + 1.4) { // if the app did not leave the hub, he returns to the pedestal
+            const k = animated.indexOf(dive); if (k >= 0) animated.splice(k, 1);
+            hubPowerFlight.pf.rest(); hubPowerFlight.occupy(); st.diving = false; draw();
+          }
+        });
+        draw(); return;
+      }
       report('select', {action: 'world:' + portal.id}); draw();
     }
     const skipIntro = () => { if (st.intro) { st.introT = HUB_INTRO_SECONDS; update(0); } };

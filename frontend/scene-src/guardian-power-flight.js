@@ -29,8 +29,8 @@ const POSES = {
   },
   // hero landing: one knee down, one fist to the floor
   hero: {
-    Chest: [-.5, 0], UpperArm_L: [-.55, -.2], UpperArm_R: [.7, .3], Forearm_L: [-.35, 0], Forearm_R: [-.25, 0],
-    Thigh_L: [-1.25, 0], Calf_L: [1.45, 0], Thigh_R: [.25, 0], Calf_R: [1.95, 0],
+    Chest: [-.45, 0], UpperArm_L: [.7, -.3], UpperArm_R: [-.75, .2], Forearm_L: [-.3, 0], Forearm_R: [-.55, 0],
+    Thigh_L: [-1.5, 0], Calf_L: [1.6, 0], Thigh_R: [.5, 0], Calf_R: [1.55, 0],
   },
 };
 const JOINTS = ['Chest', 'UpperArm_L', 'UpperArm_R', 'Forearm_L', 'Forearm_R', 'Thigh_L', 'Thigh_R', 'Calf_L', 'Calf_R'];
@@ -148,7 +148,7 @@ export function createPowerFlight({ flight, guardian, parent, camera, groundY = 
       return {
         center: landed ? new T.Vector3(0, 0, 0).add(pivot) : way.at(p).clone().add(pivot),
         yaw: lerp(yawNow, 0, flare), pitch: landed ? 0 : pitchFlat, roll: landed ? 0 : clamp(-turn * 9, -.75, .75) * (1 - flare),
-        drop: kn * H * .18,
+        drop: kn * H * .3,
         pose: { cruise: landed ? 0 : (1 - flare) * speed01 * .0 + (1 - flare), crouch: landed ? 0 : flare * .9, hero: kn },
         aura: landed ? 0 : (.35 + .65 * speed01) * (1 - ramp(.9, 1, p)),
         trailLen: landed ? 0 : speed01,
@@ -210,12 +210,12 @@ export function createPowerFlight({ flight, guardian, parent, camera, groundY = 
     camera.getWorldPosition(view); parent.worldToLocal(view);
     const span = .62 * s.trailLen + .0001;
     for (let i = 0; i < TRAIL; i++) {
-      const tt = Math.max(0, t - (i / (TRAIL - 1)) * span), cc = seq.sampleCenter(tt), nx = seq.sampleCenter(Math.max(0, tt - .02));
+      const tt = Math.max(0, t - .1 * (s.trailLen > .01 ? 1 : 0) - (i / (TRAIL - 1)) * span), cc = seq.sampleCenter(tt), nx = seq.sampleCenter(Math.max(0, tt - .02));
       v.copy(cc).sub(nx); if (v.lengthSq() < 1e-8) v.set(0, 0, 1); v.normalize();
       side.copy(v).cross(v.set(view.x - cc.x, view.y - cc.y, view.z - cc.z)).normalize();
-      const w = H * .21 * Math.pow(1 - i / (TRAIL - 1), 1.1) * (s.trailLen > .01 ? 1 : 0);
+      const w = H * .1 * Math.pow(1 - i / (TRAIL - 1), 1.2) * (s.trailLen > .01 ? 1 : 0);
       pos.set([cc.x + side.x * w, cc.y + side.y * w, cc.z + side.z * w, cc.x - side.x * w, cc.y - side.y * w, cc.z - side.z * w], i * 6);
-      const a = Math.pow(1 - i / (TRAIL - 1), 1.6) * s.trailLen; al[i * 2] = al[i * 2 + 1] = a; hv[i * 2] = hv[i * 2 + 1] = 1 - i / (TRAIL - 1);
+      const a = Math.pow(1 - i / (TRAIL - 1), 1.5) * s.trailLen * .75; al[i * 2] = al[i * 2 + 1] = a; hv[i * 2] = hv[i * 2 + 1] = 1 - i / (TRAIL - 1);
     }
     trailGeo.attributes.position.needsUpdate = trailGeo.attributes.alpha.needsUpdate = trailGeo.attributes.heat.needsUpdate = true;
     // bursts: ground ring + sparks, repulsor flashes at both hands and the feet
