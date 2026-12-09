@@ -1,0 +1,216 @@
+{
+ "schema": "staar-sie2-asset-manifest-v1",
+ "source_sha": "c190f00c3d58b698631604b6c7319ae78cf145e2",
+ "guardian_v2": {
+  "file": "private-encrypted/guardian-v2-pearl-gold.glb.enc (decrypted only in Codemagic)",
+  "plain_sha256": "d57d05c0bef7322a4e2fa786664d8a9c8ab0161985039d42aa02ecccf254f491",
+  "bytes": 6941460
+ },
+ "assets": [
+  {
+   "path": "frontend/assets/images/staarwardd/locked/creativity.png",
+   "bytes": 3294464,
+   "sha256": "01d52c7eb5e39b453edd1bdca83204c60bd08216b55d5d105003b65e30592910"
+  },
+  {
+   "path": "frontend/assets/images/staarwardd/locked/events.png",
+   "bytes": 3327279,
+   "sha256": "ad103af417909fa572c9bcec55a5ec25105e9fb881eda1c44cdf8b64af624e50"
+  },
+  {
+   "path": "frontend/assets/images/staarwardd/locked/home.png",
+   "bytes": 2633007,
+   "sha256": "6cd418978bc9b220f5d6dba45570346547577065afb74e7368ee70201258063a"
+  },
+  {
+   "path": "frontend/assets/images/staarwardd/locked/homepage.png",
+   "bytes": 3347599,
+   "sha256": "a741c0a6bc520401f1ed9458698916ee25069af1b9c79ba25f7395f0cad4ad93"
+  },
+  {
+   "path": "frontend/assets/images/staarwardd/locked/love-singles.png",
+   "bytes": 2997461,
+   "sha256": "ae99eb05a5a460767a156d3966b67b6deb1bcfc9979cafe73f181442623080b7"
+  },
+  {
+   "path": "frontend/assets/images/staarwardd/locked/love.png",
+   "bytes": 3350225,
+   "sha256": "0cda735785380b7b22d453ee08cff023cfb9c317c83fbece4e2bb3db0e33b9ae"
+  },
+  {
+   "path": "frontend/assets/images/staarwardd/locked/staarsonic.png",
+   "bytes": 4237452,
+   "sha256": "4b5ad3f5b6256f79651a13d27446521f0c4bf33eb409d7318271c90fe95536db"
+  },
+  {
+   "path": "frontend/assets/images/staarwardd/locked/staarverse.png",
+   "bytes": 3343708,
+   "sha256": "13a6568f6beada989103c0275fc1f3dbda42d86992d28907fb6825294eb60756"
+  },
+  {
+   "path": "frontend/assets/images/staarwardd/locked/style.png",
+   "bytes": 4035465,
+   "sha256": "24a48643cffdcf7774e2baa27885524836c9ff7ee99a805a9f7f8d13f9a02db2"
+  },
+  {
+   "path": "frontend/assets/images/staarwardd/locked/wellbeing.png",
+   "bytes": 3058328,
+   "sha256": "98c4458da7915e88697eb84d30fb2300b2fa1f13bfd365a912e22fa3a8757a43"
+  },
+  {
+   "path": "frontend/assets/images/staarwardd/locked/work.png",
+   "bytes": 2859483,
+   "sha256": "b11c3217b0e699bb2acd59e50e9ccdd714341c3f8c2e9345235318fdc83410be"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/README.md",
+   "bytes": 3864,
+   "sha256": "01580df0d3aa57fa70b86072a89e5f8589fd590b8d77873c94b290a451b4b4d2"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/cosmic-skyline.webp",
+   "bytes": 482662,
+   "sha256": "9a45d60981309eceddab8fbadf02c73dbc5ab4a4ab60b7747ba6aa2959f17826"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/creativity.webp",
+   "bytes": 70890,
+   "sha256": "904c79d396508567d5b464658b69ebc5e5098978ff259f8d678d58f35fe64025"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/diggitstaar.webp",
+   "bytes": 59740,
+   "sha256": "78c0ac0728e1a6520b4573ee130387f962f3be123ed99d731e0f3af40ccdd614"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/events.webp",
+   "bytes": 74582,
+   "sha256": "cd660a084d4ba9cd3b49c995c3f59ef8f098bfb6545fb963ce90f33e7b652b86"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/home.webp",
+   "bytes": 76658,
+   "sha256": "cc523170b1acc8ac1262d8ac8c1376fd0d25a104a2de13c6d9bb915c3df73068"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/relationships.webp",
+   "bytes": 69674,
+   "sha256": "167e8738fe37637c1a27ef7b050ddc5c8834cb798a9e60875d7d064dfbcc9d4f"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/staarsonic.webp",
+   "bytes": 36216,
+   "sha256": "beeaa9b171d7938e1d2b268fc890a5108081a258078fc1a0b12379213578cdaa"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/staarverse.webp",
+   "bytes": 64558,
+   "sha256": "a7ffe94339099f7b51e05e8d8a7602d05e015b62b73ec1066bd429b87d9d2487"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/style.webp",
+   "bytes": 37444,
+   "sha256": "398fd97da1fea4295b70d5cc50f6afebe045982fc8459e2ff10e5b35bafbdc3a"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/wellbeing.webp",
+   "bytes": 72200,
+   "sha256": "47d666f90bb2426fd5123a216459cc393df21fb3473885e19de557db49255cbf"
+  },
+  {
+   "path": "frontend/scene-src/hub-art/work.webp",
+   "bytes": 70928,
+   "sha256": "8dfc6bd83a673f7dfe6133ac6c53a9bce05314bb72b5ea02b482eaf731c446e1"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/diggitstaar-console.glb",
+   "bytes": 141260,
+   "sha256": "8f47c43eca3c9029bbcfea8dce91229e1da473a353e3b43d7a8a801db5251759"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/visual/creativity.glb",
+   "bytes": 1264964,
+   "sha256": "777548f4fb4a463d2051126473d37d07721015ae2b425c27e994ddf0527c7b9c"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/visual/events-trophy.glb",
+   "bytes": 912224,
+   "sha256": "c2e6564924c6f5977867be094180dcdca9ef6d261f88809eb8c69439fb3eeb59"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/visual/events.glb",
+   "bytes": 1193512,
+   "sha256": "09bf53928fe72f295cb98b4ed149ed82dd3e7c21bed0f07e2cd6fcc6cb024800"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/visual/home-smart-interface.glb",
+   "bytes": 846828,
+   "sha256": "6998afa92e0df378fafbd877c7589d7861dd5efc0851d78df2adcd1c97ba8c64"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/visual/relationships-teddy.glb",
+   "bytes": 751288,
+   "sha256": "b6d434002a6cd89db1e8632e06898f0a019ee0f68343246b84a9c3723b9c564c"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/visual/relationships.glb",
+   "bytes": 917232,
+   "sha256": "49b2474d4c8f9db775f8b19cb81370f1ce5a3f31604d5cd22220dfa7d0451292"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/visual/staarsonic.glb",
+   "bytes": 1016160,
+   "sha256": "0f267e1d2670258085586434815e7aa4df3b3f85c6e6d6f61ef5312e882a24eb"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/visual/staarverse.glb",
+   "bytes": 1257804,
+   "sha256": "4af149c48971e43bbdc88fa39b19ca4abd266d0b993db548db64b0d9eabd238a"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/visual/style-storefront.glb",
+   "bytes": 1069384,
+   "sha256": "ce35babe63c4c5de31368ca61818bdf44d30c8db8322c2f1bec4d6fdf1601d77"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/visual/style.glb",
+   "bytes": 1098244,
+   "sha256": "0176efc030037b6e532984fcdc707d67b911bb8662e93f2edd3c1a24004d5e2d"
+  },
+  {
+   "path": "frontend/scene-src/room-meshes/visual/wellbeing.glb",
+   "bytes": 1049436,
+   "sha256": "1214b3322a877d7d976e16f2130d5ad7e82d142c27b78de7f71248d7f9c73378"
+  },
+  {
+   "path": "frontend/scene-src/room-relief.json",
+   "bytes": 196856,
+   "sha256": "583af6b68bc4e07d73f43515a67a667db0fef85ca6309578f20e4790f898a767"
+  },
+  {
+   "path": "private-encrypted/diggitstaar-studio.jpeg.enc",
+   "bytes": 800912,
+   "sha256": "ccd1d6a48bc340bc33289d7b4cbbb1ef90d077e00e3160f9d73177ec6e8493eb"
+  },
+  {
+   "path": "private-encrypted/guardian-b252.glb.enc",
+   "bytes": 12646352,
+   "sha256": "b657ebe41dac2fbc189dada854b86b4da7f8622c02fb64a0602da147f068be1f"
+  },
+  {
+   "path": "private-encrypted/guardian-v2-pearl-gold.glb.enc",
+   "bytes": 6941488,
+   "sha256": "d211f7e742f5e20229891ad11c840964199fc535b36735920f7fe9578816f55a"
+  },
+  {
+   "path": "private-encrypted/work-command-architecture.glb.enc",
+   "bytes": 7995072,
+   "sha256": "3ad8c36da89524d3b797e2a271793678a632c11ed174371d70ad386bbadd005a"
+  },
+  {
+   "path": "private-encrypted/work-command-collision.glb.enc",
+   "bytes": 59632,
+   "sha256": "3a794b2dbec7cf8e9116b907b8ebdf5bbda629e6f283b04be185f61cfe176d49"
+  }
+ ]
+}

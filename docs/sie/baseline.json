@@ -1,0 +1,97 @@
+{
+  "schema": "staar-sie2-baseline-v1",
+  "recorded": "2026-12-09",
+  "window": "H01",
+  "repository": "github.com/kingstvieee/cross-life-ai",
+  "default_branch": "main",
+  "default_branch_sha": "57f576de59759af857ccc0701c6d05bb4a0b9907",
+  "working_line": {
+    "branch": "integration/b271-ios",
+    "frozen_sha": "c190f00c3d58b698631604b6c7319ae78cf145e2",
+    "clean": true
+  },
+  "production_release": {
+    "status": "UNKNOWN",
+    "note": "No App Store production release identified from this session (no Apple connector). TestFlight internal builds only."
+  },
+  "ci": {
+    "provider": "Codemagic",
+    "app_id": "6aff5ef45a7d472536dc7640",
+    "workflow": "staar-home-reconciliation-preflight",
+    "builds": [
+      {
+        "build": "130",
+        "codemagic_id": "6b192189c2fcc967587e07cd",
+        "sha": "90830b9",
+        "result": "uploaded; staged OLD Guardian (bug)"
+      },
+      {
+        "build": "131",
+        "codemagic_id": "6b192a848346cd93e325c6af",
+        "sha": "c820de0",
+        "result": "uploaded; old Guardian"
+      },
+      {
+        "build": "132",
+        "codemagic_id": "6b196fe7f0c95016e5a421b6",
+        "sha": "be24455",
+        "result": "uploaded; old Guardian"
+      },
+      {
+        "build": "133",
+        "codemagic_id": "6b197fdd48d7d2e5b04b4aaa",
+        "sha": "5bd77c1",
+        "result": "uploaded; log proves guardian-v2-pearl-gold staged; cape present"
+      },
+      {
+        "build": "134",
+        "codemagic_id": "6b1981f1c78960505894e774",
+        "sha": "3eb90b5",
+        "result": "RUNNING at baseline time"
+      }
+    ]
+  },
+  "component_ledger": {
+    "source": "docs/release/b265-component-traceability.csv",
+    "historical_ids_found": 805,
+    "of": 805,
+    "duplicate_ids": [],
+    "status_counts": {
+      "unrecovered": 44,
+      "linked by evidence; exercised by passing tests (not certified)": 112,
+      "definition only (batch/range); no source names an implementation": 315,
+      "definition only (per-ID); no source names an implementation": 321,
+      "linked by evidence to tests only; exercised by passing tests (not certified)": 13
+    },
+    "definition_levels": {
+      "none recovered": 48,
+      "per-ID": 339,
+      "batch/range": 418
+    },
+    "certified": 0
+  },
+  "checks_at_freeze": {
+    "node_tests": "647 pass / 0 fail",
+    "typecheck": "clean",
+    "lint": "0 errors / 129 warnings",
+    "runtime_scan": "hub + 9 rooms load, no errors (desktop browser, not iPhone)"
+  },
+  "unknowns": [
+    "Production App Store release ID and state",
+    "Whether any backend is live in production vs staging (no staging environment identified)",
+    "Original definitions for unrecovered component IDs",
+    "Physical iPhone behaviour of builds 130-134",
+    "Backend pytest suite needs packages missing from this environment"
+  ],
+  "staging_target": {
+    "backend": "https://staarwardd-guardian-preview.onrender.com",
+    "api_root": "200 at baseline",
+    "mobile": "TestFlight internal (Codemagic)"
+  },
+  "production": {
+    "backend": "https://staarwardd-guardian-production.onrender.com",
+    "api_root": "200 at baseline",
+    "note": "TestFlight builds from staar-home-reconciliation-preflight point at PRODUCTION backend (codemagic.yaml STAAR_PRODUCTION_BACKEND_URL). SIE work must not change production."
+  },
+  "exit_gate_H01": "PASS: source revision frozen, staging target known, unknowns listed"
+}
