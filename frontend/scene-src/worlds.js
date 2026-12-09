@@ -8,6 +8,7 @@ import {createGuardianIdle} from './guardian-idle.js';
 import ROOM_RELIEF from './room-relief.json';
 import {createGuardianGait, armRelax} from './guardian-gait.js';
 import {createGuardianRegalia} from './guardian-regalia.js';
+import {createPowerFlight} from './guardian-power-flight.js';
 import {inspectGuardianRigIntegrity} from './guardian-rig-integrity.js';
 import {createWorldPhysicsProbe} from './world-physics-qa.js';
 import { modelControls, hitControl } from './model-navigation.js';
@@ -1452,6 +1453,37 @@ if (renderer) {
     };
     if (reduced) { land(); return; }
     flight.visible = false;
+    if (!wingPose) { // B277: the wingless Guardian flies the Marvel-style power flight (option C)
+      const pf = createPowerFlight({flight, guardian, parent: hubStage.mount, camera, groundY: HUB_STAGE_TOP, reduced});
+      const arrival = pf.arrive(guardianArrivalSpline(false));
+      let begin = null;
+      if (window.STAAR_FLIGHT_QA === true) { // render/QA only: scrub any frame; never set in the shipped scene
+        window.__staarFlight = {
+          duration: {arrive: arrival.duration},
+          portals: () => clickable.filter(n => String(n.userData?.action || '').startsWith('world:')).map(n => ({action: n.userData.action, local: hubStage.mount.worldToLocal(n.getWorldPosition(new T.Vector3())).toArray()})),
+          scrub(kind, t, target) {
+            hubGuardianFlight.active = false; occupy();
+            const seq = kind === 'depart' ? pf.depart(new T.Vector3(...target)) : arrival;
+            pf.play(seq, t); requestDraw();
+            const cw = hubStage.mount.localToWorld(seq.sampleCenter(Math.min(t, seq.duration)).clone());
+            if (window.STAAR_FLIGHT_VIEW) { const o = window.STAAR_FLIGHT_VIEW; window.STAAR_FLIGHT_CAM = {pos: [cw.x + o[0], cw.y + o[1], cw.z + o[2]], look: [cw.x, cw.y, cw.z]}; } else window.STAAR_FLIGHT_CAM = null;
+            hubRig.update(0); camera.updateMatrixWorld(true);
+            const c = cw.clone().project(camera);
+            return {duration: seq.duration, ndc: [c.x, c.y]};
+          },
+        };
+      }
+      animated.push(time => {
+        if (!hubGuardianFlight.active || disposed) return;
+        begin ??= Math.max(time, HUB_GUARDIAN_FLIGHT.start);
+        if (time < begin) return;
+        if (!flight.visible) occupy();
+        const t = time - begin;
+        if (t < arrival.duration) { pf.play(arrival, t); return; }
+        pf.rest(); land();
+      });
+      return;
+    }
     const {flightJoints, knees, q} = guardianFlightRig(flight, guardian);
     const path = guardianArrivalSpline(false);
     let begin = null;
@@ -2408,6 +2440,7 @@ if (renderer) {
       }
       camera.position.set(Math.sin(yaw) * dist, height, Math.cos(yaw) * dist);
       camera.lookAt(0, lookY, 0);
+      if (window.STAAR_FLIGHT_QA === true && window.STAAR_FLIGHT_CAM) { camera.position.set(...window.STAAR_FLIGHT_CAM.pos); camera.lookAt(...window.STAAR_FLIGHT_CAM.look); }
       const time = hubTime.value, ease = rate => reduced ? 1 : 1 - Math.exp(-rate * dt);
       const ringPower = st.intro ? hubClamp((st.introT - .15) / .9, 0, 1) : 1;
       const haloPower = st.intro ? hubClamp((st.introT - 2.3) / .8, 0, 1) : 1;
