@@ -2326,6 +2326,9 @@ if (renderer) {
       : build127World??(qaWorld?.internalQaOnly===true&&qaWorld?.productionApproved===false ? qaWorld : window.STAAR_APPROVED_WORLD_ASSETS?.[worldKey]);
     const importFailed = reason => {
       if (signedWorkRoom || lockedInteriorRequired) report('unavailable',{reason:lockedInteriorRequired ? reason.replace(/^work-/, 'interior-') : reason});
+      // A locked Build 127 room never falls back to placeholder blockout shapes:
+      // show the host's retry and room-tool controls instead.
+      else if (build127World) report('unavailable',{reason:reason.replace(/^work-/, 'room-')});
       else if(roomGuardian&&!roomGuardianFlight) approvedArmoredGuardian();
     };
     if(!asset?.glbBase64){importFailed('work-asset-missing');return false;}

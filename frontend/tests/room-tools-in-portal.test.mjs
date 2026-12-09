@@ -45,3 +45,8 @@ test('the room screen opens the locked 3D room for every portal and handles ever
   for (const generic of ["value === 'checkins'", "value === 'connections'", "value.startsWith('conversation:')", 'workDestination(value'])
     assert.ok(env.includes(generic), `environment.tsx does not handle ${generic}`);
 });
+
+test('a locked Build 127 room that cannot load never shows placeholder blockouts', async () => {
+  const worlds = await read('../scene-src/worlds.js');
+  assert.match(worlds, /else if \(build127World\) report\('unavailable'/);
+});
