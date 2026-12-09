@@ -3,7 +3,7 @@ import { isAbsolute } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 
 export async function waitForProtectedArt(env, {inspect = lstat, sleep = setTimeout, now = Date.now} = {}) {
-  if (env.STAAR_WINGED_SIGNED_INTERNAL_REVIEW !== '1') {
+  if (env.STAAR_WINGED_SIGNED_INTERNAL_REVIEW !== '1' || env.STAAR_PRIVATE_PORTAL_ARTWORK_AUTHORIZED !== '1') {
     throw new Error('Protected art not authorized for this lane.');
   }
   const target = env.STAAR_DIGGITSTAAR_MASTER_PATH;

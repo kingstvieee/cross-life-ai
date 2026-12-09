@@ -1,4 +1,5 @@
-"""Read-only account connections for calendars and Canva design metadata. Tokens remain encrypted on the server.
+"""Read-only account connections for calendars, Canva design metadata and Gmail label counts. Tokens remain encrypted
+on the server.
 
 Provider app registration is distinct from STAAR account sign-in. No scopes are
 silently borrowed from login and no write actions are exposed by this router.
@@ -9,7 +10,7 @@ import json
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
@@ -20,7 +21,14 @@ SPECS = {
     "google": {"authorize": "https://accounts.google.com/o/oauth2/v2/auth", "token": "https://oauth2.googleapis.com/token", "scope": "https://www.googleapis.com/auth/calendar.events.readonly", "api": "https://www.googleapis.com/calendar/v3/calendars/primary/events"},
     "canva": {"authorize": "https://www.canva.com/api/oauth/authorize", "token": "https://api.canva.com/rest/v1/oauth/token", "scope": "design:meta:read", "api": "https://api.canva.com/rest/v1/designs"},
     "microsoft": {"authorize": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize", "token": "https://login.microsoftonline.com/common/oauth2/v2.0/token", "scope": "offline_access Calendars.ReadBasic", "api": "https://graph.microsoft.com/v1.0/me/calendarView"},
+    # DIGGITSTAAR Gmail Connect (B258): Google's non-sensitive label scope only. It reads label message counts; it can
+    # never read a message, a subject, a sender or an attachment. It shares the Google app (CONNECT_GOOGLE_*).
+    "gmail": {"authorize": "https://accounts.google.com/o/oauth2/v2/auth", "token": "https://oauth2.googleapis.com/token", "scope": "https://www.googleapis.com/auth/gmail.labels", "api": "https://gmail.googleapis.com/gmail/v1/users/me/labels"},
 }
+# The rows of the DIGGITSTAAR Gmail Connect panel, in its order. Each is a Gmail label the person keeps (or a nested
+# "DIGGITSTAAR/<name>" label); a missing label is reported as not found, never invented.
+GMAIL_ROWS = (("client_requests", "Client Requests"), ("projects_briefs", "Projects & Briefs"), ("collaborations", "Collaborations"), ("opportunities", "Opportunities"))
+GOOGLE_FAMILY = ("google", "gmail")
 
 def now(): return datetime.now(timezone.utc)
 def hashed(value): return hashlib.sha256(value.encode()).hexdigest()
@@ -30,7 +38,7 @@ def cipher():
 
 def configuration(provider):
     if provider not in SPECS: raise HTTPException(404, "unknown_provider")
-    prefix = "CONNECT_" + provider.upper()
+    prefix = "CONNECT_" + ("GOOGLE" if provider in GOOGLE_FAMILY else provider.upper())
     cid, secret, origin = (os.environ.get(key, "").strip() for key in (prefix + "_CLIENT_ID", prefix + "_CLIENT_SECRET", "CONNECT_CALLBACK_ORIGIN"))
     p = urlsplit(origin)
     if not cid or not secret or p.scheme != "https" or not p.hostname or p.username or p.password or p.path not in ("", "/") or p.query or p.fragment:
@@ -44,18 +52,16 @@ def unseal(value):
     except (InvalidToken, ValueError, TypeError): raise HTTPException(503, "provider_vault_unavailable")
 
 def graph_instant(value):
-    # Graph returns timezone-less strings; request UTC explicitly and preserve the instant.
-    if not isinstance(value, dict): return None
-    raw = value.get("dateTime")
-    if not isinstance(raw, str): return None
+    """Microsoft Graph sends {dateTime: '2026-12-03T10:00:00.0000000', timeZone: 'UTC'} (no offset in the string).
+    Return an unambiguous ISO-8601 instant, or None. Only UTC (or Etc/UTC) is accepted: calendarView is requested without a
+    Prefer: outlook.timezone header, so Graph answers in UTC; any other zone is refused rather than guessed."""
+    if not isinstance(value, dict) or not isinstance(value.get("dateTime"), str) or value.get("timeZone") not in ("UTC", "Etc/UTC"):
+        return None
     try:
-        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            if value.get("timeZone") not in ("UTC", "Etc/UTC"): return None
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.isoformat()
-    except ValueError: return None
-
+        moment = datetime.fromisoformat(value["dateTime"][:26].rstrip("Z")).replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    return moment.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 def event_summary(provider, item):
     if provider == "google":
@@ -70,20 +76,38 @@ def calendar_query(provider):
     return {"startDateTime": start, "endDateTime": end, "$top": 25, "$select": "id,subject,start,end", "$orderby": "start/dateTime"}
 
 def capability(provider):
-    return "design_metadata_read_only" if provider == "canva" else "calendar_read_only"
+    return {"canva": "design_metadata_read_only", "gmail": "mail_label_counts_read_only"}.get(provider, "calendar_read_only")
 
 def read_query(provider):
-    return {"sort_by": "modified_descending"} if provider == "canva" else calendar_query(provider)
+    return {"sort_by": "modified_descending"} if provider == "canva" else {} if provider == "gmail" else calendar_query(provider)
 
 def readback_items(provider, payload):
     if not isinstance(payload, dict):
         raise HTTPException(502, "provider_read_unavailable")
+    if provider == "gmail":
+        labels = payload.get("labels")
+        if not isinstance(labels, list) or any(not isinstance(l, dict) or not isinstance(l.get("id"), str) or not l["id"] or not isinstance(l.get("name"), str) for l in labels[:500]):
+            raise HTTPException(502, "provider_read_unavailable")
+        return labels[:500]
     items = payload.get("value" if provider == "microsoft" else "items")
     if not isinstance(items, list) or any(not isinstance(item, dict) for item in items[:25]):
         raise HTTPException(502, "provider_read_unavailable")
     if provider == "canva" and any(not isinstance(item.get("id"), str) or not item["id"] for item in items[:25]):
         raise HTTPException(502, "provider_read_unavailable")
     return items[:25]
+
+def gmail_label_choice(labels):
+    """INBOX plus the four DIGGITSTAAR rows, matched by label name (case-insensitive, or nested under a parent)."""
+    chosen = [("inbox", "Inbox", next((l for l in labels if l["id"] == "INBOX"), None))]
+    for key, name in GMAIL_ROWS:
+        want = name.casefold()
+        exact = [l for l in labels if l.get("type") != "system" and l["name"].strip().casefold() == want]
+        nested = [l for l in labels if l.get("type") != "system" and l["name"].strip().casefold().endswith("/" + want)]
+        chosen.append((key, name, (exact or nested or [None])[0]))
+    return chosen
+
+def gmail_count(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
 
 def design_summary(item):
     title = item.get("title")
@@ -143,7 +167,7 @@ def build_provider_router(*, db, require_account_user, limiter, http_client=None
         await db.provider_flows.delete_many({"user_id": user["user_id"], "provider": provider})
         await db.provider_flows.insert_one({"state": hashed(state), "flow": hashed(flow), "user_id": user["user_id"], "provider": provider, "verifier": seal({"verifier": verifier}), "expires_at": now() + timedelta(minutes=10), "status": "waiting"})
         query = {"client_id": cfg["client_id"], "redirect_uri": cfg["redirect_uri"], "response_type": "code", "scope": SPECS[provider]["scope"], "state": state, "code_challenge": challenge, "code_challenge_method": "S256", "prompt": "consent"}
-        if provider == "google": query.update(access_type="offline", include_granted_scopes="false")
+        if provider in GOOGLE_FAMILY: query.update(access_type="offline", include_granted_scopes="false")
         if provider == "canva":
             query.pop("prompt")
             query["code_challenge_method"] = "s256"
@@ -165,7 +189,7 @@ def build_provider_router(*, db, require_account_user, limiter, http_client=None
             if not isinstance(tokens, dict) or not isinstance(tokens.get("access_token"), str) or not tokens["access_token"]: raise ValueError("invalid_token")
             tokens["expires_at"] = (now() + timedelta(seconds=max(0, min(int(tokens.get("expires_in", 3600)), 86400)))).timestamp()
             await db.provider_flows.update_one({"flow": flow["flow"]}, {"$set": {"status": "consented", "tokens": seal(tokens)}, "$unset": {"verifier": ""}})
-            kind = "Canva" if provider == "canva" else "Calendar"
+            kind = {"canva": "Canva", "gmail": "Gmail"}.get(provider, "Calendar")
             return HTMLResponse(f"<h1>{kind} permission received</h1><p>Return to STAAR Hub and choose Finish connection. No account content has been read yet.</p>", headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"})
         except (ValueError, TypeError, OverflowError, httpx.HTTPError, KeyError):
             await db.provider_flows.delete_one({"flow": flow["flow"]})
@@ -210,6 +234,10 @@ def build_provider_router(*, db, require_account_user, limiter, http_client=None
     async def canva_designs(authorization: str = Header(None)):
         return await provider_read("canva", "design_metadata_read_only", authorization)
 
+    @router.get("/gmail/labels")
+    async def gmail_labels(authorization: str = Header(None)):
+        return await provider_read("gmail", "mail_label_counts_read_only", authorization)
+
     async def provider_read(provider, expected_capability, authorization):
         user = await account(authorization)
         if provider not in SPECS or capability(provider) != expected_capability:
@@ -247,6 +275,22 @@ def build_provider_router(*, db, require_account_user, limiter, http_client=None
                 items = readback_items(provider, response.json())
                 await require_current_connection(record)
                 result = {"provider": provider, "read_at": now().isoformat()}
+                if provider == "gmail":
+                    rows = []
+                    for key, name, label in gmail_label_choice(items):
+                        if label is None:
+                            rows.append({"key": key, "name": name, "found": False, "messages_total": 0, "messages_unread": 0}); continue
+                        detail = await client.get(SPECS["gmail"]["api"] + "/" + quote(label["id"], safe=""), headers={"Authorization": "Bearer " + tokens["access_token"]})
+                        if detail.status_code in (401, 403):
+                            await invalidate_revoked_token(record)
+                            raise HTTPException(409, "provider_reconnect_required")
+                        if detail.status_code != 200: raise HTTPException(502, "provider_read_unavailable")
+                        body = detail.json()
+                        if not isinstance(body, dict) or body.get("id") != label["id"]: raise HTTPException(502, "provider_read_unavailable")
+                        rows.append({"key": key, "name": name, "found": True, "gmail_label": label["name"][:120],
+                                     "messages_total": gmail_count(body.get("messagesTotal")), "messages_unread": gmail_count(body.get("messagesUnread"))})
+                    await require_current_connection(record)
+                    return {**result, "labels": rows, "message_content_read": False}
                 if provider == "canva":
                     return {**result, "designs": [design_summary(item) for item in items]}
                 return {**result, "events": [event_summary(provider, item) for item in items]}

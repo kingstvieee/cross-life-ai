@@ -47,7 +47,9 @@ test('3D runtime uses tagged transformed mesh triangles, new safe controls and r
  assert.match(scene,/staarCollisionRole!=='solid'/);
  assert.match(scene,/applyMatrix4\(node\.matrixWorld\)/);
  assert.match(scene,/createTriangleCollisionIndex\(triangles/);
- assert.match(scene,/collisionPredicate=point=>collisionIndex\.collides/);
+ // B256: the world test is named worldBlocks; the walk adds the room Guardian on top of it, never instead of it
+ assert.match(scene,/worldBlocks=point=>collisionIndex\.collides/);
+ assert.match(scene,/collisionPredicate=point=>worldBlocks\(point\);/);
  assert.match(scene,/routeIsClear\(transformedRoute,solids/);
  assert.match(scene,/moveCapsuleXZ\(current,/);
  assert.match(scene,/add\('Run','run'/);

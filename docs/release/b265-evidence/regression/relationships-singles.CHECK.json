@@ -1,0 +1,62 @@
+{
+ "relationships-singles": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 91,
+  "movedMetres": 8.72,
+  "minClearanceM": 0.3731,
+  "offFloorSamples": 0,
+  "blockedSteps": 20,
+  "stopsAtASolid": 5,
+  "stopsAtTheGuardian": 15,
+  "minGuardianDistanceM": 1.577,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.893513990604907,
+  "guardianStands": "in the picture",
+  "openingWithGuardian": {
+   "ssim": 0.9319,
+   "meanDeltaE2000": 2.15,
+   "edgeCorrelation": 0.9458,
+   "colourHistogramOverlap": 0.9476
+  },
+  "guardianSpot": [
+   -0.03,
+   -0.0,
+   -2.95
+  ],
+  "homeView": {
+   "ssim": 0.9915,
+   "meanDeltaE2000": 0.52,
+   "edgeCorrelation": 0.9905,
+   "colourHistogramOverlap": 0.9855
+  },
+  "solidTriangles": 48,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Dating Apps & Connections",
+   "Nightlife & Events",
+   "Solo Experiences & Activities",
+   "Games & Trivia",
+   "Advice & Real Talk",
+   "VIP Exclusive",
+   "Draft a message in my voice",
+   "Plan time with someone",
+   "Prepare a difficult conversation"
+  ]
+ }
+}

@@ -14,10 +14,17 @@ export function sceneAction(value: unknown, world: string): string | null {
   const action = event.action;
   if (world === 'hub') return action.startsWith('world:') && portalDestination(action.slice(6)) ? action : null;
   if (!worlds.has(world)) return null;
-  if (world === 'work') return workControls.some(c=>c.action===action) ? action : null;
+  // Work: the painted Work controls (main) or one of the nine named Work tool tiles (B257). Local navigation only.
+  if (world === 'work') return workControls.some(c=>c.action===action) || /^tool:(schedule|projects|calendar|finance|documents|workforce|employer|import|setup)$/.test(action) ? action : null;
   const interior = interiorTools(world) as Array<[string,string]> | null;
   if (interior?.some(([, key]) => key === action)) return action;
   if (action === 'connections' || /^conversation:[012]$/.test(action)) return action;
+  // STAAR Work tool tiles open the matching in-app tool screen: local navigation only.
+  if (world === 'work' && /^tool:(schedule|projects|calendar|finance|documents|workforce|employer|import|setup)$/.test(action)) return action;
+  // DIGGITSTAAR studio controls open the matching in-app studio tool screen: local navigation only.
+  if (world === 'diggitstaar' && /^tool:(gmail|video|images|scripts|voice|brand|campaign|editor|workflow|leads|integrations|dashboard|projects|workload|calendar|assets|analytics|team|website)$/.test(action)) return action;
+  // STAAR Hub / Residence controls painted on the residence artwork open the matching in-app residence tool: local navigation only.
+  if (world === 'home' && /^tool:(rooms|devices|security|scenes|status|settings|more)$/.test(action)) return action;
   return world === 'home' && action === 'checkins' ? action : null;
 }
 

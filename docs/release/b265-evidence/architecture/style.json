@@ -1,0 +1,164 @@
+{
+ "key": "style",
+ "nav": {
+  "source": "staar-scene-v1",
+  "world": "style",
+  "session": "guardian-local-style",
+  "type": "navigation-ready",
+  "collisionMode": "tagged-triangle-capsule",
+  "solidMeshes": 8,
+  "solidTriangles": 56556,
+  "collisionCells": 451,
+  "walkableTriangles": 2,
+  "groundGapGuardActive": true,
+  "offlineRouteVerifiedAgainstLoadedTriangles": true,
+  "actualPortalEndpointsCertified": false,
+  "deviceCertified": false
+ },
+ "lights": 3,
+ "eye": [
+  0,
+  1.6,
+  0
+ ],
+ "shell": null,
+ "errors": [],
+ "models": [
+  {
+   "idx": 0,
+   "meshes": 1,
+   "textured": true,
+   "solid": 1,
+   "materials": [
+    "MeshStandardMaterial"
+   ],
+   "min": [
+    -7.99,
+    0,
+    -1.05
+   ],
+   "max": [
+    -1.61,
+    2.4,
+    5.05
+   ],
+   "placement": {
+    "source": "staar-scene-v1",
+    "world": "style",
+    "session": "guardian-local-style",
+    "type": "exact-room-visual",
+    "room": "style",
+    "idx": 0,
+    "clearOfPicture": true,
+    "slid": 26,
+    "at": [
+     -4.8,
+     2
+    ],
+    "triangles": 28546,
+    "size": [
+     6.38,
+     2.4,
+     6.1
+    ]
+   },
+   "grounded": true,
+   "turned": {
+    "shot": "/home/claude/work01/evidence/b265_arch/style_m0_turned.png",
+    "screenBox": [
+     126,
+     80,
+     864,
+     520
+    ],
+    "areaPct": 62.6,
+    "meanLum": 101.6,
+    "lumSD": 59,
+    "coloredPct": 22.5
+   },
+   "walking": {
+    "shot": "/home/claude/work01/evidence/b265_arch/style_m0_walking.png",
+    "screenBox": [
+     126,
+     80,
+     864,
+     520
+    ],
+    "areaPct": 62.6,
+    "meanLum": 101.6,
+    "lumSD": 59,
+    "coloredPct": 22.5
+   },
+   "visibleWhenWalking": true,
+   "lit": true
+  },
+  {
+   "idx": 1,
+   "meshes": 1,
+   "textured": true,
+   "solid": 1,
+   "materials": [
+    "MeshStandardMaterial"
+   ],
+   "min": [
+    2.75,
+    0,
+    -2.11
+   ],
+   "max": [
+    8.45,
+    2.8,
+    2.91
+   ],
+   "placement": {
+    "source": "staar-scene-v1",
+    "world": "style",
+    "session": "guardian-local-style",
+    "type": "exact-room-visual",
+    "room": "style",
+    "idx": 1,
+    "clearOfPicture": true,
+    "slid": 19,
+    "at": [
+     5.6,
+     0.4
+    ],
+    "triangles": 27948,
+    "size": [
+     5.69,
+     2.8,
+     5.02
+    ]
+   },
+   "grounded": true,
+   "turned": {
+    "shot": "/home/claude/work01/evidence/b265_arch/style_m1_turned.png",
+    "screenBox": [
+     200,
+     48,
+     639,
+     517
+    ],
+    "areaPct": 39.7,
+    "meanLum": 104.9,
+    "lumSD": 74.9,
+    "coloredPct": 5.3
+   },
+   "walking": {
+    "shot": "/home/claude/work01/evidence/b265_arch/style_m1_walking.png",
+    "screenBox": [
+     200,
+     48,
+     639,
+     517
+    ],
+    "areaPct": 39.7,
+    "meanLum": 104.9,
+    "lumSD": 74.9,
+    "coloredPct": 5.3
+   },
+   "visibleWhenWalking": true,
+   "lit": true
+  }
+ ]
+}

@@ -142,7 +142,7 @@ export function createFootPlantAnchor(root,mesh,footBoneNames,{contactHeight=.01
   }};
 }
 
-export function createGuardianLocomotion(root, clips=[],{approvedAsset=false,reducedMotion=false,rootMotion=null,onRootMotion=null,groundGuard=null,plantAnchor=null}={}){
+export function createGuardianLocomotion(root, clips=[],{approvedAsset=false,reducedMotion=false,rootMotion=null,onRootMotion=null,groundGuard=null,plantAnchor=null,poseLayer=null}={}){
  const mixer=new AnimationMixer(root);
  const joints=new Map(BODY_JOINTS.map(j=>['B230_QA_Joint_'+j,0]));
  root.traverse(node=>{if(joints.has(node.name))joints.set(node.name,joints.get(node.name)+1);});
@@ -268,6 +268,8 @@ export function createGuardianLocomotion(root, clips=[],{approvedAsset=false,red
      active.time=Math.min(((t1-s)%d+d)%d,dt);
     }
    }
+   // B269: the whole-body layer (arms, hips, chest, head, even knees) on top of the clip, before the feet are held
+   poseLayer?.apply(dt,phase);
    if(groundGuard&&phase!=='idle')lifted=Math.max(lifted,groundGuard.apply());
    if(curves&&onRootMotion){
     let dr=0,df=0;

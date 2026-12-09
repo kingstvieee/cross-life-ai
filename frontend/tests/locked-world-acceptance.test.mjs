@@ -33,7 +33,9 @@ test('development environment is explicitly labeled preview, never approved mast
 test('SH-331 return control reuses the existing Hub stack entry, with deep-link fallback', () => {
   const source = readFileSync(new URL('../app/environment.tsx', import.meta.url), 'utf8');
   assert.match(source, /returnToHub = \(\) => router\.dismissTo\('\/hub'\)/);
-  assert.match(source, /button\('All worlds', returnToHub\)/);
-  assert.match(source, /onPress=\{returnToHub\}/);
+  // B266: All worlds waits for the Guardian's walk-out, then still returns to the existing Hub entry
+  assert.match(source, /const leaveToHub = \(\) => leaveRoom\('world:hub', returnToHub\);/);
+  assert.match(source, /button\('All worlds', leaveToHub\)/);
+  assert.match(source, /onPress=\{\(\) => leaveRoom\('world:hub', returnToHub\)\}/);
   assert.doesNotMatch(source, /router\.replace\('\/hub'\)/);
 });

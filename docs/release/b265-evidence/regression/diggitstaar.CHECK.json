@@ -1,0 +1,73 @@
+{
+ "diggitstaar": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 599,
+  "movedMetres": 25.37,
+  "minClearanceM": 0.3508,
+  "offFloorSamples": 0,
+  "blockedSteps": 184,
+  "stopsAtASolid": 184,
+  "stopsAtTheGuardian": 0,
+  "minGuardianDistanceM": 3.591,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.898057410829152,
+  "guardianStands": "beside the picture (framed automatically)",
+  "openingWithGuardian": {
+   "ssim": 0.9966,
+   "meanDeltaE2000": 0.29,
+   "edgeCorrelation": 0.9976,
+   "colourHistogramOverlap": 0.985
+  },
+  "guardianSpot": [
+   -3.54,
+   -0.0,
+   -0.45
+  ],
+  "homeView": {
+   "ssim": 0.9966,
+   "meanDeltaE2000": 0.29,
+   "edgeCorrelation": 0.9976,
+   "colourHistogramOverlap": 0.985
+  },
+  "solidTriangles": 60,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Gmail Connect",
+   "Generate Video",
+   "Generate Images",
+   "Write Scripts",
+   "Voice & Narration",
+   "Design & Brand",
+   "Campaign Builder",
+   "Edit & Animate",
+   "Project Workflow",
+   "Leads & Opportunities",
+   "Tools & Integrations",
+   "Dashboard",
+   "Projects",
+   "Workload",
+   "Calendar",
+   "Assets",
+   "Analytics",
+   "Team",
+   "DIGGITSTAAR Studio Portal",
+   "Visit DIGGITSTAAR.com"
+  ]
+ }
+}

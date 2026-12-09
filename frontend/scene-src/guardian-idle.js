@@ -27,7 +27,7 @@ const PROFILE = Object.freeze({
 const BREATHS_PER_SECOND = .23; // about 14 breaths a minute
 const SWAY_PER_SECOND = .085;
 
-export function createGuardianIdle(root, frame, {reducedMotion = false, busy = () => false} = {}) {
+export function createGuardianIdle(root, frame, {reducedMotion = false, busy = () => false, relax = null} = {}) {
   const joints = [];
   const step = new Quaternion(), frameInverse = new Quaternion(), world = new Quaternion();
   if (root && frame) {
@@ -39,7 +39,9 @@ export function createGuardianIdle(root, frame, {reducedMotion = false, busy = (
       // Joint orientation relative to the character frame, inverted: maps the
       // frame's right (X) and forward (Z) axes into the joint's local space.
       const inverse = frameInverse.clone().multiply(joint.getWorldQuaternion(world)).invert();
-      joints.push({joint, rest: joint.quaternion.clone(), pitch, roll, sway,
+      // B269 relaxed arms: a constant turn toward the body (see armRelax), held while he stands
+      const hold = !relax ? 0 : name.startsWith('UpperArm_') ? (relax[name.slice(-1)] || 0) : name.startsWith('Forearm_') ? (relax['fore' + name.slice(-1)] || 0) : 0;
+      joints.push({joint, rest: joint.quaternion.clone(), pitch, roll, sway, hold,
         pitchAxis: new Vector3(1, 0, 0).applyQuaternion(inverse).normalize(),
         rollAxis: new Vector3(0, 0, 1).applyQuaternion(inverse).normalize()});
     }
@@ -59,7 +61,7 @@ export function createGuardianIdle(root, frame, {reducedMotion = false, busy = (
       for (const j of joints) {
         j.joint.quaternion.copy(j.rest)
           .multiply(step.setFromAxisAngle(j.pitchAxis, j.pitch * breath * weight))
-          .multiply(step.setFromAxisAngle(j.rollAxis, (j.roll * breath + j.sway * sway) * weight));
+          .multiply(step.setFromAxisAngle(j.rollAxis, (j.roll * breath + j.sway * sway) * weight + j.hold));
       }
     },
     snapshot: () => ({schema: 'staar-guardian-procedural-idle-v1', ready, weight,

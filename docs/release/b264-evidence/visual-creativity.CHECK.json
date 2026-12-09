@@ -1,0 +1,57 @@
+{
+ "creativity": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 368,
+  "movedMetres": 21.45,
+  "minClearanceM": 0.3547,
+  "offFloorSamples": 0,
+  "blockedSteps": 87,
+  "stopsAtASolid": 87,
+  "stopsAtTheGuardian": 0,
+  "minGuardianDistanceM": 2.91,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.8967766883042607,
+  "guardianStands": "beside the picture (framed automatically)",
+  "openingWithGuardian": {
+   "ssim": 0.9942,
+   "meanDeltaE2000": 0.45,
+   "edgeCorrelation": 0.9921,
+   "colourHistogramOverlap": 0.9865
+  },
+  "guardianSpot": [
+   -2.56,
+   -0.0,
+   -1.44
+  ],
+  "homeView": {
+   "ssim": 0.9918,
+   "meanDeltaE2000": 0.49,
+   "edgeCorrelation": 0.9895,
+   "colourHistogramOverlap": 0.9856
+  },
+  "solidTriangles": 62,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Guardian",
+   "Develop a creative brief",
+   "Plan a content series",
+   "Shape a new project"
+  ]
+ }
+}

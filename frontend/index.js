@@ -73,7 +73,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const load = () =>
     LoadSkiaWeb({ locateFile: () => '/canvaskit.wasm' }).catch(() =>
       LoadSkiaWeb({
-        locateFile: (file) => `https://cdn.jsdelivr.net/npm/canvaskit-wasm@0.40.0/bin/full/${file}`,
+        locateFile: (file) => `https://cdn.jsdelivr.net/npm/canvaskit-wasm@0.41.0/bin/full/${file}`,
       }),
     );
   load()

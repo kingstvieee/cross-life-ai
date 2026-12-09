@@ -1,0 +1,96 @@
+{
+ "key": "wellbeing",
+ "nav": {
+  "source": "staar-scene-v1",
+  "world": "wellbeing",
+  "session": "guardian-local-wellbeing",
+  "type": "navigation-ready",
+  "collisionMode": "tagged-triangle-capsule",
+  "solidMeshes": 6,
+  "solidTriangles": 29212,
+  "collisionCells": 585,
+  "walkableTriangles": 2,
+  "groundGapGuardActive": true,
+  "offlineRouteVerifiedAgainstLoadedTriangles": true,
+  "actualPortalEndpointsCertified": false,
+  "deviceCertified": false
+ },
+ "lights": 3,
+ "eye": [
+  0,
+  1.6,
+  0
+ ],
+ "shell": null,
+ "errors": [],
+ "models": [
+  {
+   "idx": 0,
+   "meshes": 1,
+   "textured": true,
+   "solid": 1,
+   "materials": [
+    "MeshStandardMaterial"
+   ],
+   "min": [
+    -12.4,
+    0,
+    -6.43
+   ],
+   "max": [
+    -7,
+    2.4,
+    -1.57
+   ],
+   "placement": {
+    "source": "staar-scene-v1",
+    "world": "wellbeing",
+    "session": "guardian-local-wellbeing",
+    "type": "exact-room-visual",
+    "room": "wellbeing",
+    "idx": 0,
+    "clearOfPicture": true,
+    "slid": 6,
+    "at": [
+     -9.7,
+     -4
+    ],
+    "triangles": 29152,
+    "size": [
+     5.4,
+     2.4,
+     4.86
+    ]
+   },
+   "grounded": true,
+   "turned": {
+    "shot": "/home/claude/work01/evidence/b265_arch/wellbeing_m0_turned.png",
+    "screenBox": [
+     361,
+     204,
+     604,
+     347
+    ],
+    "areaPct": 6.7,
+    "meanLum": 67,
+    "lumSD": 61.6,
+    "coloredPct": 8.9
+   },
+   "walking": {
+    "shot": "/home/claude/work01/evidence/b265_arch/wellbeing_m0_walking.png",
+    "screenBox": [
+     326,
+     178,
+     642,
+     382
+    ],
+    "areaPct": 12.4,
+    "meanLum": 66.7,
+    "lumSD": 59.4,
+    "coloredPct": 9.5
+   },
+   "visibleWhenWalking": true,
+   "lit": true
+  }
+ ]
+}

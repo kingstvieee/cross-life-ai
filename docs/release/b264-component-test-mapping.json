@@ -1,0 +1,11 @@
+{
+ "schema": "b264-component-test-mapping/1",
+ "rows_with_implementation": 94,
+ "by_status": {
+  "exercised by passing tests (not certified)": 94
+ },
+ "test_files_run": 10,
+ "test_files_passing": 10,
+ "certified": 0,
+ "note": "Rows with no recovered definition (711 without implementation files) are unchanged. 'exercised' is not certification."
+}

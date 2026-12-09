@@ -95,6 +95,7 @@ credentials.json
 /.easignore
 # Build 127 private locked-room assets and generated iOS loader.
 /frontend/scene-src/assets/build127-private/
+/frontend/scene-src/assets/guardian-v2/
 /frontend/src/build127-assets.ios.ts
 
 # Locked interior review binaries and visual evidence stay private.

@@ -1,0 +1,62 @@
+{
+ "relationships": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 98,
+  "movedMetres": 8.91,
+  "minClearanceM": 0.3731,
+  "offFloorSamples": 0,
+  "blockedSteps": 26,
+  "stopsAtASolid": 12,
+  "stopsAtTheGuardian": 14,
+  "minGuardianDistanceM": 1.576,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.893513990604907,
+  "guardianStands": "in the picture",
+  "openingWithGuardian": {
+   "ssim": 0.9297,
+   "meanDeltaE2000": 2.8,
+   "edgeCorrelation": 0.9304,
+   "colourHistogramOverlap": 0.9453
+  },
+  "guardianSpot": [
+   -0.03,
+   -0.0,
+   -2.95
+  ],
+  "homeView": {
+   "ssim": 0.9884,
+   "meanDeltaE2000": 0.6,
+   "edgeCorrelation": 0.9834,
+   "colourHistogramOverlap": 0.9869
+  },
+  "solidTriangles": 62,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Dating & Connections",
+   "Games & Play",
+   "Relationship Advice",
+   "Date Nights & Events",
+   "Meet Other Couples",
+   "VIP Exclusive",
+   "Draft a message in my voice",
+   "Plan time with someone",
+   "Prepare a difficult conversation"
+  ]
+ }
+}

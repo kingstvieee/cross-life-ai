@@ -136,6 +136,20 @@ workflows:
           mkdir -p frontend/scene-src/assets/private-guardian-qa
           openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 -in private-encrypted/guardian-b252.glb.enc -out frontend/scene-src/assets/private-guardian-qa/guardian-b250-iphone-qa.glb -pass env:STAAR_B252_KEY
           echo '057099cac71e04d6e1282b23fb52c9d593b8c1a4e055309254ca1f5609a42134  frontend/scene-src/assets/private-guardian-qa/guardian-b250-iphone-qa.glb' | shasum -a 256 -c -
+      - name: Unlock Guardian v2 pearl-gold when its key is configured
+        script: |
+          set -euo pipefail
+          umask 077
+          if [ -z "${STAAR_GUARDIAN_V2_KEY:-}" ]; then
+            echo 'Guardian v2 key not configured: the hub keeps the B255 winged Guardian.'
+            exit 0
+          fi
+          target=frontend/scene-src/assets/guardian-v2/guardian-v2-pearl-gold.glb
+          mkdir -p "$(dirname "$target")"
+          openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 \
+            -in private-encrypted/guardian-v2-pearl-gold.glb.enc -out "$target" -pass env:STAAR_GUARDIAN_V2_KEY
+          echo "d57d05c0bef7322a4e2fa786664d8a9c8ab0161985039d42aa02ecccf254f491  $target" | shasum -a 256 -c -
+          echo 'Guardian v2 pearl-gold staged for internal review (no visemes; face not owner-verified).'
       - name: Stage exact Build 127 private rooms and Guardian
         script: |
           set -euo pipefail

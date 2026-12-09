@@ -1,7 +1,14 @@
 import os
+import sys
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
+
+# B265: several Guardian suites import `backend.<module>`; the repository root must be importable wherever pytest starts.
+_REPO_ROOT=str(Path(__file__).resolve().parents[2])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0,_REPO_ROOT)
 
 
 NETWORK_SMOKE_TESTS = {

@@ -1,0 +1,850 @@
+{
+ "schema": "staar-room-control-registry-v1",
+ "generatedFrom": "frontend/scene-src/worlds.js EXACT_ROOMS",
+ "note": "Only the controls listed are interactive. Other tiles painted in a room picture are artwork until a later build gives them a real capability.",
+ "rooms": [
+  {
+   "room": "diggitstaar",
+   "name": "DIGGITSTAAR",
+   "world": "diggitstaar",
+   "variant": "realm",
+   "picturedControls": [
+    {
+     "id": "diggitstaar.picture.gmail-connect",
+     "label": "Gmail Connect",
+     "action": "tool:gmail",
+     "destination": "/studio-tools?tool=gmail",
+     "layer": "gmail",
+     "rectPx": [
+      56,
+      96,
+      236,
+      408
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.generate-video",
+     "label": "Generate Video",
+     "action": "tool:video",
+     "destination": "/studio-tools?tool=video",
+     "layer": "ai",
+     "rectPx": [
+      250,
+      212,
+      336,
+      296
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.generate-images",
+     "label": "Generate Images",
+     "action": "tool:images",
+     "destination": "/studio-tools?tool=images",
+     "layer": "ai",
+     "rectPx": [
+      341,
+      214,
+      411,
+      296
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.write-scripts",
+     "label": "Write Scripts",
+     "action": "tool:scripts",
+     "destination": "/studio-tools?tool=scripts",
+     "layer": "ai",
+     "rectPx": [
+      414,
+      220,
+      478,
+      296
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.voice-and-narration",
+     "label": "Voice & Narration",
+     "action": "tool:voice",
+     "destination": "/studio-tools?tool=voice",
+     "layer": "ai",
+     "rectPx": [
+      250,
+      304,
+      336,
+      390
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.design-and-brand",
+     "label": "Design & Brand",
+     "action": "tool:brand",
+     "destination": "/studio-tools?tool=brand",
+     "layer": "ai",
+     "rectPx": [
+      341,
+      304,
+      411,
+      390
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.campaign-builder",
+     "label": "Campaign Builder",
+     "action": "tool:campaign",
+     "destination": "/studio-tools?tool=campaign",
+     "layer": "ai",
+     "rectPx": [
+      414,
+      304,
+      479,
+      392
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.edit-and-animate",
+     "label": "Edit & Animate",
+     "action": "tool:editor",
+     "destination": "/studio-tools?tool=editor",
+     "layer": "editor",
+     "rectPx": [
+      488,
+      188,
+      800,
+      420
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.project-workflow",
+     "label": "Project Workflow",
+     "action": "tool:workflow",
+     "destination": "/studio-tools?tool=workflow",
+     "layer": "workflow",
+     "rectPx": [
+      810,
+      168,
+      986,
+      402
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.leads-and-opportunities",
+     "label": "Leads & Opportunities",
+     "action": "tool:leads",
+     "destination": "/studio-tools?tool=leads",
+     "layer": "leads",
+     "rectPx": [
+      994,
+      122,
+      1226,
+      308
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.tools-and-integrations",
+     "label": "Tools & Integrations",
+     "action": "tool:integrations",
+     "destination": "/studio-tools?tool=integrations",
+     "layer": "tools",
+     "rectPx": [
+      994,
+      316,
+      1230,
+      462
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.dashboard",
+     "label": "Dashboard",
+     "action": "tool:dashboard",
+     "destination": "/studio-tools?tool=dashboard",
+     "layer": "nav",
+     "rectPx": [
+      334,
+      438,
+      428,
+      506
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.projects",
+     "label": "Projects",
+     "action": "tool:projects",
+     "destination": "/studio-tools?tool=projects",
+     "layer": "nav",
+     "rectPx": [
+      431,
+      438,
+      506,
+      506
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.workload",
+     "label": "Workload",
+     "action": "tool:workload",
+     "destination": "/studio-tools?tool=workload",
+     "layer": "nav",
+     "rectPx": [
+      509,
+      438,
+      586,
+      506
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.calendar",
+     "label": "Calendar",
+     "action": "tool:calendar",
+     "destination": "/studio-tools?tool=calendar",
+     "layer": "nav",
+     "rectPx": [
+      589,
+      438,
+      661,
+      506
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.assets",
+     "label": "Assets",
+     "action": "tool:assets",
+     "destination": "/studio-tools?tool=assets",
+     "layer": "nav",
+     "rectPx": [
+      664,
+      438,
+      740,
+      506
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.analytics",
+     "label": "Analytics",
+     "action": "tool:analytics",
+     "destination": "/studio-tools?tool=analytics",
+     "layer": "nav",
+     "rectPx": [
+      743,
+      438,
+      813,
+      506
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.team",
+     "label": "Team",
+     "action": "tool:team",
+     "destination": "/studio-tools?tool=team",
+     "layer": "nav",
+     "rectPx": [
+      815,
+      438,
+      897,
+      506
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.diggitstaar-studio-portal",
+     "label": "DIGGITSTAAR Studio Portal",
+     "action": "tool:dashboard",
+     "destination": "/studio-tools?tool=dashboard",
+     "layer": "tablet",
+     "rectPx": [
+      12,
+      444,
+      244,
+      594
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    },
+    {
+     "id": "diggitstaar.picture.visit-diggitstaar-com",
+     "label": "Visit DIGGITSTAAR.com",
+     "action": "tool:website",
+     "destination": "/studio-tools?tool=website",
+     "layer": "visit",
+     "rectPx": [
+      1058,
+      474,
+      1246,
+      586
+     ],
+     "gridPx": [
+      1250,
+      703
+     ]
+    }
+   ],
+   "barControls": [],
+   "interactiveControlCount": 20
+  },
+  {
+   "room": "home",
+   "name": "STAAR Hub / Residence",
+   "world": "home",
+   "variant": "realm",
+   "picturedControls": [
+    {
+     "id": "home.picture.my-residence",
+     "label": "My Residence",
+     "action": "tool:rooms",
+     "destination": "/residence-tools?tool=rooms",
+     "layer": "top",
+     "rectPx": [
+      405,
+      105,
+      590,
+      188
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    },
+    {
+     "id": "home.picture.smart-controls",
+     "label": "Smart Controls",
+     "action": "tool:devices",
+     "destination": "/residence-tools?tool=devices",
+     "layer": "top",
+     "rectPx": [
+      592,
+      120,
+      772,
+      194
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    },
+    {
+     "id": "home.picture.security",
+     "label": "Security",
+     "action": "tool:security",
+     "destination": "/residence-tools?tool=security",
+     "layer": "top",
+     "rectPx": [
+      775,
+      122,
+      932,
+      198
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    },
+    {
+     "id": "home.picture.automations",
+     "label": "Automations",
+     "action": "tool:scenes",
+     "destination": "/residence-tools?tool=scenes",
+     "layer": "top",
+     "rectPx": [
+      935,
+      118,
+      1097,
+      194
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    },
+    {
+     "id": "home.picture.settings",
+     "label": "Settings",
+     "action": "tool:settings",
+     "destination": "/residence-tools?tool=settings",
+     "layer": "top",
+     "rectPx": [
+      1100,
+      108,
+      1270,
+      184
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    },
+    {
+     "id": "home.picture.your-residence",
+     "label": "Your Residence",
+     "action": "tool:status",
+     "destination": "/residence-tools?tool=status",
+     "layer": "residence",
+     "rectPx": [
+      82,
+      242,
+      355,
+      545
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    },
+    {
+     "id": "home.picture.guardian",
+     "label": "Guardian",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)",
+     "layer": "guardian",
+     "rectPx": [
+      60,
+      585,
+      480,
+      715
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    },
+    {
+     "id": "home.picture.explore-rooms",
+     "label": "Explore Rooms",
+     "action": "tool:rooms",
+     "destination": "/residence-tools?tool=rooms",
+     "layer": "floor",
+     "rectPx": [
+      468,
+      702,
+      584,
+      862
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    },
+    {
+     "id": "home.picture.control-devices",
+     "label": "Control Devices",
+     "action": "tool:devices",
+     "destination": "/residence-tools?tool=devices",
+     "layer": "floor",
+     "rectPx": [
+      624,
+      702,
+      740,
+      862
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    },
+    {
+     "id": "home.picture.security-center",
+     "label": "Security Center",
+     "action": "tool:security",
+     "destination": "/residence-tools?tool=security",
+     "layer": "floor",
+     "rectPx": [
+      779,
+      702,
+      895,
+      862
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    },
+    {
+     "id": "home.picture.daily-scenes",
+     "label": "Daily Scenes",
+     "action": "tool:scenes",
+     "destination": "/residence-tools?tool=scenes",
+     "layer": "floor",
+     "rectPx": [
+      933,
+      702,
+      1050,
+      862
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    },
+    {
+     "id": "home.picture.more",
+     "label": "More…",
+     "action": "tool:more",
+     "destination": "/residence-tools?tool=more",
+     "layer": "floor",
+     "rectPx": [
+      1088,
+      702,
+      1204,
+      856
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    }
+   ],
+   "barControls": [
+    {
+     "id": "home.bar.set-up-my-rooms-and-routines",
+     "label": "Set up my rooms and routines",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)"
+    },
+    {
+     "id": "home.bar.plan-my-connected-home",
+     "label": "Plan my connected home",
+     "action": "conversation:1",
+     "destination": "/chat (room conversation 2)"
+    },
+    {
+     "id": "home.bar.organize-meals-and-household-tasks",
+     "label": "Organize meals and household tasks",
+     "action": "conversation:2",
+     "destination": "/chat (room conversation 3)"
+    }
+   ],
+   "interactiveControlCount": 15
+  },
+  {
+   "room": "creativity",
+   "name": "STAAR Dreams",
+   "world": "creativity",
+   "variant": "realm",
+   "picturedControls": [
+    {
+     "id": "creativity.picture.guardian",
+     "label": "Guardian",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)",
+     "layer": "bar",
+     "rectPx": [
+      370,
+      865,
+      1210,
+      925
+     ],
+     "gridPx": [
+      1672,
+      941
+     ]
+    }
+   ],
+   "barControls": [
+    {
+     "id": "creativity.bar.develop-a-creative-brief",
+     "label": "Develop a creative brief",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)"
+    },
+    {
+     "id": "creativity.bar.plan-a-content-series",
+     "label": "Plan a content series",
+     "action": "conversation:1",
+     "destination": "/chat (room conversation 2)"
+    },
+    {
+     "id": "creativity.bar.shape-a-new-project",
+     "label": "Shape a new project",
+     "action": "conversation:2",
+     "destination": "/chat (room conversation 3)"
+    }
+   ],
+   "interactiveControlCount": 4
+  },
+  {
+   "room": "wellbeing",
+   "name": "STAAR Health",
+   "world": "wellbeing",
+   "variant": "realm",
+   "picturedControls": [
+    {
+     "id": "wellbeing.picture.guardian",
+     "label": "Guardian",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)",
+     "layer": "bar",
+     "rectPx": [
+      255,
+      845,
+      1230,
+      900
+     ],
+     "gridPx": [
+      1671,
+      941
+     ]
+    }
+   ],
+   "barControls": [
+    {
+     "id": "wellbeing.bar.plan-movement-and-recovery",
+     "label": "Plan movement and recovery",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)"
+    },
+    {
+     "id": "wellbeing.bar.build-a-better-sleep-routine",
+     "label": "Build a better sleep routine",
+     "action": "conversation:1",
+     "destination": "/chat (room conversation 2)"
+    },
+    {
+     "id": "wellbeing.bar.prepare-questions-for-an-appointment",
+     "label": "Prepare questions for an appointment",
+     "action": "conversation:2",
+     "destination": "/chat (room conversation 3)"
+    }
+   ],
+   "interactiveControlCount": 4
+  },
+  {
+   "room": "relationships",
+   "name": "STAAR Love Lounge",
+   "world": "relationships",
+   "variant": "realm",
+   "picturedControls": [],
+   "barControls": [
+    {
+     "id": "relationships.bar.draft-a-message-in-my-voice",
+     "label": "Draft a message in my voice",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)"
+    },
+    {
+     "id": "relationships.bar.plan-time-with-someone",
+     "label": "Plan time with someone",
+     "action": "conversation:1",
+     "destination": "/chat (room conversation 2)"
+    },
+    {
+     "id": "relationships.bar.prepare-a-difficult-conversation",
+     "label": "Prepare a difficult conversation",
+     "action": "conversation:2",
+     "destination": "/chat (room conversation 3)"
+    }
+   ],
+   "interactiveControlCount": 3
+  },
+  {
+   "room": "relationships-singles",
+   "name": "STAAR Singles Realm",
+   "world": "relationships",
+   "variant": "singles",
+   "picturedControls": [],
+   "barControls": [
+    {
+     "id": "relationships-singles.bar.draft-a-message-in-my-voice",
+     "label": "Draft a message in my voice",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)"
+    },
+    {
+     "id": "relationships-singles.bar.plan-time-with-someone",
+     "label": "Plan time with someone",
+     "action": "conversation:1",
+     "destination": "/chat (room conversation 2)"
+    },
+    {
+     "id": "relationships-singles.bar.prepare-a-difficult-conversation",
+     "label": "Prepare a difficult conversation",
+     "action": "conversation:2",
+     "destination": "/chat (room conversation 3)"
+    }
+   ],
+   "interactiveControlCount": 3
+  },
+  {
+   "room": "events",
+   "name": "STAAR Community",
+   "world": "events",
+   "variant": "realm",
+   "picturedControls": [],
+   "barControls": [
+    {
+     "id": "events.bar.plan-a-gathering",
+     "label": "Plan a gathering",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)"
+    },
+    {
+     "id": "events.bar.find-community-activities-to-research",
+     "label": "Find community activities to research",
+     "action": "conversation:1",
+     "destination": "/chat (room conversation 2)"
+    },
+    {
+     "id": "events.bar.prepare-an-event-checklist",
+     "label": "Prepare an event checklist",
+     "action": "conversation:2",
+     "destination": "/chat (room conversation 3)"
+    }
+   ],
+   "interactiveControlCount": 3
+  },
+  {
+   "room": "style",
+   "name": "STAAR Style",
+   "world": "style",
+   "variant": "realm",
+   "picturedControls": [],
+   "barControls": [
+    {
+     "id": "style.bar.style-a-rising-staarform-look",
+     "label": "Style a RISING STAARFORM look",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)"
+    },
+    {
+     "id": "style.bar.build-an-outfit-from-my-wardrobe",
+     "label": "Build an outfit from my wardrobe",
+     "action": "conversation:1",
+     "destination": "/chat (room conversation 2)"
+    },
+    {
+     "id": "style.bar.compare-brands-for-an-occasion",
+     "label": "Compare brands for an occasion",
+     "action": "conversation:2",
+     "destination": "/chat (room conversation 3)"
+    }
+   ],
+   "interactiveControlCount": 3
+  },
+  {
+   "room": "staarverse",
+   "name": "STARVERSE",
+   "world": "staarverse",
+   "variant": "realm",
+   "picturedControls": [],
+   "barControls": [
+    {
+     "id": "staarverse.bar.explore-the-starverse-universe",
+     "label": "Explore the STARVERSE universe",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)"
+    },
+    {
+     "id": "staarverse.bar.design-a-character-and-mission",
+     "label": "Design a character and mission",
+     "action": "conversation:1",
+     "destination": "/chat (room conversation 2)"
+    },
+    {
+     "id": "staarverse.bar.plan-a-cooperative-game-session",
+     "label": "Plan a cooperative game session",
+     "action": "conversation:2",
+     "destination": "/chat (room conversation 3)"
+    }
+   ],
+   "interactiveControlCount": 3
+  },
+  {
+   "room": "staarsonic",
+   "name": "STAARSONIC",
+   "world": "staarsonic",
+   "variant": "realm",
+   "picturedControls": [],
+   "barControls": [
+    {
+     "id": "staarsonic.bar.build-a-playlist-brief",
+     "label": "Build a playlist brief",
+     "action": "conversation:0",
+     "destination": "/chat (room conversation 1)"
+    },
+    {
+     "id": "staarsonic.bar.plan-a-music-release",
+     "label": "Plan a music release",
+     "action": "conversation:1",
+     "destination": "/chat (room conversation 2)"
+    },
+    {
+     "id": "staarsonic.bar.find-music-for-my-mood",
+     "label": "Find music for my mood",
+     "action": "conversation:2",
+     "destination": "/chat (room conversation 3)"
+    }
+   ],
+   "interactiveControlCount": 3
+  }
+ ]
+}

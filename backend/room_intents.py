@@ -1,0 +1,45 @@
+"""B265: how Guardian recognises the tools added in B265 (intent phrases) and which inputs each needs (names only).
+guardian_orchestrator merges these into INTENTS / FIELDS; test_guardian_b265 checks every registered tool has both."""
+I = {
+ "wellbeing/get_help_now": (["get help now", "i need help", "crisis line", "who do i call"], []), "wellbeing/appointment": (["book an appointment", "doctor appointment", "appointment with"], ["title", "with", "start"]),
+ "wellbeing/prescription_refill": (["refill", "prescription run out", "running out of my medication"], ["name", "quantity", "per_day", "started"]), "wellbeing/lab_record": (["lab result", "blood test", "record my result"], ["test", "value", "unit", "date", "ref_low", "ref_high"]),
+ "wellbeing/health_dictionary": (["what does", "define", "medical term", "health dictionary"], ["term"]), "wellbeing/first_aid": (["first aid", "nosebleed", "burn", "sprain", "choking"], ["situation"]),
+ "wellbeing/specialist_prep": (["specialist", "prepare for my appointment", "questions for my doctor"], ["specialty", "reason"]), "wellbeing/prevention_checklist": (["prevention", "screening", "check-up due", "longevity"], ["items"]),
+ "wellbeing/physio_routine": (["physio", "stretch", "neck pain", "back pain", "mobility"], ["area"]), "wellbeing/meal_plan": (["meal plan", "what should i eat", "nutrition plan"], []),
+ "wellbeing/skin_routine": (["skin care", "skincare", "skin routine"], ["skin_type"]), "wellbeing/session_prep": (["therapy session", "counselling session", "prepare for therapy"], ["topics"]),
+ "wellbeing/health_dashboard": (["health dashboard", "my health summary"], []),
+ "style/look_builder": (["build a look", "style a look", "look builder"], ["formality"]), "style/fit_lab": (["what size", "fit lab", "hem", "tailoring"], ["garment"]),
+ "style/price_compare": (["compare prices", "price compare", "best price", "cheapest"], ["item", "offers"]), "style/wishlist_add": (["wishlist", "add to my wishlist"], ["collection", "item"]),
+ "style/order_track": (["track my order", "where is my order", "order tracking"], ["order_id", "store", "ordered", "promised_days"]), "style/shopping_list": (["shopping list", "what should i buy"], ["budget_cad"]),
+ "style/grooming_plan": (["grooming", "haircut due", "barber"], ["services"]),
+ "events/ticket_budget": (["ticket budget", "cost of tickets", "tickets for"], ["event", "tickets", "face_price"]), "events/gta_trip": (["how long to get to", "trip to", "drive to", "commute"], ["from", "to", "depart"]),
+ "events/volunteer_log": (["volunteer", "log my hours", "give back"], ["org", "date", "hours"]), "events/mentorship_plan": (["mentor", "mentorship", "career support"], ["goal", "mentor_role", "start"]),
+ "events/group_plan": (["group plan", "meetup", "interest group", "friends group"], ["name", "members", "start"]),
+ "relationships/conversation_deck": (["conversation starters", "questions to ask", "conversation cards"], []), "relationships/date_night_plan": (["plan a date night", "date night plan", "evening plan"], ["budget_cad", "start"]),
+ "relationships/relationship_reflect": (["relationship advice", "reflect on", "how do i bring up"], ["topic", "situation"]),
+ "singles/night_plan": (["night out", "plan my night", "nightlife"], ["venue", "start", "end", "budget_cad", "ride_home"]), "singles/trivia": (["trivia", "quiz me"], []),
+ "singles/solo_plan": (["solo", "by myself", "on my own"], ["hours", "budget_cad", "energy"]), "singles/relationship_reflect": (["real talk", "dating advice", "reflect on"], ["topic", "situation"]),
+ "singles/conversation_deck": (["conversation starters", "first date questions"], []),
+ "creativity/shot_list": (["shot list", "storyboard"], ["title", "shots"]), "creativity/palette_forge": (["colour palette", "color palette", "palette"], ["base"]),
+ "creativity/model_budget": (["triangle budget", "poly count", "model budget", "texture size"], ["target", "triangles", "texture_px"]), "creativity/prompt_builder": (["image prompt", "write a prompt", "prompt builder"], ["subject"]),
+ "creativity/script_format": (["format my script", "screenplay", "slugline"], ["heading", "time", "dialogue"]), "creativity/chapter_plan": (["chapter plan", "word count plan", "writing schedule"], ["target_words", "chapters", "start", "deadline"]),
+ "creativity/world_bible": (["world bible", "worldbuilding", "world building"], ["name"]), "creativity/story_arcs": (["story arc", "plot structure", "three act"], ["title"]),
+ "creativity/project_version": (["new version", "version my project", "final render"], ["project", "version"]), "creativity/asset_register": (["register an asset", "asset licence", "asset license"], ["name", "kind", "license"]),
+ "creativity/edit_timecode": (["timecode", "edit decision", "clip duration"], ["clips"]), "creativity/vfx_breakdown": (["vfx", "effects breakdown"], ["shots"]),
+ "staarverse/quest_outline": (["quest", "campaign missions", "mission outline"], ["title"]), "staarverse/match_setup": (["balance teams", "match setup", "team split"], ["players"]),
+ "staarverse/race_setup": (["race setup", "car stats", "lap time"], ["speed", "handling", "acceleration", "grip"]), "staarverse/level_plan": (["level plan", "difficulty curve", "level design"], ["title", "length_min", "curve"]),
+ "staarverse/game_backlog": (["game backlog", "what to play next", "games to finish"], ["hours_per_week", "games"]),
+ "staarsonic/vocal_session": (["vocal warm up", "vocal session", "warm up my voice"], []), "staarsonic/beat_grid": (["beat grid", "swing", "drum pattern"], ["bpm"]),
+ "staarsonic/playlist_builder": (["build a playlist order", "playlist order", "sequence my tracks"], ["tracks"]), "staarsonic/mix_check": (["loudness", "lufs", "mix check", "true peak"], ["lufs", "true_peak_db", "platform"]),
+ "staarsonic/shot_list": (["music video shot list", "video shot list"], ["title", "shots"]), "staarsonic/live_setlist": (["setlist", "live set"], ["slot_minutes", "songs"]),
+ "work/shift_check": (["check my shifts", "shift overlap", "shift clash"], ["shifts"]), "work/pay_estimate": (["pay estimate", "how much will i earn", "overtime pay"], ["hourly_cad", "weeks"]),
+ "work/task_triage": (["triage my tasks", "prioritize my tasks", "what first"], ["tasks"]), "work/hst_set_aside": (["hst", "set aside for tax", "sales tax"], ["amount_cad"]),
+ "work/meeting_prep": (["meeting agenda", "prepare a meeting", "meeting prep"], ["title", "minutes", "topics"]),
+ "diggitstaar/script_draft": (["short-form script", "video script", "script draft"], ["title", "platform", "duration"]), "diggitstaar/video_quote": (["quote a client", "video quote", "price the videos"], ["videos", "price_each_cad", "hours_each"]),
+ "diggitstaar/content_calendar": (["content calendar", "posting schedule"], ["videos_per_week", "weeks", "start"]), "diggitstaar/lead_followup": (["follow up with leads", "lead follow-up", "overdue leads"], ["leads"]),
+ "diggitstaar/delivery_spec": (["delivery spec", "export size", "video dimensions"], ["platform"]),
+}
+PORTAL_ADD = {"work": "Work", "diggitstaar": "Diggitstaar"}
+# singles shares two tools with relationships
+I["singles/date_ideas"] = I.get("singles/date_ideas", (["date idea", "date night"], ["budget_cad", "energy"]))
+I["singles/thoughtful_draft"] = (["draft a message", "thank you note", "boundary message"], ["kind", "to", "detail"])

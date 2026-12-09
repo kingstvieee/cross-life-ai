@@ -24,3 +24,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+## Depth Anything V2 (Small)
+
+`room-relief.json` holds relative depth measured once, offline, from each approved room master with Depth Anything V2
+Small (ONNX export: onnx-community/depth-anything-v2-small). The model itself is not shipped; only its output for these
+pictures. Depth Anything V2 Small is licensed under the Apache License 2.0 (the Base and Large variants are not, and were
+not used). Copyright the Depth Anything V2 authors (L. Yang et al., 2024).

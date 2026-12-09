@@ -304,9 +304,80 @@ def test_canva_does_not_connect_when_provider_readback_has_wrong_shape(monkeypat
 def test_microsoft_graph_utc_instant():
     from provider_connections import event_summary
     event = event_summary("microsoft", {"id":"1", "subject":"Meeting", "start":{"dateTime":"2026-12-03T15:00:00.0000000", "timeZone":"UTC"}, "end":{"dateTime":"2026-12-03T16:00:00", "timeZone":"UTC"}})
-    assert event["start"] == "2026-12-03T15:00:00+00:00"
-    assert event["end"] == "2026-12-03T16:00:00+00:00"
+    assert event["start"] == "2026-12-03T15:00:00Z"
+    assert event["end"] == "2026-12-03T16:00:00Z"
 
 def test_microsoft_unknown_zone_fails_closed():
     from provider_connections import graph_instant
     assert graph_instant({"dateTime":"2026-12-03T15:00:00", "timeZone":"Eastern Standard Time"}) is None
+
+def test_microsoft_graph_times_become_unambiguous_instants():
+    from provider_connections import event_summary, graph_instant
+    # Graph's real calendarView shape: no offset in the string, the zone in a separate field
+    item = {'id': 'm1', 'subject': 'Stand-up', 'start': {'dateTime': '2026-12-04T14:00:00.0000000', 'timeZone': 'UTC'},
+            'end': {'dateTime': '2026-12-04T14:30:00.0000000', 'timeZone': 'UTC'}}
+    assert event_summary('microsoft', item) == {'id': 'm1', 'title': 'Stand-up', 'start': '2026-12-04T14:00:00Z', 'end': '2026-12-04T14:30:00Z'}
+    # a zone we did not ask for, or garbage, is never guessed
+    assert graph_instant({'dateTime': '2026-12-04T09:00:00.0000000', 'timeZone': 'Eastern Standard Time'}) is None
+    assert graph_instant({'dateTime': 'tomorrow', 'timeZone': 'UTC'}) is None
+    assert graph_instant(None) is None
+    # Google keeps its own offset / all-day date untouched
+    g = event_summary('google', {'id': 'g', 'summary': 'Day off', 'start': {'date': '2026-12-05'}, 'end': {'date': '2026-12-06'}})
+    assert g['start'] == '2026-12-05' and g['end'] == '2026-12-06'
+
+
+def test_gmail_connect_reads_label_counts_only(monkeypatch):
+    """B258 DIGGITSTAAR Gmail Connect: the non-sensitive label scope, the shared Google app, and label counts only."""
+    labels = {'labels': [{'id': 'INBOX', 'name': 'INBOX', 'type': 'system'}, {'id': 'Label_1', 'name': 'Client Requests', 'type': 'user'},
+                         {'id': 'Label_2', 'name': 'DIGGITSTAAR/Projects & Briefs', 'type': 'user'}, {'id': 'Label_3', 'name': 'collaborations', 'type': 'user'},
+                         {'id': 'Label_9', 'name': 'Receipts', 'type': 'user'}]}
+    details = {'INBOX': {'id': 'INBOX', 'messagesTotal': 2340, 'messagesUnread': 128, 'snippet': 'private message text'},
+               'Label_1': {'id': 'Label_1', 'messagesTotal': 24, 'messagesUnread': 3}, 'Label_2': {'id': 'Label_2', 'messagesTotal': 16, 'messagesUnread': 0},
+               'Label_3': {'id': 'Label_3', 'messagesTotal': 7, 'messagesUnread': 1}}
+    client, db, requests = make(monkeypatch, calendar_payload=labels)
+    auth = {'Authorization': 'Bearer alice'}
+    flow, params = begin(client, 'gmail')
+    assert params['scope'] == ['https://www.googleapis.com/auth/gmail.labels']
+    assert params['client_id'] == ['test-id'] and params['access_type'] == ['offline'] and params['include_granted_scopes'] == ['false']
+    assert params['redirect_uri'] == ['https://hub.example.test/api/connections/gmail/callback']
+    callback = client.get('/api/connections/gmail/callback', params={'state': params['state'][0], 'code': 'approved'})
+    assert callback.status_code == 200 and 'Gmail permission received' in callback.text
+    assert str(requests[-1].url) == 'https://oauth2.googleapis.com/token'
+    connected = client.post('/api/connections/gmail/finish/' + flow['flow'], headers=auth)
+    assert connected.json() == {'connected': True, 'capability': 'mail_label_counts_read_only', 'readback_verified': True}
+    assert str(requests[-1].url) == 'https://gmail.googleapis.com/gmail/v1/users/me/labels'
+    # label details: answer per label id from the table above
+    real = httpx.AsyncClient
+    def detail(req):
+        requests.append(req)
+        if req.url.path.endswith('/labels'): return httpx.Response(200, json=labels)
+        return httpx.Response(200, json=details[req.url.path.rsplit('/', 1)[1]])
+    app = FastAPI()
+    async def account(a):
+        if a != 'Bearer alice': raise HTTPException(403, 'real_account_required')
+        return {'user_id': 'alice'}
+    app.include_router(build_provider_router(db=db, require_account_user=account, limiter=lambda *a: None, http_client=lambda: real(transport=httpx.MockTransport(detail))), prefix='/api')
+    read = TestClient(app).get('/api/connections/gmail/labels', headers=auth)
+    assert read.status_code == 200, read.text
+    body = read.json()
+    assert body['message_content_read'] is False
+    assert [(r['name'], r['found'], r['messages_total'], r['messages_unread']) for r in body['labels']] == [
+        ('Inbox', True, 2340, 128), ('Client Requests', True, 24, 3), ('Projects & Briefs', True, 16, 0), ('Collaborations', True, 7, 1), ('Opportunities', False, 0, 0)]
+    assert 'private message text' not in read.text and 'Receipts' not in read.text and 'private-provider-token' not in read.text
+    assert all(r.method == 'GET' for r in requests[-5:]) and 'Label_9' not in str([str(r.url) for r in requests])
+    assert client.get('/api/connections/gmail/calendar', headers=auth).status_code == 404
+    status = {p['id']: p for p in client.get('/api/connections', headers=auth).json()}
+    assert status['gmail']['connected'] is True and status['gmail']['capability'] == 'mail_label_counts_read_only'
+
+
+def test_gmail_revoked_or_malformed_labels_fail_closed(monkeypatch):
+    client, db, _ = make(monkeypatch, calendar_payload={'labels': [{'id': 'INBOX'}]})
+    flow, params = begin(client, 'gmail')
+    assert client.get('/api/connections/gmail/callback', params={'state': params['state'][0], 'code': 'approved'}).status_code == 200
+    assert client.post('/api/connections/gmail/finish/' + flow['flow'], headers={'Authorization': 'Bearer alice'}).status_code == 502
+    assert not db.provider_connections.docs
+    client, db, _ = make(monkeypatch, calendar_status=401, calendar_payload={'error': 'invalid_token'})
+    flow, params = begin(client, 'gmail')
+    assert client.get('/api/connections/gmail/callback', params={'state': params['state'][0], 'code': 'approved'}).status_code == 200
+    assert client.post('/api/connections/gmail/finish/' + flow['flow'], headers={'Authorization': 'Bearer alice'}).status_code == 409
+    assert not db.provider_connections.docs

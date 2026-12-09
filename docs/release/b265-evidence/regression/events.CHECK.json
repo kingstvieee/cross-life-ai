@@ -1,0 +1,69 @@
+{
+ "events": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 122,
+  "movedMetres": 11.88,
+  "minClearanceM": 0.3731,
+  "offFloorSamples": 0,
+  "blockedSteps": 26,
+  "stopsAtASolid": 7,
+  "stopsAtTheGuardian": 19,
+  "minGuardianDistanceM": 1.59,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.8947566063882726,
+  "guardianStands": "in the picture",
+  "openingWithGuardian": {
+   "ssim": 0.9672,
+   "meanDeltaE2000": 1.33,
+   "edgeCorrelation": 0.9679,
+   "colourHistogramOverlap": 0.9705
+  },
+  "guardianSpot": [
+   -0.03,
+   -0.0,
+   -4.45
+  ],
+  "homeView": {
+   "ssim": 0.9906,
+   "meanDeltaE2000": 0.54,
+   "edgeCorrelation": 0.9888,
+   "colourHistogramOverlap": 0.983
+  },
+  "solidTriangles": 48,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Events & Tickets",
+   "Community Events & Meetups",
+   "Volunteering & Give Back",
+   "Mentorship & Career Support",
+   "LGBTQ+ Spaces & Resources",
+   "Culture & Festivals",
+   "Local Organizations & City Programs",
+   "Friends & Interest Groups",
+   "Brampton",
+   "Mississauga",
+   "Scarborough",
+   "Yorkdale",
+   "Toronto (Downtown)",
+   "Plan a gathering",
+   "Find community activities to research",
+   "Prepare an event checklist"
+  ]
+ }
+}

@@ -303,7 +303,7 @@ export function JudgeDemo({ open, memoryConsented, onClose, onStage, onFinish }:
             <GuardianCharacter state="speaking" mood="focused" portalMode="hub" size={132} />
             <Text style={styles.gateKicker}>LIVE JUDGE EXPERIENCE</Text>
             <Text style={styles.gateTitle}>The Guardian will guide the entire situation.</Text>
-            <Text style={styles.gateCopy}>Follow the Guardian's voice or on-screen transcript as the actions unfold. The demo continues even when voice is unavailable.</Text>
+            <Text style={styles.gateCopy}>Follow the Guardian&apos;s voice or on-screen transcript as the actions unfold. The demo continues even when voice is unavailable.</Text>
             <Pressable accessibilityRole="button" onPress={startDemo} style={styles.gateButton}>
               <Text style={styles.gateButtonText}>{voiceError ? "BEGIN WITH ON-SCREEN TRANSCRIPT" : voiceLine ? "BEGIN WITH GUARDIAN VOICE" : "BEGIN DEMO · VOICE IF AVAILABLE"}</Text>
             </Pressable>

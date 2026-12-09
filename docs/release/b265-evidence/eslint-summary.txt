@@ -1,0 +1,2 @@
+errors 0 warnings 412
+[('react-hooks/refs', 265), ('react-hooks/set-state-in-effect', 40), ('react-hooks/exhaustive-deps', 32), ('import/first', 19), ('react-hooks/immutability', 16), ('@typescript-eslint/array-type', 10), ('no-unused-vars', 10), ('@typescript-eslint/no-unused-vars', 7), ('react-hooks/purity', 6), ('@typescript-eslint/no-require-imports', 3), ('react-hooks/preserve-manual-memoization', 2), ('import/no-duplicates', 2)]

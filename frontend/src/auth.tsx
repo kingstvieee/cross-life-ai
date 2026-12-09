@@ -71,7 +71,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!token && !user) return new Response(JSON.stringify({ detail: 'sign_in_required' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
     const headers = new Headers(init.headers);
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    // A FormData body sets its own multipart boundary; never label it JSON.
+    if (init.body && !(typeof FormData !== 'undefined' && init.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     return fetch(backendUrl(path), { ...init, headers, credentials: 'include' });
   }, [token, user]);
 

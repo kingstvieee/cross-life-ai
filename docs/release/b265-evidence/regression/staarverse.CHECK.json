@@ -1,0 +1,62 @@
+{
+ "staarverse": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 100,
+  "movedMetres": 8.97,
+  "minClearanceM": 0.3731,
+  "offFloorSamples": 0,
+  "blockedSteps": 27,
+  "stopsAtASolid": 8,
+  "stopsAtTheGuardian": 19,
+  "minGuardianDistanceM": 1.577,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.893513990604907,
+  "guardianStands": "in the picture",
+  "openingWithGuardian": {
+   "ssim": 0.9311,
+   "meanDeltaE2000": 2.6,
+   "edgeCorrelation": 0.9461,
+   "colourHistogramOverlap": 0.9431
+  },
+  "guardianSpot": [
+   -0.03,
+   -0.0,
+   -2.95
+  ],
+  "homeView": {
+   "ssim": 0.9891,
+   "meanDeltaE2000": 0.53,
+   "edgeCorrelation": 0.9858,
+   "colourHistogramOverlap": 0.9887
+  },
+  "solidTriangles": 96,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Milo's Adventures",
+   "Action & Adventure",
+   "Multiplayer Arena",
+   "Racing Universe",
+   "Game Creator Lab",
+   "Games Library",
+   "Explore the STARVERSE universe",
+   "Design a character and mission",
+   "Plan a cooperative game session"
+  ]
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "wellbeing": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 875,
+  "movedMetres": 51.27,
+  "minClearanceM": 0.3598,
+  "offFloorSamples": 0,
+  "blockedSteps": 97,
+  "stopsAtASolid": 97,
+  "stopsAtTheGuardian": 0,
+  "minGuardianDistanceM": 3.429,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.8975148903719172,
+  "guardianStands": "beside the picture (framed automatically)",
+  "openingWithGuardian": {
+   "ssim": 0.9773,
+   "meanDeltaE2000": 0.78,
+   "edgeCorrelation": 0.9693,
+   "colourHistogramOverlap": 0.9848
+  },
+  "guardianSpot": [
+   -3.06,
+   -0.0,
+   -1.44
+  ],
+  "homeView": {
+   "ssim": 0.9773,
+   "meanDeltaE2000": 0.78,
+   "edgeCorrelation": 0.9693,
+   "colourHistogramOverlap": 0.9848
+  },
+  "solidTriangles": 60,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Guardian",
+   "Plan movement and recovery",
+   "Build a better sleep routine",
+   "Prepare questions for an appointment"
+  ]
+ }
+}

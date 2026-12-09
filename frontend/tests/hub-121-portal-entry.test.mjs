@@ -22,7 +22,7 @@ test('public guest renderer neither sends tool events nor receives Guardian/worl
   assert.match(builder, /window\.STAAR_APPROVED_WORLD_ASSETS=\$\{worldData\};\/\*STAAR_PROTECTED_SCENE_START\*\//);
   assert.match(builder, /\/\*STAAR_PROTECTED_SCENE_START\*\//);
   assert.match(renderer, /readOnly && type !== 'ready' && type !== 'unavailable'/);
-  assert.match(renderer, /if\(world==='hub'\)return/);
+  assert.match(renderer, /if\(world==='hub'(\|\|readOnly)?\)return/);
   assert.match(renderer, /if\(!readOnly\)clickable\.push/);
   for (const platform of ['world-scene.tsx','world-scene.web.tsx']) {
     const host = read('../components/staarwardd/'+platform);
@@ -61,6 +61,14 @@ test('a genuine tap on any visible ring card requests entry immediately', () => 
   assert.deepEqual(tapRing(null), noEntry);
   assert.deepEqual(tapRing(0, { intro: true, ignite: 0.24 }), noEntry);
   assert.deepEqual(tapRing('stage'), { ...noEntry, pulse: 1 });
+  // B255 regression fix: the pick sees what the eye sees. The old invisible 3.9-high column over the pedestal
+  // swallowed taps on the visible part of the card behind the Guardian (and above an empty pedestal).
+  const pick = renderer.slice(renderer.indexOf('function pickNdc(x, y)'), renderer.indexOf('function pick(clientX, clientY)'));
+  assert.match(pick, /ray\.intersectObjects\(hubProxies, false\)\[0\]/);
+  assert.match(pick, /if \(hubStage\.guardian\) solids\.push\(hubStage\.guardian\)/);
+  assert.match(pick, /front\.distance < card\.distance/);
+  assert.doesNotMatch(renderer, /CylinderGeometry\(1\.05, 1\.05, 3\.9/);
+  assert.match(renderer, /new T\.CylinderGeometry\(2\.25, 2\.25, HUB_STAGE_TOP \+ \.05, 24\)/);
 });
 
 test('a genuine ring tap opens visible cards without letting intro reveal retarget the tap', () => {

@@ -31,6 +31,12 @@ from companion_speech import MODEL as COMPANION_SPEECH_MODEL, PROFILES as SPEECH
 from style_swap_routes import build_style_swap_router
 from identity_routes import SESSION_COOKIE, app_origin, build_identity_router, ensure_identity_indexes
 from provider_connections import build_provider_router
+from work_modules import build_work_router
+from studio_modules import build_studio_router
+from residence_modules import build_residence_router
+from room_specialists import build_specialist_router
+from guardian_orchestrator import build_orchestrator_router
+import residence_scheduler
 from community_discovery import build_community_discovery_router
 from guardian_alignment_routes import build_alignment_router
 from guardian_mission_routes import build_guardian_mission_router
@@ -255,10 +261,18 @@ async def startup():
     await db.user_sessions.create_index("session_token", unique=True)
     await db.user_sessions.create_index("user_id")
     await db.user_sessions.create_index("expires_at", expireAfterSeconds=0)
+    # B263 residence: one run per scene occurrence (unique run key), idempotent commands, and the opt-in scheduler
+    await db.residence_scene_runs.create_index("run_key", unique=True)
+    await db.residence_commands.create_index([("user_id", 1), ("request_id", 1)])
+    if residence_scheduler.enabled():
+        app.state.residence_stop = asyncio.Event()
+        app.state.residence_task = asyncio.create_task(residence_scheduler.scheduler_loop(db, residence_router.run_scene, app.state.residence_stop))
 
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
+    if getattr(app.state, "residence_stop", None):
+        app.state.residence_stop.set()
     client.close()
 
 
@@ -1278,6 +1292,12 @@ app.include_router(build_guardian_notice_router(
 app.include_router(build_style_swap_router(get_current_user=get_current_user, rate_limit=rate_limit), prefix="/api")
 app.include_router(build_identity_router(db=db, limiter=rate_limit), prefix="/api")
 app.include_router(build_provider_router(db=db, require_account_user=require_account_user, limiter=rate_limit), prefix="/api")
+app.include_router(build_work_router(db=db, require_account_user=require_account_user, limiter=rate_limit), prefix="/api")
+app.include_router(build_studio_router(db=db, require_account_user=require_account_user, limiter=rate_limit), prefix="/api")
+residence_router = build_residence_router(db=db, require_account_user=require_account_user, limiter=rate_limit)
+app.include_router(residence_router, prefix="/api")
+app.include_router(build_orchestrator_router(db=db, require_account_user=require_account_user, limiter=rate_limit), prefix="/api")
+app.include_router(build_specialist_router(db=db, require_account_user=require_account_user, limiter=rate_limit), prefix="/api")
 app.include_router(build_community_discovery_router(require_account_user=require_account_user, limiter=rate_limit), prefix="/api")
 app.include_router(build_alignment_router(db, require_account_user, rate_limit), prefix="/api")
 from petcare.routes import build_petcare_router

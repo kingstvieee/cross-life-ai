@@ -1,0 +1,130 @@
+{
+ "SUPERSEDED": "WRONG SOURCE: audited the simplified portal artwork. Replaced by docs/release/b265-locked-control-registry.json (locked room-interior masters). Do not rely on this file.",
+ "superseded_by": "docs/release/b265-locked-control-registry.json",
+ "schema": "b264-painted-control-audit/1",
+ "method": "Each master picture in frontend/scene-src/portal-art/<room>.jpg was opened and read by eye on 2026-12-03. Only text and controls actually visible are listed.",
+ "finding": "None of the eight pictures paints a labelled button, tab or control. Each shows one sign plaque, an emblem and scene objects. Painted controls exist only on home (Residence) and diggitstaar, which the B262 registry already covers. The tools therefore cannot be mapped control by control for these rooms; they are mapped to what is painted (sign, emblem, objects) and to each room's signatureAreas in experience.ts.",
+ "rooms": [
+  {
+   "room": "wellbeing",
+   "sign": "STAAR HEALTH",
+   "emblem": "heartbeat line, caduceus",
+   "objects": [
+    "heart-monitor wall screen",
+    "holographic body-scan pod",
+    "treatment couches",
+    "waterfalls"
+   ],
+   "tools": [
+    "breathe",
+    "check_in",
+    "low_energy"
+   ],
+   "note": "Painted as a health room; tools stay non-clinical and read no health data."
+  },
+  {
+   "room": "style",
+   "sign": "STAAR STYLE",
+   "emblem": "clothes hanger, RSF monogram",
+   "objects": [
+    "mannequins",
+    "wardrobe display"
+   ],
+   "tools": [
+    "closet_add",
+    "todays_look",
+    "wardrobe_gaps",
+    "packing"
+   ]
+  },
+  {
+   "room": "events",
+   "sign": "STAAR COMMUNITY",
+   "emblem": "three-person group",
+   "objects": [
+    "Toronto skyline and CN Tower",
+    "plaza fountain",
+    "maple-leaf billboard"
+   ],
+   "tools": [
+    "plan_around",
+    "remind_me",
+    "invite_draft"
+   ]
+  },
+  {
+   "room": "relationships",
+   "sign": "STAAR LOVE",
+   "emblem": "neon heart",
+   "objects": [
+    "bedroom suite",
+    "roses and candles",
+    "chandelier"
+   ],
+   "tools": [
+    "quality_time",
+    "date_ideas",
+    "thoughtful_draft"
+   ]
+  },
+  {
+   "room": "creativity",
+   "sign": "STAAR DREAMS",
+   "emblem": "star",
+   "objects": [
+    "floating Toronto island in a purple sphere"
+   ],
+   "tools": [
+    "idea_forge"
+   ]
+  },
+  {
+   "room": "staarverse",
+   "sign": "STARVERSE",
+   "emblem": "game controller",
+   "objects": [
+    "holographic controller",
+    "arcade pods",
+    "screens",
+    "floating worlds"
+   ],
+   "tools": [
+    "episode_plan",
+    "character_sheet"
+   ]
+  },
+  {
+   "room": "staarsonic",
+   "sign": "STAARSONIC",
+   "emblem": "waveform",
+   "objects": [
+    "headphones",
+    "mixing console",
+    "monitor speakers"
+   ],
+   "tools": [
+    "song_structure",
+    "release_plan"
+   ]
+  },
+  {
+   "room": "relationships-singles",
+   "sign": null,
+   "emblem": null,
+   "objects": [],
+   "tools": [
+    "safety_check",
+    "date_ideas",
+    "thoughtful_draft"
+   ],
+   "note": "No separate master picture was audited here; the singles tool set is a working definition and uncertified."
+  }
+ ],
+ "sign_names_vs_app_names": {
+  "wellbeing": "STAAR Health",
+  "events": "STAAR Community",
+  "relationships": "STAAR Love",
+  "creativity": "STAAR Dreams"
+ },
+ "certified_against_painted_controls": false
+}

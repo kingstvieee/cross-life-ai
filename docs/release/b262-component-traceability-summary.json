@@ -1,0 +1,14 @@
+{
+ "schema": "staar-component-traceability-v1",
+ "ids": 805,
+ "roster": "scripts/check-staar-component-receipts.py CANDIDATE_IDS",
+ "by_status": {
+  "documented with repository evidence": 101,
+  "documented, no file named": 585,
+  "mentioned only, no definition in the repository": 18,
+  "no repository record: original definition not recovered": 30,
+  "reserved: original definition not recovered": 71
+ },
+ "certified": 0,
+ "note": "Built only from repository records. Names, dependencies and entry points are filled only where a document states them; the owner's original per-ID definitions (the candidate CSV with names and purposes) are not in the repository or the Drive files searched."
+}

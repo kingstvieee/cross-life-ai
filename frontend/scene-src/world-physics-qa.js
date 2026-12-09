@@ -11,14 +11,26 @@ export function createWorldPhysicsProbe({worldKey,modelSha256,maxFrames=1800}={}
     throw Error('invalid_world_qa_scope');
  let frameCount=0,steps=0,blockedSteps=0,walkSteps=0,runSteps=0,distanceM=0,lastFrame=null,intervals=[],groundTriangles=0,collisionTriangles=0;
  let routePreflightPassed=false,webglContextLost=false;
+ // Gate evidence: where the walking capsule actually was (renderer space) and how the file was placed, so an
+ // independent checker can map every sample back into the GLB's own coordinates and test it against the triangles.
+ let capsule=null,spawn=null,transform=null;const trail=[];
  return {
+  placement({scale,position,rotationX,spawnPoint}={}){
+   if(finite(scale)&&Array.isArray(position)&&position.length===3&&position.every(finite)&&finite(rotationX))
+     transform={scale,position:position.slice(),rotationX};
+   if(spawnPoint&&finite(spawnPoint.x)&&finite(spawnPoint.y)&&finite(spawnPoint.z))spawn={x:spawnPoint.x,y:spawnPoint.y,z:spawnPoint.z};
+  },
   navigationReady({groundTriangleCount,solidTriangleCount,routePassed}={}){
    if(Number.isInteger(groundTriangleCount)&&groundTriangleCount>=0)groundTriangles=groundTriangleCount;
    if(Number.isInteger(solidTriangleCount)&&solidTriangleCount>=0)collisionTriangles=solidTriangleCount;
    routePreflightPassed=routePassed===true;
   },
-  movement({distance,blocked,running}={}){
+  movement({distance,blocked,running,position}={}){
    if(!finite(distance)||distance<0||distance>4)return;
+   if(position&&finite(position.x)&&finite(position.y)&&finite(position.z)){
+    capsule={x:position.x,y:position.y,z:position.z};
+    trail.push([position.x,position.y,position.z,blocked===true?1:0]);if(trail.length>4000)trail.shift();
+   }
    steps++;
    if(blocked===true)blockedSteps++;
    if(running===true)runSteps++;else walkSteps++;
@@ -40,6 +52,7 @@ export function createWorldPhysicsProbe({worldKey,modelSha256,maxFrames=1800}={}
     frameCount,intervalCount:sorted.length,frameIntervalP95Ms:p95,
     steps,blockedSteps,walkSteps,runSteps,distanceMeters:Math.round(distanceM*1000)/1000,
     groundTriangles,collisionTriangles,routePreflightPassed,webglContextLost,
+    capsule,spawn,transform,trail:trail.slice(),
     actualPortalEndpointsCertified:false,physicsEngineCertified:false,
     realIphoneCertified:false,finalWorldOwnerApproved:false,decision:'UNVERIFIED'};
   }

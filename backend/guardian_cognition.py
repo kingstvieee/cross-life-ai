@@ -8,7 +8,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 PORTALS = frozenset(("Home", "Work", "Creativity", "Wellbeing",
-                     "Relationships", "Community", "Style", "Starverse", "Staarsonic"))
+                     "Relationships", "Community", "Style", "Starverse", "Staarsonic", "Diggitstaar"))
 STATES = frozenset(("idle", "observing", "listening", "thinking", "speaking",
                     "acting", "yielding", "muted"))
 TORONTO = ZoneInfo("America/Toronto")

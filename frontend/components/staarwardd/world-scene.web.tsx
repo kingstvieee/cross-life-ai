@@ -7,7 +7,7 @@ import { shouldDispatchSceneAction, type SceneDispatch } from '@/src/scene-actio
 
 export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFrame = null, embedded = false, onSceneReady,
   guardianPresentation = false, reduceGuardianMotion = false, readOnly = false, onGuardianModelReady,
-  onGuardianArrival, onGuardianUnavailable }: { world: string; variant?: 'realm' | 'singles'; onAction: (action: string) => void; guardianAudioFrame?: GuardianAudioFrame | null;
+  onGuardianArrival, onGuardianUnavailable, roomArt = null, quietFallback = false, exitRequest = null, onGuardianExitDone }: { roomArt?: string | null; quietFallback?: boolean; exitRequest?: { to: string; nonce: number } | null; onGuardianExitDone?: (to: string) => void; world: string; variant?: 'realm' | 'singles'; onAction: (action: string) => void; guardianAudioFrame?: GuardianAudioFrame | null;
   embedded?: boolean; readOnly?: boolean; onSceneReady?: () => void; guardianPresentation?: boolean; reduceGuardianMotion?: boolean;
   onGuardianModelReady?: (modelSha256: string) => void; onGuardianArrival?: () => void; onGuardianUnavailable?: () => void }) {
   const iframe = useRef<HTMLIFrameElement | null>(null);
@@ -23,7 +23,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
     return ()=>audio.setGuardianRigHash(null);
   },[world,variant,session,audio.setGuardianRigHash,readOnly]);
 
-  const html = useMemo(() => worldSceneHtml(world, variant, session, false, false, guardianPresentation, reduceGuardianMotion, readOnly), [world, variant, session, guardianPresentation, reduceGuardianMotion, readOnly]);
+  const html = useMemo(() => worldSceneHtml(world, variant, session, false, false, guardianPresentation, reduceGuardianMotion, readOnly, roomArt ?? ''), [world, variant, session, guardianPresentation, reduceGuardianMotion, readOnly, roomArt]);
   const [failedScene, setFailedScene] = useState<string | null>(null);
   const pushGuardianFrame=()=>{
     if(readOnly)return;
@@ -37,6 +37,13 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
   ]);
 
   const sceneKey = `${world}:${variant}`;
+  // B266: the app is leaving this room: the Guardian walks into a portal; the scene answers guardian-exit-done
+  const exitDone = useRef(onGuardianExitDone); exitDone.current = onGuardianExitDone;
+  useEffect(() => {
+    if (!exitRequest) return;
+    if (readOnly || !sceneReady.current) { exitDone.current?.(exitRequest.to); return; }
+    iframe.current?.contentWindow?.postMessage({ source: 'staar-guardian-travel-v1', session, type: 'exit', to: exitRequest.to }, '*');
+  }, [exitRequest?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   const failed = failedScene === sceneKey;
   useEffect(() => {
     if (world === 'hub' && !readOnly && failed) onGuardianUnavailable?.();
@@ -69,6 +76,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
         return;
       }
       if (readOnly) return;
+      if (event.data?.source === 'staar-scene-v1' && event.data.type === 'guardian-exit-done') { onGuardianExitDone?.(typeof event.data.to === 'string' ? event.data.to : ''); return; }
       if(event.data?.source === 'staar-scene-v1'&&event.data.type === 'guardian-face-ready'&&
         event.data.world===world&&typeof event.data.modelSha256==='string'){
         audio.setGuardianRigHash(event.data.modelSha256);
@@ -88,8 +96,8 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
     };
     window.addEventListener('message', receive); return () => window.removeEventListener('message', receive);
   }, [onAction, world, sceneKey, session, audio.setGuardianRigHash, guardianPresentation,
-    onSceneReady, onGuardianModelReady, onGuardianArrival, onGuardianUnavailable, readOnly]);
-  if (failed && guardianPresentation) return null;
+    onSceneReady, onGuardianModelReady, onGuardianArrival, onGuardianUnavailable, onGuardianExitDone, readOnly]);
+  if (failed && (guardianPresentation || quietFallback)) return null; // the room screen keeps its approved picture underneath
   if (failed) return <div role="region" aria-label="Safe world navigation"
     style={{ padding: 22, background: '#030713', color: '#D6DFEC', minHeight: 420 }}>
     <p role="alert" style={{ color: '#F2DFB4', fontWeight: 700 }}>3D preview unavailable</p>

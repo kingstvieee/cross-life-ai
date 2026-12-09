@@ -49,8 +49,8 @@ test('B255 stops finish the stride, report the distance still to cover (never sh
 test('B255 rooms mount the same release-gated Guardian, never in guest scenes, standing where the room really has floor', async () => {
   const scene = await read('../scene-src/worlds.js');
   assert.match(scene, /const roomGuardian = world !== 'hub' && !readOnly;/);
-  assert.match(scene, /if\(roomGuardian&&!awaitingImportedWorld && !\(world==='work' && window\.STAAR_LOCAL_WORK_ARCHITECTURE_REVIEW\?\.internalQaOnly===true\)\)\{if\(world==='work'\)workGuardianStarted=true;approvedArmoredGuardian\(\);\}/);
-  assert.match(scene, /if\(roomGuardian&&!roomGuardianFlight && \(world!=='work'\|\|!enabled\)\)approvedArmoredGuardian\(\);/);
+  // Work keeps its local architecture review gate; every room waits for its world file (B256) before placing him
+  assert.match(scene, /if\(roomGuardian && !\(world==='work' && window\.STAAR_LOCAL_WORK_ARCHITECTURE_REVIEW\?\.internalQaOnly===true\)\)\{\s*if\(world==='work'\)workGuardianStarted=true;\s*worldMounted\.then\(\(\)=>\{if\(!disposed\)approvedArmoredGuardian\(\);\}\);/);
   assert.match(scene, /if\(world!=='work'\|\|!roomGuardian\|\|disposed\|\|!enabled\|\|workGuardianStarted\)return false;/);
   assert.match(scene, /startWorkGuardian\(enabled\)/);
   assert.match(scene, /const legacyWingedQa=\(world==='hub'\|\|roomGuardian\) && fit\?\.schema==='staar-winged-fit-v1' && fit\.internalQaOnly===true/);

@@ -1,0 +1,80 @@
+{
+ "creativity": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 397,
+  "movedMetres": 23.82,
+  "minClearanceM": 0.3504,
+  "offFloorSamples": 0,
+  "blockedSteps": 124,
+  "stopsAtASolid": 124,
+  "stopsAtTheGuardian": 0,
+  "minGuardianDistanceM": 3.435,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.8975148903719172,
+  "guardianStands": "beside the picture (framed automatically)",
+  "openingWithGuardian": {
+   "ssim": 0.9942,
+   "meanDeltaE2000": 0.45,
+   "edgeCorrelation": 0.9921,
+   "colourHistogramOverlap": 0.9865
+  },
+  "guardianSpot": [
+   -3.06,
+   -0.0,
+   -1.44
+  ],
+  "homeView": {
+   "ssim": 0.9942,
+   "meanDeltaE2000": 0.45,
+   "edgeCorrelation": 0.9921,
+   "colourHistogramOverlap": 0.9865
+  },
+  "solidTriangles": 62,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Guardian",
+   "Film & Animation Studio",
+   "Fashion & Design Studio",
+   "3D Creation Studio",
+   "Art & Image Studio",
+   "Writing & Storytelling Studio",
+   "Scripts",
+   "Books",
+   "Characters",
+   "Worldbuilding",
+   "Story Arcs",
+   "Creative Projects Library",
+   "Projects",
+   "Assets",
+   "Versions",
+   "Collaborators",
+   "Final Renders",
+   "AI Creation Tools",
+   "Video Editing",
+   "Design Suite",
+   "Music Production",
+   "VFX / Animation",
+   "AI Generation (Image, Video, 3D)",
+   "Asset Manager",
+   "Develop a creative brief",
+   "Plan a content series",
+   "Shape a new project"
+  ]
+ }
+}

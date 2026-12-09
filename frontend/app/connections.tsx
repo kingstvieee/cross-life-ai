@@ -34,7 +34,7 @@ export default function Connections() {
     {!entry || !key ? <Text style={{ color: '#C0CAD7' }}>Sign in with your own account and choose a portal to set up connections.</Text> : <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{entry.areas.map(area => <Text key={area} style={{ color: '#D9E1EC', backgroundColor: '#1A2230', padding: 12, borderRadius: 12 }}>{area}</Text>)}</View>
       {world === 'home' && <HomeConnection key={user?.user_id} />}
-      {world === 'work' && !selectedTool && <ProviderConnections key={user?.user_id} selectedProvider={selectedProvider} />}
+      {(world === 'work' || world === 'diggitstaar') && !selectedTool && <ProviderConnections key={user?.user_id} selectedProvider={selectedProvider} />}
       {(world === 'diggitstaar' || world === 'creativity') && <CanvaConnection key={user?.user_id} />}
       {!!entry.tools.length && <Text style={{ color: '#F1F4F8', fontSize: 22 }}>External websites — not connected</Text>}
       {!!entry.tools.length && <Text style={{ color: '#BBC5D3', lineHeight: 22 }}>These shortcuts only open provider websites. Google and Microsoft calendar connections above use a separate, authorized read-only API when configured.</Text>}

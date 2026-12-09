@@ -1,0 +1,34 @@
+{
+ "schema": "b265-component-traceability/1",
+ "rows": 805,
+ "by_status": {
+  "unrecovered: no definition in any searched source": 44,
+  "linked by evidence; exercised by passing tests": 112,
+  "definition only; no source names an implementation": 636,
+  "linked by evidence to tests only; exercised by passing tests": 13
+ },
+ "by_definition_level": {
+  "none recovered": 48,
+  "per-ID": 339,
+  "batch/range": 418
+ },
+ "with_implementation": 112,
+ "with_implementation_or_tests": 125,
+ "b264_mappings_preserved": 94,
+ "test_files_run": 63,
+ "test_files_passing": 63,
+ "certified": 0,
+ "sources_searched": [
+  "docs/guardian/757-foundation.md",
+  "docs/guardian/mission-batch-reconciliation.md",
+  "docs/guardian/sh-306-346-intake.md",
+  "docs/guardian/work-254-305-reconciliation.md",
+  "docs/guardian/SH-306-345-working-requirements.md",
+  "git history (874 commits, unshallowed)",
+  "tracked source ID tags",
+  "Google Drive: STAARWAARDD_Guardian_Trust_Engineering_Evidence.zip (01_Requirement_Reconciliation.csv, 02_Canonical_Roster.csv)",
+  "Google Drive searches: '757 Component', 'Component Master Ledger', 'SH-001', 'SH-346', 'ledger', 'components' (no master ledger found)",
+  "local packages: B256-B261 patches and review zips in /home/claude/work01"
+ ],
+ "note": "Links only where a source names a file, module, commit or ID tag. 'exercised' is not certification."
+}

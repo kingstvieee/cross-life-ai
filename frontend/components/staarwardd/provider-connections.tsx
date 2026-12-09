@@ -4,6 +4,19 @@ import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '@/src/auth';
 type Provider = { id: string; configured: boolean; connected: boolean; reconnect_required?: boolean };
 type Event = { id: string; title: string; start: string; end: string };
+// Shown in the device's own time zone. All-day events arrive as a bare date (end exclusive); never shift them.
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+function eventWhen(start: string, end: string) {
+  const dayOptions: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' };
+  const timeOptions: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+  if (DAY.test(start)) { const [y, m, d] = start.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, dayOptions) + ' · all day'; }
+  const a = new Date(start), b = new Date(end);
+  if (Number.isNaN(a.getTime())) return start + ' — ' + end;
+  const day = a.toLocaleDateString(undefined, dayOptions), from = a.toLocaleTimeString(undefined, timeOptions);
+  if (Number.isNaN(b.getTime())) return day + ' · ' + from;
+  const sameDay = b.toDateString() === a.toDateString();
+  return day + ' · ' + from + ' – ' + (sameDay ? '' : b.toLocaleDateString(undefined, dayOptions) + ' ') + b.toLocaleTimeString(undefined, timeOptions);
+}
 export function ProviderConnections({selectedProvider}:{selectedProvider?:'google'|'microsoft'}={}) {
   const { user, api } = useAuth(); const generation = useRef(0); const controller = useRef<AbortController | null>(null);
   const [providers, setProviders] = useState<Provider[]>([]); const [flow, setFlow] = useState<{ provider: string; id: string } | null>(null);
@@ -38,6 +51,6 @@ export function ProviderConnections({selectedProvider}:{selectedProvider?:'googl
     {button('Refresh connection status', load)}
     {!!message && <Text accessibilityRole="alert" style={{ color: '#D7E1EF', lineHeight: 22 }}>{message}</Text>}
     {!!eventsProvider && <Text style={{ color: '#D7E1EF', fontWeight: '700' }}>Showing read-only events from {eventsProvider === 'google' ? 'Google Calendar' : 'Microsoft Calendar'}. No changes have been made.</Text>}
-    {events.map((event, i) => <View key={event.id || i} style={{ padding: 12, gap: 8 }}><Text style={{ color: '#EDF2FA', fontSize: 16 }}>{event.title}</Text><Text style={{ color: '#A8B7CA' }}>{event.start} — {event.end}</Text></View>)}
+    {events.map((event, i) => <View key={event.id || i} style={{ padding: 12, gap: 8 }}><Text style={{ color: '#EDF2FA', fontSize: 16 }}>{event.title}</Text><Text style={{ color: '#A8B7CA' }}>{eventWhen(event.start, event.end)}</Text></View>)}
   </View>;
 }

@@ -1,0 +1,96 @@
+{
+ "key": "staarverse",
+ "nav": {
+  "source": "staar-scene-v1",
+  "world": "staarverse",
+  "session": "guardian-local-staarverse",
+  "type": "navigation-ready",
+  "collisionMode": "tagged-triangle-capsule",
+  "solidMeshes": 9,
+  "solidTriangles": 33714,
+  "collisionCells": 1410,
+  "walkableTriangles": 2,
+  "groundGapGuardActive": true,
+  "offlineRouteVerifiedAgainstLoadedTriangles": true,
+  "actualPortalEndpointsCertified": false,
+  "deviceCertified": false
+ },
+ "lights": 3,
+ "eye": [
+  0,
+  1.6,
+  0
+ ],
+ "shell": null,
+ "errors": [],
+ "models": [
+  {
+   "idx": 0,
+   "meshes": 1,
+   "textured": true,
+   "solid": 1,
+   "materials": [
+    "MeshStandardMaterial"
+   ],
+   "min": [
+    -11.55,
+    0,
+    -7.53
+   ],
+   "max": [
+    -8.45,
+    1.4,
+    -4.47
+   ],
+   "placement": {
+    "source": "staar-scene-v1",
+    "world": "staarverse",
+    "session": "guardian-local-staarverse",
+    "type": "exact-room-visual",
+    "room": "staarverse",
+    "idx": 0,
+    "clearOfPicture": true,
+    "slid": 0,
+    "at": [
+     -10,
+     -6
+    ],
+    "triangles": 33618,
+    "size": [
+     3.1,
+     1.4,
+     3.07
+    ]
+   },
+   "grounded": true,
+   "turned": {
+    "shot": "/home/claude/work01/evidence/b265_arch/staarverse_m0_turned.png",
+    "screenBox": [
+     415,
+     241,
+     541,
+     308
+    ],
+    "areaPct": 1.6,
+    "meanLum": 102.3,
+    "lumSD": 79,
+    "coloredPct": 24.8
+   },
+   "walking": {
+    "shot": "/home/claude/work01/evidence/b265_arch/staarverse_m0_walking.png",
+    "screenBox": [
+     307,
+     195,
+     628,
+     408
+    ],
+    "areaPct": 13.2,
+    "meanLum": 104.5,
+    "lumSD": 79.2,
+    "coloredPct": 43
+   },
+   "visibleWhenWalking": true,
+   "lit": true
+  }
+ ]
+}

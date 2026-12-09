@@ -1,0 +1,69 @@
+{
+ "staarsonic": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 264,
+  "movedMetres": 20.56,
+  "minClearanceM": 0.3593,
+  "offFloorSamples": 0,
+  "blockedSteps": 60,
+  "stopsAtASolid": 60,
+  "stopsAtTheGuardian": 0,
+  "minGuardianDistanceM": 1.994,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.8975148903719172,
+  "guardianStands": "beside the picture (framed automatically)",
+  "openingWithGuardian": {
+   "ssim": 0.9513,
+   "meanDeltaE2000": 1.28,
+   "edgeCorrelation": 0.9353,
+   "colourHistogramOverlap": 0.9851
+  },
+  "guardianSpot": [
+   -3.06,
+   -0.0,
+   -1.44
+  ],
+  "homeView": {
+   "ssim": 0.9513,
+   "meanDeltaE2000": 1.28,
+   "edgeCorrelation": 0.9353,
+   "colourHistogramOverlap": 0.9851
+  },
+  "solidTriangles": 60,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Vocal Studio",
+   "Beat Lab",
+   "Music Library",
+   "Mix & Master",
+   "Music Video Suite",
+   "Live Performance",
+   "Home",
+   "Create",
+   "Record",
+   "Mix",
+   "Video",
+   "Live",
+   "AI Tools",
+   "Build a playlist brief",
+   "Plan a music release",
+   "Find music for my mood"
+  ]
+ }
+}

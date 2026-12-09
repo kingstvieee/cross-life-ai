@@ -3,18 +3,19 @@ import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { LOCKED_WORLD_REQUIREMENTS } from '../src/locked-world-acceptance.ts';
+// home, creativity, style and staarsonic were replaced by the owner on 2026-12-02 (B259, see locked/README.md).
 const lockedGitBlobSha = {
   "homepage.png": "61537108c9016f619ac6a4e7bb0c3dd400a1ce87",
-  "home.png": "09c985729210e476a610d3fa2b1130de4b112245",
+  "home.png": "35f08a889f99526679d324537590051961bb2515",
   "work.png": "e72a7eda6d27e0a12b157bafe82b6379c0a4f882",
-  "creativity.png": "9791e2ae043c1ddc39703833747ee377a3b72bdf",
+  "creativity.png": "4b5d289a1c010f19e0ee3de463c9aa5268321390",
   "wellbeing.png": "e477880f76a25efe1660c4bd0bd61a5a557ebab1",
   "love.png": "b4069bd72889ecd84a92db9869081e23bd165fae",
   "love-singles.png": "194c0a773dbe6987f6996a48bbf711d5a80fb812",
   "events.png": "02ee2e59b3e7c9d785ef2555b0590cd7ae8cad52",
-  "style.png": "451ceccaf9408a899b04ea577bba56b82e18b320",
+  "style.png": "13cdb5a7beb9d46dcbf81a436af24302edac0da0",
   "staarverse.png": "7c3546950a2756121f0414bdc66acd3b306e9d9a",
-  "staarsonic.png": "91f26af6a55257ae11e1852fb1205b834ab51c73"
+  "staarsonic.png": "409a4ea9fa5d853781b9631395b9643e3adb1080"
 };
 const masters = {
   home: 'home.png', work: 'work.png', creativity: 'creativity.png',

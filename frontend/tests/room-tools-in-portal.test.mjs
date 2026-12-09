@@ -36,8 +36,9 @@ test('tools that used to live only on the flat artwork screen stay reachable in 
 test('the room screen opens the locked 3D room for every portal and handles every tool', async () => {
   const env = await read('../app/environment.tsx');
   assert.match(env, /process\.env\.EXPO_PUBLIC_BUILD127_LOCKED_REVIEW === '1'/);
-  assert.match(env, /const showScene = debugScene \|\| signedWork \|\| lockedInterior \|\| build127Room;/);
+  assert.match(env, /const showScene = debugScene \|\| signedWork \|\| \(!exactRoom && \(lockedInterior \|\| build127Room\)\);/);
   assert.match(env, /accessibilityLabel=\{'Room tools'\}/);
+  assert.match(env, /hasExactRoom\(world,/);
   for (const action of ['home:safety', 'diggitstaar:campaign', 'wellbeing:petcare', 'events:discovery',
     'relationships:notes', 'staarsonic:track-sheet', 'style:swap']) {
     assert.ok(env.includes(`value === '${action}'`), `environment.tsx does not handle ${action}`);

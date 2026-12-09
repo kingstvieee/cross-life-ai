@@ -1,0 +1,68 @@
+{
+ "home": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 297,
+  "movedMetres": 16.44,
+  "minClearanceM": 0.3594,
+  "offFloorSamples": 0,
+  "blockedSteps": 157,
+  "stopsAtASolid": 157,
+  "stopsAtTheGuardian": 0,
+  "minGuardianDistanceM": 1.593,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.8975148903719168,
+  "guardianStands": "in the picture",
+  "openingWithGuardian": {
+   "ssim": 0.9694,
+   "meanDeltaE2000": 1.02,
+   "edgeCorrelation": 0.969,
+   "colourHistogramOverlap": 0.9814
+  },
+  "guardianSpot": [
+   2.45,
+   -0.0,
+   -4.97
+  ],
+  "homeView": {
+   "ssim": 0.9946,
+   "meanDeltaE2000": 0.42,
+   "edgeCorrelation": 0.994,
+   "colourHistogramOverlap": 0.9907
+  },
+  "solidTriangles": 60,
+  "floorTriangles": 2,
+  "controlBar": [
+   "My Residence",
+   "Smart Controls",
+   "Security",
+   "Automations",
+   "Settings",
+   "Your Residence",
+   "Guardian",
+   "Explore Rooms",
+   "Control Devices",
+   "Security Center",
+   "Daily Scenes",
+   "More\u2026",
+   "Set up my rooms and routines",
+   "Plan my connected home",
+   "Organize meals and household tasks"
+  ]
+ }
+}

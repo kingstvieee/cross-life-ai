@@ -1,0 +1,164 @@
+{
+ "key": "relationships",
+ "nav": {
+  "source": "staar-scene-v1",
+  "world": "relationships",
+  "session": "guardian-local-relationships",
+  "type": "navigation-ready",
+  "collisionMode": "tagged-triangle-capsule",
+  "solidMeshes": 8,
+  "solidTriangles": 58369,
+  "collisionCells": 365,
+  "walkableTriangles": 2,
+  "groundGapGuardActive": true,
+  "offlineRouteVerifiedAgainstLoadedTriangles": true,
+  "actualPortalEndpointsCertified": false,
+  "deviceCertified": false
+ },
+ "lights": 3,
+ "eye": [
+  0,
+  1.6,
+  0
+ ],
+ "shell": null,
+ "errors": [],
+ "models": [
+  {
+   "idx": 0,
+   "meshes": 1,
+   "textured": true,
+   "solid": 1,
+   "materials": [
+    "MeshStandardMaterial"
+   ],
+   "min": [
+    -8.71,
+    0,
+    -4.3
+   ],
+   "max": [
+    -4.89,
+    1.9,
+    -0.5
+   ],
+   "placement": {
+    "source": "staar-scene-v1",
+    "world": "relationships",
+    "session": "guardian-local-relationships",
+    "type": "exact-room-visual",
+    "room": "relationships",
+    "idx": 0,
+    "clearOfPicture": true,
+    "slid": 12,
+    "at": [
+     -6.8,
+     -2.4
+    ],
+    "triangles": 28841,
+    "size": [
+     3.82,
+     1.9,
+     3.8
+    ]
+   },
+   "grounded": true,
+   "turned": {
+    "shot": "/home/claude/work01/evidence/b265_arch/relationships_m0_turned.png",
+    "screenBox": [
+     348,
+     200,
+     609,
+     369
+    ],
+    "areaPct": 8.5,
+    "meanLum": 65.3,
+    "lumSD": 55.3,
+    "coloredPct": 87.5
+   },
+   "walking": {
+    "shot": "/home/claude/work01/evidence/b265_arch/relationships_m0_walking.png",
+    "screenBox": [
+     313,
+     178,
+     642,
+     410
+    ],
+    "areaPct": 14.7,
+    "meanLum": 65.1,
+    "lumSD": 55.4,
+    "coloredPct": 87.1
+   },
+   "visibleWhenWalking": true,
+   "lit": true
+  },
+  {
+   "idx": 1,
+   "meshes": 1,
+   "textured": true,
+   "solid": 1,
+   "materials": [
+    "MeshStandardMaterial"
+   ],
+   "min": [
+    4.51,
+    0,
+    -3.87
+   ],
+   "max": [
+    5.49,
+    0.7,
+    -2.93
+   ],
+   "placement": {
+    "source": "staar-scene-v1",
+    "world": "relationships",
+    "session": "guardian-local-relationships",
+    "type": "exact-room-visual",
+    "room": "relationships",
+    "idx": 1,
+    "clearOfPicture": true,
+    "slid": 4,
+    "at": [
+     5,
+     -3.4
+    ],
+    "triangles": 29466,
+    "size": [
+     0.97,
+     0.7,
+     0.95
+    ]
+   },
+   "grounded": true,
+   "turned": {
+    "shot": "/home/claude/work01/evidence/b265_arch/relationships_m1_turned.png",
+    "screenBox": [
+     445,
+     239,
+     517,
+     305
+    ],
+    "areaPct": 0.9,
+    "meanLum": 93.2,
+    "lumSD": 69.5,
+    "coloredPct": 98.3
+   },
+   "walking": {
+    "shot": "/home/claude/work01/evidence/b265_arch/relationships_m1_walking.png",
+    "screenBox": [
+     362,
+     143,
+     617,
+     411
+    ],
+    "areaPct": 13.2,
+    "meanLum": 69.5,
+    "lumSD": 59.1,
+    "coloredPct": 97.2
+   },
+   "visibleWhenWalking": true,
+   "lit": true
+  }
+ ]
+}

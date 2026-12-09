@@ -1,0 +1,56 @@
+{
+ "relationships-singles": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 108,
+  "movedMetres": 9.65,
+  "minClearanceM": 0.3731,
+  "offFloorSamples": 0,
+  "blockedSteps": 30,
+  "stopsAtASolid": 13,
+  "stopsAtTheGuardian": 17,
+  "minGuardianDistanceM": 1.576,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.8958520291931047,
+  "guardianStands": "in the picture",
+  "openingWithGuardian": {
+   "ssim": 0.9319,
+   "meanDeltaE2000": 2.15,
+   "edgeCorrelation": 0.9457,
+   "colourHistogramOverlap": 0.9476
+  },
+  "guardianSpot": [
+   -0.03,
+   -0.0,
+   -2.95
+  ],
+  "homeView": {
+   "ssim": 0.991,
+   "meanDeltaE2000": 0.53,
+   "edgeCorrelation": 0.9901,
+   "colourHistogramOverlap": 0.9854
+  },
+  "solidTriangles": 48,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Draft a message in my voice",
+   "Plan time with someone",
+   "Prepare a difficult conversation"
+  ]
+ }
+}

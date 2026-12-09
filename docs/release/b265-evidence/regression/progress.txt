@@ -1,0 +1,11 @@
+diggitstaar e2e_exit=0 check_exit=0 secs=65
+home e2e_exit=0 check_exit=0 secs=90
+creativity e2e_exit=0 check_exit=0 secs=73
+wellbeing e2e_exit=0 check_exit=0 secs=83
+relationships-singles e2e_exit=0 check_exit=0 secs=136
+relationships e2e_exit=0 check_exit=0 secs=140
+events e2e_exit=0 check_exit=0 secs=140
+style e2e_exit=0 check_exit=0 secs=144
+staarsonic e2e_exit=0 check_exit=0 secs=78
+staarverse e2e_exit=0 check_exit=0 secs=119
+ALLDONE

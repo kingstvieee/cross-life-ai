@@ -1,0 +1,56 @@
+{
+ "style": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 176,
+  "movedMetres": 15.22,
+  "minClearanceM": 0.3937,
+  "offFloorSamples": 0,
+  "blockedSteps": 43,
+  "stopsAtASolid": 9,
+  "stopsAtTheGuardian": 34,
+  "minGuardianDistanceM": 1.601,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.8975148903719168,
+  "guardianStands": "in the picture",
+  "openingWithGuardian": {
+   "ssim": 0.9692,
+   "meanDeltaE2000": 1.33,
+   "edgeCorrelation": 0.9741,
+   "colourHistogramOverlap": 0.9762
+  },
+  "guardianSpot": [
+   -0.52,
+   -0.0,
+   -4.44
+  ],
+  "homeView": {
+   "ssim": 0.9942,
+   "meanDeltaE2000": 0.45,
+   "edgeCorrelation": 0.9925,
+   "colourHistogramOverlap": 0.9903
+  },
+  "solidTriangles": 62,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Style a RISING STAARFORM look",
+   "Build an outfit from my wardrobe",
+   "Compare brands for an occasion"
+  ]
+ }
+}

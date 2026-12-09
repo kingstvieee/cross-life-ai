@@ -12,7 +12,7 @@ import { shouldDispatchSceneAction, type SceneDispatch } from '@/src/scene-actio
 import {normalizeIphoneQa, iphoneQaStatus} from '@/src/iphone-qa-controls';
 import {readWorldQaArchive,saveWorldQaCapture,exportWorldQaArchive,clearWorldQaArchive,worldQaProgress} from '@/src/iphone-qa-archive';
 
-export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFrame = null, embedded = false, onSceneReady, onGuardianModelReady, readOnly = false, guardianPresentation = false, reduceGuardianMotion = false, onGuardianArrival, onGuardianUnavailable }: { world: string; variant?: 'realm' | 'singles'; onAction: (action: string) => void; guardianAudioFrame?: GuardianAudioFrame | null; embedded?: boolean; readOnly?: boolean; onSceneReady?: () => void; onGuardianModelReady?: (modelSha256: string) => void; guardianPresentation?: boolean; reduceGuardianMotion?: boolean; onGuardianArrival?: () => void; onGuardianUnavailable?: () => void }) {
+export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFrame = null, embedded = false, onSceneReady, onGuardianModelReady, readOnly = false, guardianPresentation = false, reduceGuardianMotion = false, onGuardianArrival, onGuardianUnavailable, roomArt = null, quietFallback = false, exitRequest = null, onGuardianExitDone }: { roomArt?: string | null; quietFallback?: boolean; exitRequest?: { to: string; nonce: number } | null; onGuardianExitDone?: (to: string) => void; world: string; variant?: 'realm' | 'singles'; onAction: (action: string) => void; guardianAudioFrame?: GuardianAudioFrame | null; embedded?: boolean; readOnly?: boolean; onSceneReady?: () => void; onGuardianModelReady?: (modelSha256: string) => void; guardianPresentation?: boolean; reduceGuardianMotion?: boolean; onGuardianArrival?: () => void; onGuardianUnavailable?: () => void }) {
   const audio=useStaarAudio();
   const webviewRef=useRef<WebView>(null);
   const build127ReviewScope = process.env.EXPO_PUBLIC_BUILD127_LOCKED_REVIEW === '1'
@@ -20,8 +20,10 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
     : '';
   const build127Enabled = Platform.OS === 'ios' && build127ReviewScope !== '';
   const nativeSignedWork = Platform.OS === 'ios' && hasSignedWorkReview && world === 'work';
-  const nativeLockedInterior = Platform.OS === 'ios' && hasNativeLockedInteriorReview(world);
-  const skipReviewWorld = nativeSignedWork || nativeLockedInterior;
+  // A picture room (B265) never requires the Build 127 walkable interior underneath it.
+  const nativeLockedInterior = Platform.OS === 'ios' && !roomArt && hasNativeLockedInteriorReview(world);
+  // A picture room (B265) is its own world: never load a Build 127 room model underneath it.
+  const skipReviewWorld = nativeSignedWork || nativeLockedInterior || Boolean(roomArt);
   const [retryCount, setRetryCount] = useState(0);
   const assetRequest = JSON.stringify([world, variant, readOnly, skipReviewWorld, retryCount]);
   const [assetResult, setAssetResult] = useState<{
@@ -112,7 +114,16 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
   const session = useMemo(() => {
     const scope = build127Enabled ? `${build127ReviewScope}_` : '';
     return `${scope}${Date.now()}_${Math.random().toString(36).slice(2)}`;
-  }, [world, variant, retryCount, guardianPresentation, reduceGuardianMotion, readOnly, build127Revision, build127Enabled, build127ReviewScope, nativeSignedWork]);
+  }, [world, variant, retryCount, guardianPresentation, reduceGuardianMotion, readOnly, build127Revision, build127Enabled, build127ReviewScope, nativeSignedWork, roomArt]);
+  // B266: the app is leaving this room. The Guardian walks into a portal; the scene answers guardian-exit-done.
+  // A scene that never became ready cannot answer, so the app is told at once.
+  const exitDone = useRef(onGuardianExitDone); exitDone.current = onGuardianExitDone;
+  useEffect(() => {
+    if (!exitRequest) return;
+    if (readOnly || !sceneReady.current) { exitDone.current?.(exitRequest.to); return; }
+    const msg = { source: 'staar-guardian-travel-v1', session, type: 'exit', to: exitRequest.to };
+    webviewRef.current?.injectJavaScript("window.dispatchEvent(new MessageEvent('message',{data:" + JSON.stringify(msg) + "}));true;");
+  }, [exitRequest?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{
     qaLatest.current=null;worldQaLatest.current=null;
     setQaReady(false);setWorldQaReady(false);
@@ -143,7 +154,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
     return ()=>audio.setGuardianRigHash(null);
   },[world,variant,session,audio.setGuardianRigHash,readOnly]);
 
-  const html = useMemo(() => assetsReady ? worldSceneHtml(world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, currentAssets?.assets?.worldAsset ?? null, currentAssets?.assets?.guardianAsset ?? null, nativeSignedWork, nativeLockedInterior) : '', [assetsReady, world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, currentAssets, nativeSignedWork, nativeLockedInterior]);
+  const html = useMemo(() => assetsReady ? worldSceneHtml(world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, roomArt ?? '', currentAssets?.assets?.worldAsset ?? null, currentAssets?.assets?.guardianAsset ?? null, nativeSignedWork, nativeLockedInterior) : '', [assetsReady, world, variant, session, qaEnabled, worldQaEnabled, guardianPresentation, reduceGuardianMotion, readOnly, roomArt, currentAssets, nativeSignedWork, nativeLockedInterior]);
   const [loadFailure, setLoadFailure] = useState<{ session: string; reason: string } | null>(null);
   const [guardianFailure, setGuardianFailure] = useState<{ session: string; reason: string } | null>(null);
   const reason = currentAssets?.error ?? (loadFailure?.session === session ? loadFailure.reason : null);
@@ -163,7 +174,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
   useEffect(() => {
     if (world === 'hub' && !readOnly && reason) onGuardianUnavailable?.();
   }, [world, readOnly, reason, onGuardianUnavailable]);
-  if (guardianPresentation && reason) return null;
+  if ((guardianPresentation || quietFallback) && reason) return null; // a picture room keeps its approved picture underneath
   const fallback = readOnly ? [] : sceneFallbackActions(world);
   if (reason) return <ScrollView contentContainerStyle={{ padding: 22, gap: 12, backgroundColor: '#030713', minHeight: embedded ? 0 : 420 }}>
     <Text accessibilityRole="alert" style={{ color: '#F2DFB4', fontSize: 18, fontWeight: '700' }}>3D preview unavailable</Text>
@@ -241,7 +252,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
       onError={() => fail("webview-load")}
       onRenderProcessGone={() => fail("renderer-process")}
       onContentProcessDidTerminate={() => fail("webview-process")}
-      onMessage={event => { try { const message: unknown = JSON.parse(event.nativeEvent.data); if (!message || typeof message !== 'object' || !('session' in message) || message.session !== session) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'unavailable' && message.world === world) { fail('reason' in message && typeof message.reason === 'string' ? message.reason : 'renderer'); return; } if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'ready' && message.world === world) { sceneReady.current = true; onSceneReady?.(); return; } if (readOnly) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && 'modelSha256' in message && message.source === 'staar-scene-v1' && message.type === 'guardian-face-ready' && message.world === world && typeof message.modelSha256 === 'string') { audio.setGuardianRigHash(message.modelSha256); onGuardianModelReady?.(message.modelSha256); return; } if (world === 'hub' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.world === world) {
+      onMessage={event => { try { const message: unknown = JSON.parse(event.nativeEvent.data); if (!message || typeof message !== 'object' || !('session' in message) || message.session !== session) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'unavailable' && message.world === world) { fail('reason' in message && typeof message.reason === 'string' ? message.reason : 'renderer'); return; } if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.type === 'ready' && message.world === world) { sceneReady.current = true; onSceneReady?.(); return; } if ('source' in message && 'type' in message && message.source === 'staar-scene-v1' && message.type === 'guardian-exit-done') { onGuardianExitDone?.('to' in message && typeof message.to === 'string' ? message.to : ''); return; } if (readOnly) return; if (message && typeof message === 'object' && 'source' in message && 'type' in message && 'world' in message && 'modelSha256' in message && message.source === 'staar-scene-v1' && message.type === 'guardian-face-ready' && message.world === world && typeof message.modelSha256 === 'string') { audio.setGuardianRigHash(message.modelSha256); onGuardianModelReady?.(message.modelSha256); return; } if (world === 'hub' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.world === world) {
           if (message.type === 'guardian-arrived') { onGuardianArrival?.(); return; }
           if (message.type === 'guardian-unavailable') { setGuardianFailure({ session, reason: 'reason' in message && typeof message.reason === 'string' ? message.reason : 'guardian-render' }); onGuardianUnavailable?.(); return; }
         }

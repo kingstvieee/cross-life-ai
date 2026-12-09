@@ -1,0 +1,56 @@
+{
+ "staarverse": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 103,
+  "movedMetres": 9.41,
+  "minClearanceM": 0.3731,
+  "offFloorSamples": 0,
+  "blockedSteps": 27,
+  "stopsAtASolid": 10,
+  "stopsAtTheGuardian": 17,
+  "minGuardianDistanceM": 1.576,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.8958520291931047,
+  "guardianStands": "in the picture",
+  "openingWithGuardian": {
+   "ssim": 0.9311,
+   "meanDeltaE2000": 2.6,
+   "edgeCorrelation": 0.9462,
+   "colourHistogramOverlap": 0.943
+  },
+  "guardianSpot": [
+   -0.03,
+   -0.0,
+   -2.95
+  ],
+  "homeView": {
+   "ssim": 0.9897,
+   "meanDeltaE2000": 0.54,
+   "edgeCorrelation": 0.9863,
+   "colourHistogramOverlap": 0.9885
+  },
+  "solidTriangles": 96,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Explore the STARVERSE universe",
+   "Design a character and mission",
+   "Plan a cooperative game session"
+  ]
+ }
+}

@@ -4,10 +4,11 @@
   not permission to publish publicly, merge to main, or deploy provider changes. Existing
   build 122 failed the owner check and is not a retest target.
 - Provision the exact owner-approved private DIGGITSTAAR JPEG as a protected file on the
-  internal macOS runner, not as a public repository file or publicly shared URL. Set
-  STAAR_DIGGITSTAAR_MASTER_PATH to its absolute path, or place the owner-only file at
-  `$HOME/.staar-internal-handoff/studio.jpeg` during the three-minute handoff window.
-  The workflow aborts before signing if the file is missing or fails its pinned checksum.
+  internal macOS runner, not as a public repository file or publicly shared URL (owner decision,
+  main 0a0ca51). Set STAAR_DIGGITSTAAR_MASTER_PATH to its absolute path, or place the owner-only
+  file at `$HOME/.staar-internal-handoff/studio.jpeg` during the three-minute handoff window.
+  The lane also requires STAAR_PRIVATE_PORTAL_ARTWORK_AUTHORIZED=1, checks the size (800,886 bytes)
+  and the pinned checksum before staging, and verifies the same bytes inside the signed IPA.
 - For Canva: the backend has a separate opt-in read-only app connection. The owner deploys
   the tested backend and configures CONNECT_CANVA_CLIENT_ID, CONNECT_CANVA_CLIENT_SECRET,
   exact HTTPS CONNECT_CALLBACK_ORIGIN, and PROVIDER_TOKEN_ENCRYPTION_KEY in its secret

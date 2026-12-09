@@ -1,0 +1,1944 @@
+{
+ "source": "frontend/assets/images/staarwardd/locked/*.png (locked room-interior masters)",
+ "supersedes": "docs/release/b264-painted-control-audit.json (used simplified portal artwork; wrong)",
+ "statuses": {
+  "tool": "backed by a backend tool with permissions, persistence and audit",
+  "provider_required": "painted in the master; needs a third-party service, catalogue or specification that has not been supplied",
+  "nav": "navigates"
+ },
+ "counts": {
+  "controls": 119,
+  "tool": 99,
+  "provider_required": 18,
+  "nav": 2
+ },
+ "controls": [
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.doctors",
+   "label": "Doctors & Specialists",
+   "rect": [
+    300,
+    335,
+    440,
+    372
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "specialist_prep",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.appointments",
+   "label": "My Appointments",
+   "rect": [
+    300,
+    372,
+    440,
+    404
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "appointment",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.prescriptions",
+   "label": "Prescriptions",
+   "rect": [
+    300,
+    406,
+    440,
+    438
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "prescription_refill",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.labs",
+   "label": "Lab & Test Results",
+   "rect": [
+    300,
+    440,
+    440,
+    470
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "lab_record",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.virtual",
+   "label": "Virtual Care",
+   "rect": [
+    300,
+    472,
+    440,
+    504
+   ],
+   "status": "provider_required",
+   "world": "wellbeing",
+   "needs": "A virtual-care provider connection. None is connected."
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.dashboard",
+   "label": "My Health Dashboard",
+   "rect": [
+    165,
+    570,
+    298,
+    676
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "health_dashboard",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.medical",
+   "label": "Medical Centre",
+   "rect": [
+    308,
+    570,
+    436,
+    676
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "appointment",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.mental",
+   "label": "Mental Health",
+   "rect": [
+    445,
+    570,
+    573,
+    676
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "session_prep",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.physio",
+   "label": "Physio & Recovery",
+   "rect": [
+    583,
+    570,
+    711,
+    676
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "physio_routine",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.nutrition",
+   "label": "Nutrition & Dietitians",
+   "rect": [
+    721,
+    570,
+    849,
+    676
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "meal_plan",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.skin",
+   "label": "Skin & Face Dermatology",
+   "rect": [
+    859,
+    570,
+    987,
+    676
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "skin_routine",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.longevity",
+   "label": "Longevity & Prevention",
+   "rect": [
+    997,
+    570,
+    1125,
+    676
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "prevention_checklist",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.dictionary",
+   "label": "Health Dictionary",
+   "rect": [
+    1135,
+    570,
+    1263,
+    676
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "health_dictionary",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.firstaid",
+   "label": "First Aid & Safety",
+   "rect": [
+    1273,
+    570,
+    1401,
+    676
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "first_aid",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.specialist",
+   "label": "Find a Specialist",
+   "rect": [
+    1411,
+    570,
+    1538,
+    676
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "specialist_prep",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.connect",
+   "label": "Connect & Manage",
+   "rect": [
+    90,
+    690,
+    345,
+    740
+   ],
+   "status": "provider_required",
+   "world": "wellbeing",
+   "needs": "Connections to clinics, pharmacies and labs. None is connected; the tools below hold what you type yourself."
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.appts2",
+   "label": "My Appointments (row)",
+   "rect": [
+    365,
+    692,
+    535,
+    738
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "appointment",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.mydoctor",
+   "label": "My Doctor (Connect)",
+   "rect": [
+    558,
+    692,
+    700,
+    738
+   ],
+   "status": "provider_required",
+   "world": "wellbeing",
+   "needs": "A clinic or doctor connection. None is connected."
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.records",
+   "label": "Records (Where Supported)",
+   "rect": [
+    705,
+    692,
+    862,
+    738
+   ],
+   "status": "provider_required",
+   "world": "wellbeing",
+   "needs": "Health-record import from a supported provider. None is connected; Lab & Test Results holds numbers you type."
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.rx2",
+   "label": "Prescriptions (row)",
+   "rect": [
+    886,
+    692,
+    1002,
+    738
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "prescription_refill",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.labs2",
+   "label": "Lab Results (row)",
+   "rect": [
+    1020,
+    692,
+    1162,
+    738
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "lab_record",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.therapy",
+   "label": "Therapy & Counselling",
+   "rect": [
+    1175,
+    692,
+    1390,
+    738
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "session_prep",
+   "preset": {}
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.advice",
+   "label": "Advice Centre",
+   "rect": [
+    1395,
+    692,
+    1585,
+    738
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "get_help_now",
+   "preset": {
+    "need": "talk"
+   }
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.help",
+   "label": "GET HELP NOW",
+   "rect": [
+    163,
+    755,
+    397,
+    820
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "get_help_now",
+   "preset": {
+    "need": "all"
+   }
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.911",
+   "label": "911 Emergency",
+   "rect": [
+    435,
+    758,
+    562,
+    818
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "get_help_now",
+   "preset": {
+    "need": "emergency"
+   }
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.811",
+   "label": "811 Health Advice (Ontario)",
+   "rect": [
+    612,
+    758,
+    765,
+    818
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "get_help_now",
+   "preset": {
+    "need": "health_advice"
+   }
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.211",
+   "label": "211 Community & Social Supports",
+   "rect": [
+    795,
+    758,
+    938,
+    818
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "get_help_now",
+   "preset": {
+    "need": "social_support"
+   }
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.988",
+   "label": "988 Suicide Crisis Support",
+   "rect": [
+    960,
+    758,
+    1118,
+    818
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "get_help_now",
+   "preset": {
+    "need": "crisis"
+   }
+  },
+  {
+   "room": "wellbeing",
+   "master": "wellbeing.png",
+   "id": "wb.talk",
+   "label": "Talk to a Professional",
+   "rect": [
+    1180,
+    755,
+    1508,
+    820
+   ],
+   "status": "tool",
+   "world": "wellbeing",
+   "tool": "get_help_now",
+   "preset": {
+    "need": "talk"
+   }
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.closet",
+   "label": "My Star Closet",
+   "rect": [
+    55,
+    138,
+    320,
+    196
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "closet_add",
+   "preset": {}
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.tryon",
+   "label": "Virtual Try-On (AR)",
+   "rect": [
+    55,
+    196,
+    320,
+    252
+   ],
+   "status": "provider_required",
+   "world": "style",
+   "needs": "An AR try-on engine and body scan. None is built or connected."
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.shopper",
+   "label": "AI Personal Shopper",
+   "rect": [
+    55,
+    252,
+    320,
+    308
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "shopping_list",
+   "preset": {}
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.looks",
+   "label": "Style & Look Builder",
+   "rect": [
+    55,
+    308,
+    320,
+    362
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "look_builder",
+   "preset": {}
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.rsf",
+   "label": "RSF - Rising Staarform",
+   "rect": [
+    50,
+    362,
+    322,
+    420
+   ],
+   "status": "provider_required",
+   "world": "style",
+   "needs": "The RSF product catalogue and collections. None has been supplied."
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.local",
+   "label": "Local Stores (Toronto)",
+   "rect": [
+    55,
+    422,
+    320,
+    478
+   ],
+   "status": "provider_required",
+   "world": "style",
+   "needs": "A store directory with live stock. None is connected."
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.price",
+   "label": "Price Compare & Deals",
+   "rect": [
+    55,
+    478,
+    320,
+    532
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "price_compare",
+   "preset": {}
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.tailor",
+   "label": "Tailoring & Fit Lab",
+   "rect": [
+    55,
+    532,
+    320,
+    588
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "fit_lab",
+   "preset": {}
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.grooming",
+   "label": "Beauty & Grooming",
+   "rect": [
+    55,
+    588,
+    320,
+    642
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "grooming_plan",
+   "preset": {}
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.checkout",
+   "label": "Shopping & Checkout",
+   "rect": [
+    55,
+    642,
+    320,
+    698
+   ],
+   "status": "provider_required",
+   "world": "style",
+   "needs": "A store checkout and payment provider. None is connected; Price Compare and the shopping list work without one."
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.orders",
+   "label": "Orders & Tracking",
+   "rect": [
+    55,
+    698,
+    320,
+    752
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "order_track",
+   "preset": {}
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.wishlist",
+   "label": "Wishlist & Collections",
+   "rect": [
+    55,
+    752,
+    320,
+    812
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "wishlist_add",
+   "preset": {}
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.cat.mens",
+   "label": "Men's",
+   "rect": [
+    415,
+    665,
+    522,
+    740
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "closet_add",
+   "preset": {
+    "category": "top"
+   }
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.cat.womens",
+   "label": "Women's",
+   "rect": [
+    528,
+    665,
+    636,
+    740
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "closet_add",
+   "preset": {
+    "category": "dress"
+   }
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.cat.footwear",
+   "label": "Footwear",
+   "rect": [
+    642,
+    665,
+    750,
+    740
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "closet_add",
+   "preset": {
+    "category": "shoes"
+   }
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.cat.accessories",
+   "label": "Accessories",
+   "rect": [
+    757,
+    665,
+    865,
+    740
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "wishlist_add",
+   "preset": {
+    "collection": "Accessories"
+   }
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.cat.jewellery",
+   "label": "Jewellery",
+   "rect": [
+    871,
+    665,
+    978,
+    740
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "wishlist_add",
+   "preset": {
+    "collection": "Jewellery"
+   }
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.cat.fragrance",
+   "label": "Fragrance",
+   "rect": [
+    985,
+    665,
+    1092,
+    740
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "wishlist_add",
+   "preset": {
+    "collection": "Fragrance"
+   }
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.cat.beauty",
+   "label": "Beauty",
+   "rect": [
+    1099,
+    665,
+    1206,
+    740
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "grooming_plan",
+   "preset": {}
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.cat.tailoring",
+   "label": "Tailoring",
+   "rect": [
+    1212,
+    665,
+    1320,
+    740
+   ],
+   "status": "tool",
+   "world": "style",
+   "tool": "fit_lab",
+   "preset": {}
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.cat.local",
+   "label": "Local Stores",
+   "rect": [
+    1326,
+    665,
+    1434,
+    740
+   ],
+   "status": "provider_required",
+   "world": "style",
+   "needs": "A store directory with live stock. None is connected."
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.cat.rsf",
+   "label": "RSF",
+   "rect": [
+    1440,
+    665,
+    1555,
+    740
+   ],
+   "status": "provider_required",
+   "world": "style",
+   "needs": "The RSF product catalogue. None has been supplied."
+  },
+  {
+   "room": "style",
+   "master": "style.png",
+   "id": "st.explorersf",
+   "label": "Explore RSF Collections",
+   "rect": [
+    1322,
+    535,
+    1572,
+    585
+   ],
+   "status": "provider_required",
+   "world": "style",
+   "needs": "The RSF collections. None have been supplied."
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.film",
+   "label": "Film & Animation Studio",
+   "rect": [
+    390,
+    125,
+    715,
+    310
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "shot_list",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.fashion",
+   "label": "Fashion & Design Studio",
+   "rect": [
+    1090,
+    135,
+    1390,
+    300
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "palette_forge",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.3d",
+   "label": "3D Creation Studio",
+   "rect": [
+    215,
+    295,
+    545,
+    480
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "model_budget",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.art",
+   "label": "Art & Image Studio",
+   "rect": [
+    1235,
+    285,
+    1555,
+    490
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "prompt_builder",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.writing",
+   "label": "Writing & Storytelling Studio",
+   "rect": [
+    340,
+    495,
+    692,
+    537
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "script_format",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.scripts",
+   "label": "Scripts",
+   "rect": [
+    352,
+    550,
+    420,
+    568
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "script_format",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.books",
+   "label": "Books",
+   "rect": [
+    352,
+    570,
+    420,
+    588
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "chapter_plan",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.characters",
+   "label": "Characters",
+   "rect": [
+    352,
+    590,
+    424,
+    608
+   ],
+   "status": "tool",
+   "world": "staarverse",
+   "tool": "character_sheet",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.world",
+   "label": "Worldbuilding",
+   "rect": [
+    352,
+    610,
+    424,
+    628
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "world_bible",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.arcs",
+   "label": "Story Arcs",
+   "rect": [
+    352,
+    630,
+    424,
+    648
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "story_arcs",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.library",
+   "label": "Creative Projects Library",
+   "rect": [
+    1120,
+    495,
+    1442,
+    537
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "project_version",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.projects",
+   "label": "Projects",
+   "rect": [
+    1460,
+    548,
+    1512,
+    566
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "project_version",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.assets",
+   "label": "Assets",
+   "rect": [
+    1460,
+    570,
+    1512,
+    588
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "asset_register",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.versions",
+   "label": "Versions",
+   "rect": [
+    1460,
+    592,
+    1512,
+    608
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "project_version",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.collab",
+   "label": "Collaborators",
+   "rect": [
+    1460,
+    612,
+    1535,
+    630
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "project_version",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.renders",
+   "label": "Final Renders",
+   "rect": [
+    1460,
+    632,
+    1535,
+    652
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "project_version",
+   "preset": {
+    "status": "final"
+   }
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.aitools",
+   "label": "AI Creation Tools",
+   "rect": [
+    440,
+    712,
+    522,
+    792
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "prompt_builder",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.video",
+   "label": "Video Editing",
+   "rect": [
+    545,
+    712,
+    628,
+    792
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "edit_timecode",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.design",
+   "label": "Design Suite",
+   "rect": [
+    672,
+    712,
+    795,
+    792
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "palette_forge",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.music",
+   "label": "Music Production",
+   "rect": [
+    825,
+    712,
+    952,
+    805
+   ],
+   "status": "nav",
+   "action": "world:staarsonic"
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.vfx",
+   "label": "VFX / Animation",
+   "rect": [
+    985,
+    712,
+    1100,
+    792
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "vfx_breakdown",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.aigen",
+   "label": "AI Generation (Image, Video, 3D)",
+   "rect": [
+    1120,
+    712,
+    1248,
+    805
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "prompt_builder",
+   "preset": {}
+  },
+  {
+   "room": "creativity",
+   "master": "creativity.png",
+   "id": "cr.assetmgr",
+   "label": "Asset Manager",
+   "rect": [
+    1275,
+    712,
+    1388,
+    792
+   ],
+   "status": "tool",
+   "world": "creativity",
+   "tool": "asset_register",
+   "preset": {}
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.tickets",
+   "label": "Events & Tickets",
+   "rect": [
+    1388,
+    215,
+    1650,
+    290
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "ticket_budget",
+   "preset": {}
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.community",
+   "label": "Community Events & Meetups",
+   "rect": [
+    1388,
+    288,
+    1650,
+    362
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "group_plan",
+   "preset": {}
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.volunteer",
+   "label": "Volunteering & Give Back",
+   "rect": [
+    1388,
+    365,
+    1650,
+    438
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "volunteer_log",
+   "preset": {}
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.mentor",
+   "label": "Mentorship & Career Support",
+   "rect": [
+    1388,
+    440,
+    1650,
+    512
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "mentorship_plan",
+   "preset": {}
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.lgbtq",
+   "label": "LGBTQ+ Spaces & Resources",
+   "rect": [
+    1388,
+    512,
+    1650,
+    585
+   ],
+   "status": "provider_required",
+   "world": "events",
+   "needs": "A vetted directory of spaces and resources. None has been supplied, and this room will not guess at one."
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.culture",
+   "label": "Culture & Festivals",
+   "rect": [
+    1388,
+    586,
+    1650,
+    658
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "plan_around",
+   "preset": {}
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.local",
+   "label": "Local Organizations & City Programs",
+   "rect": [
+    1388,
+    658,
+    1650,
+    728
+   ],
+   "status": "provider_required",
+   "world": "events",
+   "needs": "A vetted directory of organizations and city programs. None has been supplied."
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.friends",
+   "label": "Friends & Interest Groups",
+   "rect": [
+    1388,
+    698,
+    1650,
+    772
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "group_plan",
+   "preset": {}
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.map.brampton",
+   "label": "Brampton",
+   "rect": [
+    480,
+    660,
+    650,
+    702
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "gta_trip",
+   "preset": {
+    "from": "toronto_downtown",
+    "to": "brampton"
+   }
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.map.mississauga",
+   "label": "Mississauga",
+   "rect": [
+    480,
+    768,
+    660,
+    812
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "gta_trip",
+   "preset": {
+    "from": "toronto_downtown",
+    "to": "mississauga"
+   }
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.map.scarborough",
+   "label": "Scarborough",
+   "rect": [
+    1068,
+    652,
+    1250,
+    698
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "gta_trip",
+   "preset": {
+    "from": "toronto_downtown",
+    "to": "scarborough"
+   }
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.map.yorkdale",
+   "label": "Yorkdale",
+   "rect": [
+    1058,
+    770,
+    1205,
+    816
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "gta_trip",
+   "preset": {
+    "from": "toronto_downtown",
+    "to": "yorkdale"
+   }
+  },
+  {
+   "room": "events",
+   "master": "events.png",
+   "id": "ev.map.downtown",
+   "label": "Toronto (Downtown)",
+   "rect": [
+    755,
+    752,
+    945,
+    805
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "gta_trip",
+   "preset": {
+    "from": "toronto_downtown",
+    "to": "scotiabank_arena"
+   }
+  },
+  {
+   "room": "relationships",
+   "master": "love.png",
+   "id": "lv.dating",
+   "label": "Dating & Connections",
+   "rect": [
+    1275,
+    398,
+    1500,
+    436
+   ],
+   "status": "provider_required",
+   "world": "relationships",
+   "needs": "A dating-service connection. None is connected, and nothing here contacts anyone."
+  },
+  {
+   "room": "relationships",
+   "master": "love.png",
+   "id": "lv.games",
+   "label": "Games & Play",
+   "rect": [
+    1275,
+    452,
+    1500,
+    490
+   ],
+   "status": "tool",
+   "world": "relationships",
+   "tool": "conversation_deck",
+   "preset": {}
+  },
+  {
+   "room": "relationships",
+   "master": "love.png",
+   "id": "lv.advice",
+   "label": "Relationship Advice",
+   "rect": [
+    1275,
+    505,
+    1500,
+    545
+   ],
+   "status": "tool",
+   "world": "relationships",
+   "tool": "relationship_reflect",
+   "preset": {}
+  },
+  {
+   "room": "relationships",
+   "master": "love.png",
+   "id": "lv.dates",
+   "label": "Date Nights & Events",
+   "rect": [
+    1275,
+    560,
+    1500,
+    600
+   ],
+   "status": "tool",
+   "world": "relationships",
+   "tool": "date_night_plan",
+   "preset": {}
+  },
+  {
+   "room": "relationships",
+   "master": "love.png",
+   "id": "lv.couples",
+   "label": "Meet Other Couples",
+   "rect": [
+    1275,
+    615,
+    1500,
+    655
+   ],
+   "status": "tool",
+   "world": "events",
+   "tool": "group_plan",
+   "preset": {
+    "name": "Couples night"
+   }
+  },
+  {
+   "room": "relationships",
+   "master": "love.png",
+   "id": "lv.vip",
+   "label": "VIP Exclusive",
+   "rect": [
+    1275,
+    665,
+    1500,
+    705
+   ],
+   "status": "provider_required",
+   "world": "relationships",
+   "needs": "A VIP programme specification. None has been supplied."
+  },
+  {
+   "room": "relationships-singles",
+   "master": "love-singles.png",
+   "id": "sg.dating",
+   "label": "Dating Apps & Connections",
+   "rect": [
+    1380,
+    250,
+    1655,
+    312
+   ],
+   "status": "provider_required",
+   "world": "singles",
+   "needs": "A dating-service connection. None is connected, and nothing here contacts anyone."
+  },
+  {
+   "room": "relationships-singles",
+   "master": "love-singles.png",
+   "id": "sg.night",
+   "label": "Nightlife & Events",
+   "rect": [
+    1380,
+    330,
+    1655,
+    392
+   ],
+   "status": "tool",
+   "world": "singles",
+   "tool": "night_plan",
+   "preset": {}
+  },
+  {
+   "room": "relationships-singles",
+   "master": "love-singles.png",
+   "id": "sg.solo",
+   "label": "Solo Experiences & Activities",
+   "rect": [
+    1380,
+    402,
+    1655,
+    466
+   ],
+   "status": "tool",
+   "world": "singles",
+   "tool": "solo_plan",
+   "preset": {}
+  },
+  {
+   "room": "relationships-singles",
+   "master": "love-singles.png",
+   "id": "sg.trivia",
+   "label": "Games & Trivia",
+   "rect": [
+    1380,
+    482,
+    1655,
+    538
+   ],
+   "status": "tool",
+   "world": "singles",
+   "tool": "trivia",
+   "preset": {}
+  },
+  {
+   "room": "relationships-singles",
+   "master": "love-singles.png",
+   "id": "sg.talk",
+   "label": "Advice & Real Talk",
+   "rect": [
+    1380,
+    550,
+    1655,
+    616
+   ],
+   "status": "tool",
+   "world": "singles",
+   "tool": "relationship_reflect",
+   "preset": {}
+  },
+  {
+   "room": "relationships-singles",
+   "master": "love-singles.png",
+   "id": "sg.vip",
+   "label": "VIP Exclusive",
+   "rect": [
+    1380,
+    625,
+    1655,
+    697
+   ],
+   "status": "provider_required",
+   "world": "singles",
+   "needs": "A VIP programme specification. None has been supplied."
+  },
+  {
+   "room": "staarverse",
+   "master": "staarverse.png",
+   "id": "sv.milo",
+   "label": "Milo's Adventures",
+   "rect": [
+    172,
+    222,
+    388,
+    298
+   ],
+   "status": "tool",
+   "world": "staarverse",
+   "tool": "episode_plan",
+   "preset": {}
+  },
+  {
+   "room": "staarverse",
+   "master": "staarverse.png",
+   "id": "sv.action",
+   "label": "Action & Adventure",
+   "rect": [
+    112,
+    452,
+    328,
+    532
+   ],
+   "status": "tool",
+   "world": "staarverse",
+   "tool": "quest_outline",
+   "preset": {}
+  },
+  {
+   "room": "staarverse",
+   "master": "staarverse.png",
+   "id": "sv.multi",
+   "label": "Multiplayer Arena",
+   "rect": [
+    168,
+    698,
+    418,
+    778
+   ],
+   "status": "tool",
+   "world": "staarverse",
+   "tool": "match_setup",
+   "preset": {}
+  },
+  {
+   "room": "staarverse",
+   "master": "staarverse.png",
+   "id": "sv.racing",
+   "label": "Racing Universe",
+   "rect": [
+    1322,
+    222,
+    1528,
+    308
+   ],
+   "status": "tool",
+   "world": "staarverse",
+   "tool": "race_setup",
+   "preset": {}
+  },
+  {
+   "room": "staarverse",
+   "master": "staarverse.png",
+   "id": "sv.lab",
+   "label": "Game Creator Lab",
+   "rect": [
+    1378,
+    452,
+    1612,
+    532
+   ],
+   "status": "tool",
+   "world": "staarverse",
+   "tool": "level_plan",
+   "preset": {}
+  },
+  {
+   "room": "staarverse",
+   "master": "staarverse.png",
+   "id": "sv.library",
+   "label": "Games Library",
+   "rect": [
+    1232,
+    722,
+    1462,
+    802
+   ],
+   "status": "tool",
+   "world": "staarverse",
+   "tool": "game_backlog",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.vocal",
+   "label": "Vocal Studio",
+   "rect": [
+    108,
+    225,
+    392,
+    288
+   ],
+   "status": "tool",
+   "world": "staarsonic",
+   "tool": "vocal_session",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.beat",
+   "label": "Beat Lab",
+   "rect": [
+    88,
+    428,
+    382,
+    488
+   ],
+   "status": "tool",
+   "world": "staarsonic",
+   "tool": "beat_grid",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.library",
+   "label": "Music Library",
+   "rect": [
+    72,
+    668,
+    382,
+    728
+   ],
+   "status": "tool",
+   "world": "staarsonic",
+   "tool": "playlist_builder",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.mix",
+   "label": "Mix & Master",
+   "rect": [
+    1298,
+    225,
+    1562,
+    288
+   ],
+   "status": "tool",
+   "world": "staarsonic",
+   "tool": "mix_check",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.video",
+   "label": "Music Video Suite",
+   "rect": [
+    1298,
+    428,
+    1592,
+    492
+   ],
+   "status": "tool",
+   "world": "staarsonic",
+   "tool": "shot_list",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.live",
+   "label": "Live Performance",
+   "rect": [
+    1328,
+    668,
+    1592,
+    732
+   ],
+   "status": "tool",
+   "world": "staarsonic",
+   "tool": "live_setlist",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.tab.home",
+   "label": "Home",
+   "rect": [
+    245,
+    825,
+    365,
+    925
+   ],
+   "status": "nav",
+   "action": "world:hub"
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.tab.create",
+   "label": "Create",
+   "rect": [
+    435,
+    825,
+    572,
+    925
+   ],
+   "status": "tool",
+   "world": "staarsonic",
+   "tool": "song_structure",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.tab.record",
+   "label": "Record",
+   "rect": [
+    610,
+    825,
+    748,
+    925
+   ],
+   "status": "tool",
+   "world": "staarsonic",
+   "tool": "vocal_session",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.tab.mix",
+   "label": "Mix",
+   "rect": [
+    770,
+    825,
+    922,
+    925
+   ],
+   "status": "tool",
+   "world": "staarsonic",
+   "tool": "mix_check",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.tab.video",
+   "label": "Video",
+   "rect": [
+    925,
+    825,
+    1077,
+    925
+   ],
+   "status": "tool",
+   "world": "staarsonic",
+   "tool": "shot_list",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.tab.live",
+   "label": "Live",
+   "rect": [
+    1085,
+    825,
+    1237,
+    925
+   ],
+   "status": "tool",
+   "world": "staarsonic",
+   "tool": "live_setlist",
+   "preset": {}
+  },
+  {
+   "room": "staarsonic",
+   "master": "staarsonic.png",
+   "id": "so.tab.ai",
+   "label": "AI Tools",
+   "rect": [
+    1245,
+    825,
+    1388,
+    925
+   ],
+   "status": "provider_required",
+   "world": "staarsonic",
+   "needs": "An AI music-generation provider. None is connected."
+  }
+ ]
+}

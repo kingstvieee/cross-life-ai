@@ -1,0 +1,56 @@
+{
+ "events": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 103,
+  "movedMetres": 9.1,
+  "minClearanceM": 0.3731,
+  "offFloorSamples": 0,
+  "blockedSteps": 29,
+  "stopsAtASolid": 7,
+  "stopsAtTheGuardian": 22,
+  "minGuardianDistanceM": 1.577,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.8958520291931047,
+  "guardianStands": "in the picture",
+  "openingWithGuardian": {
+   "ssim": 0.9328,
+   "meanDeltaE2000": 2.4,
+   "edgeCorrelation": 0.9385,
+   "colourHistogramOverlap": 0.9437
+  },
+  "guardianSpot": [
+   -0.03,
+   -0.0,
+   -2.95
+  ],
+  "homeView": {
+   "ssim": 0.9897,
+   "meanDeltaE2000": 0.56,
+   "edgeCorrelation": 0.9878,
+   "colourHistogramOverlap": 0.9828
+  },
+  "solidTriangles": 48,
+  "floorTriangles": 2,
+  "controlBar": [
+   "Plan a gathering",
+   "Find community activities to research",
+   "Prepare an event checklist"
+  ]
+ }
+}

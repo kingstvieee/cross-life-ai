@@ -13,6 +13,9 @@ export const PRIVATE_B254_WINGED_PREFITTED_SHA256='65e8ec7cc939a36871e8b2186aba7
 // lock, nape and foot contact).
 export const PRIVATE_B255_WINGED_PREFITTED_SHA256='15a62b7a8cecc4b93c4209e3a409d19ab122dcf4fc556566f05c04cad6e589fa';
 export const PRIVATE_WINGED_PREFITTED_SHA256S=Object.freeze([PRIVATE_B255_WINGED_PREFITTED_SHA256,PRIVATE_B254_WINGED_PREFITTED_SHA256]);
+// 2026-12-07 Guardian v2 (pearl white + polished gold, glowing maple-leaf emblem, no wings, no visemes yet).
+// LOCAL QA ONLY: never accepted by the internal TestFlight path, CI, or production. Not owner-approved.
+export const LOCAL_V2_PEARL_GOLD_QA_SHA256='d57d05c0bef7322a4e2fa786664d8a9c8ab0161985039d42aa02ecccf254f491';
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 export async function loadPrivateWingedGuardian(env=process.env,root){
   const internal = env.STAAR_WINGED_SIGNED_INTERNAL_REVIEW === '1';
@@ -32,6 +35,10 @@ export async function loadPrivateWingedGuardian(env=process.env,root){
     sourceImageSha256:'d7f18158a91778a7f3ce97c7326b1c75afefdc792c77ab02c4fead0e3ffa659c',
     internalQaOnly:true, productionApproved:false, physicalIphoneCertified:false};
   const bodySha=digest(winged);
+  if(!internal && bodySha===LOCAL_V2_PEARL_GOLD_QA_SHA256){
+    return {...common, prefittedFace:true, wingless:true, rigHashKind:'file-sha256', rigModelSha256:bodySha,
+      designStudy:'guardian-v2-pearl-gold', glbBase64:winged.toString('base64')};
+  }
   if(PRIVATE_WINGED_PREFITTED_SHA256S.includes(bodySha)){
     // No donor and no runtime fitting: the verified offline fit is baked into the file.
     return {...common, prefittedFace:true, rigHashKind:'file-sha256', rigModelSha256:bodySha,

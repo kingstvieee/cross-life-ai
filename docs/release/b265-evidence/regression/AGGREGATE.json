@@ -1,0 +1,62 @@
+{
+ "creativity": {
+  "passed": 13,
+  "total": 13,
+  "failed": [],
+  "ssim": {}
+ },
+ "diggitstaar": {
+  "passed": 13,
+  "total": 13,
+  "failed": [],
+  "ssim": {}
+ },
+ "events": {
+  "passed": 13,
+  "total": 13,
+  "failed": [],
+  "ssim": {}
+ },
+ "home": {
+  "passed": 13,
+  "total": 13,
+  "failed": [],
+  "ssim": {}
+ },
+ "relationships-singles": {
+  "passed": 13,
+  "total": 13,
+  "failed": [],
+  "ssim": {}
+ },
+ "relationships": {
+  "passed": 13,
+  "total": 13,
+  "failed": [],
+  "ssim": {}
+ },
+ "staarsonic": {
+  "passed": 13,
+  "total": 13,
+  "failed": [],
+  "ssim": {}
+ },
+ "staarverse": {
+  "passed": 13,
+  "total": 13,
+  "failed": [],
+  "ssim": {}
+ },
+ "style": {
+  "passed": 13,
+  "total": 13,
+  "failed": [],
+  "ssim": {}
+ },
+ "wellbeing": {
+  "passed": 13,
+  "total": 13,
+  "failed": [],
+  "ssim": {}
+ }
+}

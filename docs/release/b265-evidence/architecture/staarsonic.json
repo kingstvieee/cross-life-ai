@@ -1,0 +1,96 @@
+{
+ "key": "staarsonic",
+ "nav": {
+  "source": "staar-scene-v1",
+  "world": "staarsonic",
+  "session": "guardian-local-staarsonic",
+  "type": "navigation-ready",
+  "collisionMode": "tagged-triangle-capsule",
+  "solidMeshes": 6,
+  "solidTriangles": 29217,
+  "collisionCells": 372,
+  "walkableTriangles": 2,
+  "groundGapGuardActive": true,
+  "offlineRouteVerifiedAgainstLoadedTriangles": true,
+  "actualPortalEndpointsCertified": false,
+  "deviceCertified": false
+ },
+ "lights": 3,
+ "eye": [
+  0,
+  1.6,
+  0
+ ],
+ "shell": null,
+ "errors": [],
+ "models": [
+  {
+   "idx": 0,
+   "meshes": 1,
+   "textured": true,
+   "solid": 1,
+   "materials": [
+    "MeshStandardMaterial"
+   ],
+   "min": [
+    -8.77,
+    0,
+    -3.77
+   ],
+   "max": [
+    -4.43,
+    1.9,
+    0.57
+   ],
+   "placement": {
+    "source": "staar-scene-v1",
+    "world": "staarsonic",
+    "session": "guardian-local-staarsonic",
+    "type": "exact-room-visual",
+    "room": "staarsonic",
+    "idx": 0,
+    "clearOfPicture": true,
+    "slid": 14,
+    "at": [
+     -6.6,
+     -1.6
+    ],
+    "triangles": 29157,
+    "size": [
+     4.34,
+     1.9,
+     4.33
+    ]
+   },
+   "grounded": true,
+   "turned": {
+    "shot": "/home/claude/work01/evidence/b265_arch/staarsonic_m0_turned.png",
+    "screenBox": [
+     325,
+     193,
+     640,
+     387
+    ],
+    "areaPct": 11.8,
+    "meanLum": 77.5,
+    "lumSD": 70.4,
+    "coloredPct": 19.4
+   },
+   "walking": {
+    "shot": "/home/claude/work01/evidence/b265_arch/staarsonic_m0_walking.png",
+    "screenBox": [
+     319,
+     189,
+     647,
+     395
+    ],
+    "areaPct": 13,
+    "meanLum": 75.4,
+    "lumSD": 65,
+    "coloredPct": 18.3
+   },
+   "visibleWhenWalking": true,
+   "lit": true
+  }
+ ]
+}

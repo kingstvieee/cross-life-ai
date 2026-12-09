@@ -1,0 +1,79 @@
+{
+ "style": {
+  "checks": {
+   "walkingEnabledOnCreatedFloor": true,
+   "walkedMoreThanOneMetre": true,
+   "everyStepOnTheFloor": true,
+   "capsuleNeverInsideASolid": true,
+   "stoppedByASolidWallOrObject": true,
+   "keepsConversationalDistanceFromGuardian": true,
+   "guardianPhysicalScale": true,
+   "guardianOnTheFloorInView": true,
+   "guardianCoversNoControl": true,
+   "homeViewIsTheArtwork": true,
+   "openingViewReturnsToThePicture": true,
+   "guardianFramedWithoutAButton": true,
+   "noPageErrors": true
+  },
+  "passed": 13,
+  "total": 13,
+  "samples": 140,
+  "movedMetres": 13.17,
+  "minClearanceM": 0.3662,
+  "offFloorSamples": 0,
+  "blockedSteps": 32,
+  "stopsAtASolid": 10,
+  "stopsAtTheGuardian": 22,
+  "minGuardianDistanceM": 1.588,
+  "guardianReachM": 1.569,
+  "guardianHeightM": 1.8947566063882721,
+  "guardianStands": "in the picture",
+  "openingWithGuardian": {
+   "ssim": 0.9694,
+   "meanDeltaE2000": 1.33,
+   "edgeCorrelation": 0.9742,
+   "colourHistogramOverlap": 0.9762
+  },
+  "guardianSpot": [
+   -0.52,
+   -0.0,
+   -4.44
+  ],
+  "homeView": {
+   "ssim": 0.9942,
+   "meanDeltaE2000": 0.45,
+   "edgeCorrelation": 0.9925,
+   "colourHistogramOverlap": 0.9903
+  },
+  "solidTriangles": 62,
+  "floorTriangles": 2,
+  "controlBar": [
+   "My Star Closet",
+   "Virtual Try-On (AR)",
+   "AI Personal Shopper",
+   "Style & Look Builder",
+   "RSF - Rising Staarform",
+   "Local Stores (Toronto)",
+   "Price Compare & Deals",
+   "Tailoring & Fit Lab",
+   "Beauty & Grooming",
+   "Shopping & Checkout",
+   "Orders & Tracking",
+   "Wishlist & Collections",
+   "Men's",
+   "Women's",
+   "Footwear",
+   "Accessories",
+   "Jewellery",
+   "Fragrance",
+   "Beauty",
+   "Tailoring",
+   "Local Stores",
+   "RSF",
+   "Explore RSF Collections",
+   "Style a RISING STAARFORM look",
+   "Build an outfit from my wardrobe",
+   "Compare brands for an occasion"
+  ]
+ }
+}

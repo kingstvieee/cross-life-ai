@@ -1,0 +1,96 @@
+{
+ "key": "home",
+ "nav": {
+  "source": "staar-scene-v1",
+  "world": "home",
+  "session": "guardian-local-home",
+  "type": "navigation-ready",
+  "collisionMode": "tagged-triangle-capsule",
+  "solidMeshes": 6,
+  "solidTriangles": 29902,
+  "collisionCells": 339,
+  "walkableTriangles": 2,
+  "groundGapGuardActive": true,
+  "offlineRouteVerifiedAgainstLoadedTriangles": true,
+  "actualPortalEndpointsCertified": false,
+  "deviceCertified": false
+ },
+ "lights": 3,
+ "eye": [
+  0,
+  1.6,
+  0
+ ],
+ "shell": null,
+ "errors": [],
+ "models": [
+  {
+   "idx": 0,
+   "meshes": 1,
+   "textured": true,
+   "solid": 1,
+   "materials": [
+    "MeshStandardMaterial"
+   ],
+   "min": [
+    -7.25,
+    0,
+    -3.75
+   ],
+   "max": [
+    -5.75,
+    1.6,
+    -2.25
+   ],
+   "placement": {
+    "source": "staar-scene-v1",
+    "world": "home",
+    "session": "guardian-local-home",
+    "type": "exact-room-visual",
+    "room": "home",
+    "idx": 0,
+    "clearOfPicture": true,
+    "slid": 0,
+    "at": [
+     -6.5,
+     -3
+    ],
+    "triangles": 29842,
+    "size": [
+     1.51,
+     1.6,
+     1.5
+    ]
+   },
+   "grounded": true,
+   "turned": {
+    "shot": "/home/claude/work01/evidence/b265_arch/home_m0_turned.png",
+    "screenBox": [
+     428,
+     217,
+     531,
+     334
+    ],
+    "areaPct": 2.3,
+    "meanLum": 55.7,
+    "lumSD": 61.7,
+    "coloredPct": 6.1
+   },
+   "walking": {
+    "shot": "/home/claude/work01/evidence/b265_arch/home_m0_walking.png",
+    "screenBox": [
+     313,
+     114,
+     633,
+     500
+    ],
+    "areaPct": 23.8,
+    "meanLum": 49.7,
+    "lumSD": 58.9,
+    "coloredPct": 7
+   },
+   "visibleWhenWalking": true,
+   "lit": true
+  }
+ ]
+}
