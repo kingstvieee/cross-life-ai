@@ -15,3 +15,7 @@ H04 exit gate: permitted, unlisted-action, missing-bearer, expired, revoked, orp
 | H05 | Typed plan/authorize/execute/verify runner `backend/sie_runtime.py`, flag `SIE_RUNTIME_ENABLE=1` (off by default), read-only actions only, idempotent receipts | sie-2.0 | yes (module not imported by server) | `backend/test_sie_runtime.py` 7 cases: disabled, read-only workflow, effect refused, policy denial, retry no duplicate, key reuse 409, empty plan |
 
 H05 limits: receipts are in-memory (lost on restart); no effectful action is registered; no production route calls the runner yet.
+
+| H06 | SANCTUARY adapter `backend/sie_sanctuary.py`: prerequisite probe + `generate()` that can only refuse | sie-2.0 | yes (module not imported) | `backend/test_sie_sanctuary.py` 6 cases incl. outage simulation, real-env probe = unavailable |
+
+H06 finding: no local model weights, no licence record, no local runtime exist in the repo or this environment. SANCTUARY is **disabled, not installed**. Offline capability is **not demonstrated**. Needs from founder: choice of model + licence review + a device to test on.
