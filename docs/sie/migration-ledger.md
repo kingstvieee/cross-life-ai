@@ -7,3 +7,7 @@
 | H03 | Component registry + layer ADR (proposed) + CI check | sie-2.0 | yes (docs/scripts only) | component-registry.json, sie-registry.test.mjs |
 
 Component accounting (H03): historical IDs found 805 / 805 · missing 0 · new 0 · layer from evidence 50 · unassigned 755 · dispositions assigned 0 (all `unreviewed`) · migrated 0 · certified 0.
+
+| H04 | Default-deny policy gate `backend/sie_policy.py`, flag `SIE_POLICY_ENFORCE=1` (off by default), applied to `DELETE /connections/{provider}` only | sie-2.0 | yes (unset flag = old path) | `backend/test_sie_policy.py` 13 cases + provider suite: 39 pass |
+
+H04 exit gate: permitted, unlisted-action, missing-bearer, expired, revoked, orphan-user, demo, direct-bypass and flag-off tests all pass. Audit receipts are in-memory only (persistence is not done; unknown is not a pass). Scope: one route. No other route is gated.

@@ -220,7 +220,13 @@ def build_provider_router(*, db, require_account_user, limiter, http_client=None
 
     @router.delete("/{provider}")
     async def disconnect(provider: str, authorization: str = Header(None)):
-        user = await account(authorization)
+        # SIE 2.0 H04: in staging with SIE_POLICY_ENFORCE=1 the default-deny policy gate decides; otherwise unchanged
+        import sie_policy
+        if sie_policy.enforcing():
+            try: user = await sie_policy.authorize(db, "provider.disconnect", authorization)
+            except sie_policy.PolicyDenied as denied: raise HTTPException(denied.status, denied.reason)
+        else:
+            user = await account(authorization)
         if provider not in SPECS: raise HTTPException(404, "unknown_provider")
         await db.provider_connections.delete_many({"user_id": user["user_id"], "provider": provider})
         await db.provider_flows.delete_many({"user_id": user["user_id"], "provider": provider})
