@@ -1,0 +1,106 @@
+{
+ "generated_from": "repo evidence only",
+ "device_verified_note": "No portal is verified on a physical iPhone; that stays the founder gate.",
+ "rows": [
+  {
+   "world": "home",
+   "pinned_sha": "6cd418978bc9",
+   "master_file": "frontend/assets/images/staarwardd/locked/home.png",
+   "hash": "match",
+   "relief": "present",
+   "tripo_piece": "placed",
+   "exact_config": "present",
+   "device_verified": "unknown"
+  },
+  {
+   "world": "work",
+   "pinned_sha": "b11c3217b0e6",
+   "master_file": "frontend/assets/images/staarwardd/locked/work.png",
+   "hash": "match",
+   "relief": "present",
+   "tripo_piece": "none",
+   "exact_config": "present",
+   "device_verified": "unknown"
+  },
+  {
+   "world": "creativity",
+   "pinned_sha": "01d52c7eb5e3",
+   "master_file": "frontend/assets/images/staarwardd/locked/creativity.png",
+   "hash": "match",
+   "relief": "present",
+   "tripo_piece": "placed",
+   "exact_config": "present",
+   "device_verified": "unknown"
+  },
+  {
+   "world": "wellbeing",
+   "pinned_sha": "98c4458da791",
+   "master_file": "frontend/assets/images/staarwardd/locked/wellbeing.png",
+   "hash": "match",
+   "relief": "present",
+   "tripo_piece": "placed",
+   "exact_config": "present",
+   "device_verified": "unknown"
+  },
+  {
+   "world": "relationships",
+   "pinned_sha": "0cda73578538",
+   "master_file": "frontend/assets/images/staarwardd/locked/love.png",
+   "hash": "match",
+   "relief": "present",
+   "tripo_piece": "placed",
+   "exact_config": "present",
+   "device_verified": "unknown"
+  },
+  {
+   "world": "events",
+   "pinned_sha": "ad103af41790",
+   "master_file": "frontend/assets/images/staarwardd/locked/events.png",
+   "hash": "match",
+   "relief": "present",
+   "tripo_piece": "placed",
+   "exact_config": "present",
+   "device_verified": "unknown"
+  },
+  {
+   "world": "style",
+   "pinned_sha": "24a48643cffd",
+   "master_file": "frontend/assets/images/staarwardd/locked/style.png",
+   "hash": "match",
+   "relief": "present",
+   "tripo_piece": "placed",
+   "exact_config": "present",
+   "device_verified": "unknown"
+  },
+  {
+   "world": "staarverse",
+   "pinned_sha": "13a6568f6bea",
+   "master_file": "frontend/assets/images/staarwardd/locked/staarverse.png",
+   "hash": "match",
+   "relief": "present",
+   "tripo_piece": "placed",
+   "exact_config": "present",
+   "device_verified": "unknown"
+  },
+  {
+   "world": "staarsonic",
+   "pinned_sha": "4b5ad3f5b625",
+   "master_file": "frontend/assets/images/staarwardd/locked/staarsonic.png",
+   "hash": "match",
+   "relief": "present",
+   "tripo_piece": "placed",
+   "exact_config": "present",
+   "device_verified": "unknown"
+  },
+  {
+   "world": "diggitstaar",
+   "pinned_sha": "d40d9bf12713",
+   "master_file": "diggitsaar-studio.jpeg",
+   "hash": "match",
+   "relief": "absent",
+   "tripo_piece": "none",
+   "exact_config": "present",
+   "device_verified": "unknown"
+  }
+ ]
+}

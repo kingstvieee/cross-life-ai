@@ -19,3 +19,7 @@ H05 limits: receipts are in-memory (lost on restart); no effectful action is reg
 | H06 | SANCTUARY adapter `backend/sie_sanctuary.py`: prerequisite probe + `generate()` that can only refuse | sie-2.0 | yes (module not imported) | `backend/test_sie_sanctuary.py` 6 cases incl. outage simulation, real-env probe = unavailable |
 
 H06 finding: no local model weights, no licence record, no local runtime exist in the repo or this environment. SANCTUARY is **disabled, not installed**. Offline capability is **not demonstrated**. Needs from founder: choice of model + licence review + a device to test on.
+
+| H08 | Portal matrix `scripts/sie-portal-matrix.mjs` -> `docs/sie/portal-matrix.json`; hash-drift test | sie-2.0 | yes (script + doc) | `frontend/tests/sie-portal-matrix.test.mjs`: 10/10 pinned master hashes match files |
+
+H08 findings: 10 of 10 portals have a pinned master with matching hash (0 drift). DIGGITSTAAR is staged by the Codemagic step (size + sha256 checked). DIGGITSTAAR has **no depth-relief entry** (flat projection) and no Tripo piece (it has a console GLB). STAAR Work has no Tripo piece. Device verification of every portal: **unknown** (founder gate).
