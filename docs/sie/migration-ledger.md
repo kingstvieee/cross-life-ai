@@ -11,3 +11,7 @@ Component accounting (H03): historical IDs found 805 / 805 · missing 0 · new 0
 | H04 | Default-deny policy gate `backend/sie_policy.py`, flag `SIE_POLICY_ENFORCE=1` (off by default), applied to `DELETE /connections/{provider}` only | sie-2.0 | yes (unset flag = old path) | `backend/test_sie_policy.py` 13 cases + provider suite: 39 pass |
 
 H04 exit gate: permitted, unlisted-action, missing-bearer, expired, revoked, orphan-user, demo, direct-bypass and flag-off tests all pass. Audit receipts are in-memory only (persistence is not done; unknown is not a pass). Scope: one route. No other route is gated.
+
+| H05 | Typed plan/authorize/execute/verify runner `backend/sie_runtime.py`, flag `SIE_RUNTIME_ENABLE=1` (off by default), read-only actions only, idempotent receipts | sie-2.0 | yes (module not imported by server) | `backend/test_sie_runtime.py` 7 cases: disabled, read-only workflow, effect refused, policy denial, retry no duplicate, key reuse 409, empty plan |
+
+H05 limits: receipts are in-memory (lost on restart); no effectful action is registered; no production route calls the runner yet.
