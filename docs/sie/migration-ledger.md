@@ -23,3 +23,6 @@ H06 finding: no local model weights, no licence record, no local runtime exist i
 | H08 | Portal matrix `scripts/sie-portal-matrix.mjs` -> `docs/sie/portal-matrix.json`; hash-drift test | sie-2.0 | yes (script + doc) | `frontend/tests/sie-portal-matrix.test.mjs`: 10/10 pinned master hashes match files |
 
 H08 findings: 10 of 10 portals have a pinned master with matching hash (0 drift). DIGGITSTAAR is staged by the Codemagic step (size + sha256 checked). DIGGITSTAAR has **no depth-relief entry** (flat projection) and no Tripo piece (it has a console GLB). STAAR Work has no Tripo piece. Device verification of every portal: **unknown** (founder gate).
+
+| H09 | Full local verification run; defect ledger | sie-2.0 | n/a | handoff.md: FE 649/665 (16 skipped), BE 1135 pass (25 skipped), tsc 0, eslint 0 errors/129 warnings |
+| H10 | Handoff and verdict **PARTIAL** | sie-2.0 | n/a | docs/sie/handoff.md |
