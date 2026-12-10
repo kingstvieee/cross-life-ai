@@ -92,8 +92,9 @@ let renderer;
 const rendererOptions = { alpha: guardianPresentation, antialias: true, powerPreference: 'low-power' };
 try { renderer = new T.WebGLRenderer({ canvas, ...rendererOptions }); }
 catch {
-  if (browserRuntime) {
-    // Retry on a fresh canvas: a failed context can leave the original unusable.
+  // WKWebView can also fail its initial context allocation. Retry once on a
+  // fresh canvas with a lower-cost context before reporting unavailable.
+  {
     const replacement = canvas.cloneNode(false);
     canvas.replaceWith(replacement); canvas = replacement;
     try { renderer = new T.WebGLRenderer({ canvas, ...rendererOptions, antialias: false, powerPreference: 'default' }); }
