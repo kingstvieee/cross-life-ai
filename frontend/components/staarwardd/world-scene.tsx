@@ -139,9 +139,13 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
   const lastDispatch = useRef<SceneDispatch | null>(null);
   useEffect(() => {
     sceneReady.current = false;
+    setLoadFailed(false);
+    // The private asset loader has its own lifecycle; do not time out a renderer
+    // before the final locked asset session has even been mounted.
+    if (build127Enabled && !build127State.resolved) return;
     const watchdog = setTimeout(() => { if (!sceneReady.current) setLoadFailed(true); }, 15000);
     return () => clearTimeout(watchdog);
-  }, [session]);
+  }, [session, build127Enabled, build127State.resolved]);
   useEffect(() => { setLoadFailed(false); setRetryCount(0); }, [world, variant]);
   useEffect(() => {
     if (world === 'hub' && !readOnly && loadFailed) onGuardianUnavailable?.();
@@ -215,7 +219,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
     {build127Enabled && !build127State.resolved ? <View pointerEvents="none" style={{position:'absolute',inset:0,zIndex:3,alignItems:'center',justifyContent:'center',backgroundColor:'#030713'}}>
       <Text accessibilityLiveRegion="polite" style={{color:'#F2DFB4',fontSize:14,letterSpacing:1.2}}>PREPARING LOCKED 3D ROOM</Text>
     </View>:null}
-    <WebView ref={webviewRef} onLoadEnd={pushGuardianFrame} key={`${world}:${variant}:${retryCount}:${build127Revision}`} source={{ html }} javaScriptEnabled scrollEnabled={false}
+    {(!build127Enabled || build127State.resolved) ? <WebView ref={webviewRef} onLoadEnd={pushGuardianFrame} key={`${world}:${variant}:${retryCount}:${build127Revision}`} source={{ html }} javaScriptEnabled scrollEnabled={false}
       originWhitelist={['about:blank']} allowFileAccess={false} allowUniversalAccessFromFileURLs={false}
       setSupportMultipleWindows={false} mediaPlaybackRequiresUserAction
       onShouldStartLoadWithRequest={request => request.url === 'about:blank' || request.url.startsWith('data:text/html')}
@@ -273,6 +277,6 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
           return;
         }
         const action = sceneAction(message, world); if (action) { const next = { world, action, atMs: Date.now() }; if (shouldDispatchSceneAction(lastDispatch.current, next)) { lastDispatch.current = next; onAction(action); } } } catch { /* Invalid renderer messages are ignored. */ } }}
-      style={{ backgroundColor: guardianPresentation ? 'transparent' : '#030713' }} />
+      style={{ backgroundColor: guardianPresentation ? 'transparent' : '#030713' }} /> : null}
   </View>;
 }
