@@ -17,3 +17,19 @@ test('native locked-room asset loading precedes WebView and renderer watchdog', 
   assert.match(src, /sceneReady\.current = false;\s*setLoadFailed\(false\)/);
   assert.match(src, /message\.session !== session/);
 });
+
+test('all signed native rooms can receive consent-gated synchronized greetings', () => {
+  const env = read('../app/environment.tsx');
+  assert.match(env, /const showScene = debugScene \|\| signedWork \|\| signedLockedRoom/);
+  assert.match(env, /if \(world === 'hub' \|\| !arrived \|\| !rigReady/);
+  assert.match(env, /!consent\?\.greetings \|\| consent\.privateMode \|\| consent\.speechQuiet/);
+  assert.match(env, /!audio\.master \|\| !audio\.voice/);
+  assert.match(env, /'guardian-synchronized'/);
+  assert.match(env, /variant === 'singles' \? 'Singles Lounge'/);
+  for (const name of ['world-scene.tsx','world-scene.web.tsx']) {
+    const host = read('../components/staarwardd/'+name);
+    assert.match(host, /if \(world !== 'hub' &&[^\n]*staar-scene-v1/);
+    assert.match(host, /guardian-arrived[^\n]*onGuardianArrival/);
+    assert.match(host, /guardian-unavailable[^\n]*onGuardianUnavailable/);
+  }
+});
