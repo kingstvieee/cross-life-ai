@@ -29,13 +29,14 @@ export default function Environment() {
   const [arrived, setArrived] = useState(false);
   const [rigReady,setRigReady]=useState(false);
   const onGuardianModelReady=useCallback(()=>setRigReady(true),[]);
+  const onGuardianUnavailable=useCallback(()=>{setArrived(false);setRigReady(false);},[]);
   const [focused, setFocused] = useState(false);
   const attempted = useRef(false);
   const onGuardianArrival = useCallback(() => setArrived(true), []);
   useFocusEffect(useCallback(() => {setFocused(true); return () => setFocused(false);}, []));
-  useEffect(() => {setArrived(false); setRigReady(false); attempted.current=false;}, [world,user?.user_id]);
+  useEffect(() => {setArrived(false); setRigReady(false); attempted.current=false;}, [world,variant,user?.user_id]);
   useEffect(() => {
-    if (world !== 'work' || !arrived || !rigReady || !focused || !user || user.is_demo || user.cross_life_paused || attempted.current || !audio.audioHydrated || !audio.master || !audio.voice || audio.volume <= 0 || audio.speechQuiet || audio.accountSpeechQuiet || audio.voicePlaybackActive || audio.speechPhase !== 'idle') return;
+    if (world === 'hub' || !arrived || !rigReady || !focused || !user || user.is_demo || user.cross_life_paused || attempted.current || !audio.audioHydrated || !audio.master || !audio.voice || audio.volume <= 0 || audio.speechQuiet || audio.accountSpeechQuiet || audio.voicePlaybackActive || audio.speechPhase !== 'idle') return;
     let active=true;
     const controller=new AbortController();
     void (async () => {
@@ -45,10 +46,11 @@ export default function Environment() {
       const consent=decodeArrivalConsent(await response.json());
       if (!active || attempted.current || !consent?.greetings || consent.privateMode || consent.speechQuiet || !permitsArrivalTime(new Date(),pref)) return;
       attempted.current=true;
-      await audio.speak('Welcome to Work. Guardian is ready to help.',undefined,'guardian-synchronized');
+      const roomName = world === 'relationships' && variant === 'singles' ? 'Singles Lounge' : WORLD_BY_ID[world]?.name;
+      if (roomName) await audio.speak(`Welcome to ${roomName}. Guardian is ready to help.`,undefined,'guardian-synchronized');
     })().catch(()=>{});
     return () => {active=false;controller.abort();};
-  },[world,arrived,rigReady,focused,user,api,audio.audioHydrated,audio.master,audio.voice,audio.volume,audio.speechQuiet,audio.accountSpeechQuiet,audio.voicePlaybackActive,audio.speechPhase,audio.speak]);
+  },[world,variant,arrived,rigReady,focused,user,api,audio.audioHydrated,audio.master,audio.voice,audio.volume,audio.speechQuiet,audio.accountSpeechQuiet,audio.voicePlaybackActive,audio.speechPhase,audio.speak]);
   const action = useCallback((value: string) => {
     if (!user || user.is_demo) return;
     if(world==='work'){
@@ -123,6 +125,6 @@ export default function Environment() {
       <Text style={{ color: '#F1DDAF', fontWeight: '700', fontSize: 12 }}>3D DEVELOPMENT PREVIEW</Text>
       <Text style={{ color: '#C5CEDB', fontSize: 11, lineHeight: 17 }}>Offline scene geometry only. Locked artwork, facial animation and final immersive set dressing are not yet approved or replaced.</Text>
     </View>
-    <View style={{ flex: 1 }}><WorldScene world={world} variant={variant} readOnly={!user || user.is_demo} onAction={action} onGuardianArrival={onGuardianArrival} onGuardianModelReady={onGuardianModelReady} /></View>
+    <View style={{ flex: 1 }}><WorldScene world={world} variant={variant} readOnly={!user || user.is_demo} onAction={action} onGuardianArrival={onGuardianArrival} onGuardianModelReady={onGuardianModelReady} onGuardianUnavailable={onGuardianUnavailable} /></View>
   </SafeAreaView>;
 }
