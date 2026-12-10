@@ -148,7 +148,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
   }, [session, build127Enabled, build127State.resolved]);
   useEffect(() => { setLoadFailed(false); setRetryCount(0); }, [world, variant]);
   useEffect(() => {
-    if (world === 'hub' && !readOnly && loadFailed) onGuardianUnavailable?.();
+    if (!readOnly && loadFailed) onGuardianUnavailable?.();
   }, [world, readOnly, loadFailed, onGuardianUnavailable]);
   if (guardianPresentation && loadFailed) return null;
   const fallback = readOnly ? [] : sceneFallbackActions(world);
@@ -230,7 +230,7 @@ export function WorldScene({ world, variant = 'realm', onAction, guardianAudioFr
           if (message.type === 'guardian-arrived') { onGuardianArrival?.(); return; }
           if (message.type === 'guardian-unavailable') { onGuardianUnavailable?.(); return; }
         }
-        if (world === 'work' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.world === world) {
+        if (world !== 'hub' && 'source' in message && 'type' in message && 'world' in message && message.source === 'staar-scene-v1' && message.world === world) {
           if (message.type === 'guardian-arrived') { onGuardianArrival?.(); return; }
           if (message.type === 'guardian-unavailable') { onGuardianUnavailable?.(); return; }
         }
