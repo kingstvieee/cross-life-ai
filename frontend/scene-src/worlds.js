@@ -489,11 +489,13 @@ if (renderer) {
       fit.productionApproved===false && fit.physicalIphoneCertified===false &&
       (fit.localOnly===true ? window.STAAR_GUARDIAN_QA===true : fit.localOnly===false && Boolean(internal) && internalHomeReview)
       ? fit : null;
-    const wingedQa=build127Guardian??legacyWingedQa;
-    const asset=wingedQa??internal??window.STAAR_APPROVED_GUARDIAN_MODEL;
+    // A locked native review must never silently substitute the previous character.
+    const lockedNativeReview=internalHomeReview && session.startsWith('staar-build127-native-review-enabled-v1_');
+    const wingedQa=lockedNativeReview?build127Guardian:(build127Guardian??legacyWingedQa);
+    const asset=lockedNativeReview?build127Guardian:(wingedQa??internal??window.STAAR_APPROVED_GUARDIAN_MODEL);
     const unavailable = () => {
       if (disposed) return;
-      if (guardianPresentation || roomGuardian) report('guardian-unavailable');
+      if (guardianPresentation || roomGuardian || immersiveHub) report('guardian-unavailable');
       // Owner direction (24 Nov 2026): no placeholder shapes. Without a model the
       // hub keeps its pedestal, crown and light beam, and never shows a stand-in.
       if (immersiveHub && hubLoopReady) requestDraw();
