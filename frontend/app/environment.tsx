@@ -50,6 +50,7 @@ export default function Environment() {
     return () => {active=false;controller.abort();};
   },[world,arrived,rigReady,focused,user,api,audio.audioHydrated,audio.master,audio.voice,audio.volume,audio.speechQuiet,audio.accountSpeechQuiet,audio.voicePlaybackActive,audio.speechPhase,audio.speak]);
   const action = useCallback((value: string) => {
+    if (!user || user.is_demo) return;
     if(world==='work'){
       const destination=workDestination(value,Boolean(user&&!user.is_demo));
       if(!destination)return;
@@ -66,7 +67,10 @@ export default function Environment() {
   }, [router, world, user]);
   const debugScene = __DEV__ && preview === 'geometry';
   const signedWork = hasSignedWorkReview && Platform.OS === 'ios' && world === 'work' && Boolean(user && !user.is_demo);
-  const showScene = debugScene || signedWork;
+  // The protected internal iOS archive stages all eleven locked room variants.
+  // Ordinary/public builds retain their existing artwork and authorization boundaries.
+  const signedLockedRoom = Platform.OS === 'ios' && process.env.EXPO_PUBLIC_BUILD127_LOCKED_REVIEW === '1' && world !== 'hub' && Boolean(user && !user.is_demo);
+  const showScene = debugScene || signedWork || signedLockedRoom;
   if (world !== 'hub' && !showScene) {
     const entry = WORLD_BY_ID[world];
     const privateStudio = Boolean(user && !user.is_demo && hasDiggitstaarStudio);
@@ -119,6 +123,6 @@ export default function Environment() {
       <Text style={{ color: '#F1DDAF', fontWeight: '700', fontSize: 12 }}>3D DEVELOPMENT PREVIEW</Text>
       <Text style={{ color: '#C5CEDB', fontSize: 11, lineHeight: 17 }}>Offline scene geometry only. Locked artwork, facial animation and final immersive set dressing are not yet approved or replaced.</Text>
     </View>
-    <View style={{ flex: 1 }}><WorldScene world={world} variant={variant} onAction={action} onGuardianArrival={onGuardianArrival} onGuardianModelReady={onGuardianModelReady} /></View>
+    <View style={{ flex: 1 }}><WorldScene world={world} variant={variant} readOnly={!user || user.is_demo} onAction={action} onGuardianArrival={onGuardianArrival} onGuardianModelReady={onGuardianModelReady} /></View>
   </SafeAreaView>;
 }
