@@ -11,10 +11,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { hasSignedWorkReview } from '@/generated/world-runtime';
 import { WorldScene } from '@/components/staarwardd/world-scene';
+import { InRoomGuardian } from '@/components/staarwardd/in-room-guardian';
 import { artworkForSignedInPortal, hasDiggitstaarStudio } from '@/components/staarwardd/locked-portal-artwork';
 import { useAuth } from '@/src/auth';
 import { relationshipNotesMode } from '@/src/relationship-notes';
-import { WORLD_BY_ID, worldConversation, type WorldId } from '@/lib/staarwardd/world-directory';
+import { WORLD_BY_ID, WORLD_TO_BACKEND_PORTAL, worldConversation, type WorldId } from '@/lib/staarwardd/world-directory';
 
 export default function Environment() {
   const { world: raw, variant: rawVariant, preview } = useLocalSearchParams<{ world?: string; variant?: string; preview?: string }>();
@@ -26,16 +27,19 @@ export default function Environment() {
   const returnToHub = () => router.dismissTo('/hub');
   const { user, api } = useAuth();
   const audio = useStaarAudio();
+  const [conversation, setConversation] = useState<{draft:string}|null>(null);
+  const [conversationActive,setConversationActive] = useState(false);
   const [arrived, setArrived] = useState(false);
   const [rigReady,setRigReady]=useState(false);
   const onGuardianModelReady=useCallback(()=>setRigReady(true),[]);
+  const onGuardianUnavailable=useCallback(()=>{setArrived(false);setRigReady(false);},[]);
   const [focused, setFocused] = useState(false);
   const attempted = useRef(false);
   const onGuardianArrival = useCallback(() => setArrived(true), []);
   useFocusEffect(useCallback(() => {setFocused(true); return () => setFocused(false);}, []));
-  useEffect(() => {setArrived(false); setRigReady(false); attempted.current=false;}, [world,user?.user_id]);
+  useEffect(() => {setArrived(false); setRigReady(false); attempted.current=false;setConversation(null);setConversationActive(false);}, [world,variant,user?.user_id]);
   useEffect(() => {
-    if (world !== 'work' || !arrived || !rigReady || !focused || !user || user.is_demo || user.cross_life_paused || attempted.current || !audio.audioHydrated || !audio.master || !audio.voice || audio.volume <= 0 || audio.speechQuiet || audio.accountSpeechQuiet || audio.voicePlaybackActive || audio.speechPhase !== 'idle') return;
+    if (conversation || conversationActive || world === 'hub' || !arrived || !rigReady || !focused || !user || user.is_demo || user.cross_life_paused || attempted.current || !audio.audioHydrated || !audio.master || !audio.voice || audio.volume <= 0 || audio.speechQuiet || audio.accountSpeechQuiet || audio.voicePlaybackActive || audio.speechPhase !== 'idle') return;
     let active=true;
     const controller=new AbortController();
     void (async () => {
@@ -45,11 +49,13 @@ export default function Environment() {
       const consent=decodeArrivalConsent(await response.json());
       if (!active || attempted.current || !consent?.greetings || consent.privateMode || consent.speechQuiet || !permitsArrivalTime(new Date(),pref)) return;
       attempted.current=true;
-      await audio.speak('Welcome to Work. Guardian is ready to help.',undefined,'guardian-synchronized');
+      const roomName = world === 'relationships' && variant === 'singles' ? 'Singles Lounge' : WORLD_BY_ID[world]?.name;
+      if (roomName) await audio.speak(`Welcome to ${roomName}. Guardian is ready to help.`,undefined,'guardian-synchronized');
     })().catch(()=>{});
     return () => {active=false;controller.abort();};
-  },[world,arrived,rigReady,focused,user,api,audio.audioHydrated,audio.master,audio.voice,audio.volume,audio.speechQuiet,audio.accountSpeechQuiet,audio.voicePlaybackActive,audio.speechPhase,audio.speak]);
+  },[conversation,conversationActive,world,variant,arrived,rigReady,focused,user,api,audio.audioHydrated,audio.master,audio.voice,audio.volume,audio.speechQuiet,audio.accountSpeechQuiet,audio.voicePlaybackActive,audio.speechPhase,audio.speak]);
   const action = useCallback((value: string) => {
+    if (!user || user.is_demo) return;
     if(world==='work'){
       const destination=workDestination(value,Boolean(user&&!user.is_demo));
       if(!destination)return;
@@ -61,12 +67,15 @@ export default function Environment() {
     if (value.startsWith('conversation:')) {
       const choice = WORLD_BY_ID[world]?.choices[Number(value.slice(13))];
       const conversation = choice && worldConversation(world, choice);
-      if (conversation) router.push({ pathname: '/chat', params: conversation } as never);
+      if (conversation) setConversation({draft:conversation.draft});
     }
   }, [router, world, user]);
   const debugScene = __DEV__ && preview === 'geometry';
   const signedWork = hasSignedWorkReview && Platform.OS === 'ios' && world === 'work' && Boolean(user && !user.is_demo);
-  const showScene = debugScene || signedWork;
+  // The protected internal iOS archive stages all eleven locked room variants.
+  // Ordinary/public builds retain their existing artwork and authorization boundaries.
+  const signedLockedRoom = Platform.OS === 'ios' && process.env.EXPO_PUBLIC_BUILD127_LOCKED_REVIEW === '1' && world !== 'hub' && Boolean(user && !user.is_demo);
+  const showScene = debugScene || signedWork || signedLockedRoom;
   if (world !== 'hub' && !showScene) {
     const entry = WORLD_BY_ID[world];
     const privateStudio = Boolean(user && !user.is_demo && hasDiggitstaarStudio);
@@ -112,6 +121,7 @@ export default function Environment() {
       <Pressable accessibilityRole="button" onPress={returnToHub} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: '#E5EBF5' }}>All worlds</Text></Pressable>
       {world === 'relationships' && <Pressable accessibilityRole="button" accessibilityLabel={variant === 'singles' ? 'Open Relationship Realm' : 'Open Singles Lounge'} onPress={() => router.replace({ pathname: '/environment', params: { world, variant: variant === 'singles' ? 'realm' : 'singles' } } as never)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: '#E3B6FF' }}>{variant === 'singles' ? 'Relationship Realm' : 'Singles Lounge'}</Text></Pressable>}
       {world === 'wellbeing' && <Pressable accessibilityRole="button" onPress={() => router.push('/petcare' as never)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: '#E8D8AE' }}>Pet care</Text></Pressable>}
+      {user && !user.is_demo && !user.cross_life_paused && <Pressable accessibilityRole="button" accessibilityLabel="Talk to ATLAS in this room" onPress={() => setConversation({draft:''})} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: '#F1DDAF' }}>Talk to ATLAS</Text></Pressable>}
       {world !== 'hub' && <Pressable accessibilityRole="button" accessibilityLabel="Open this world's tools and connections" onPress={() => router.push({ pathname: '/connections', params: { world } } as never)} style={{ minHeight: 44, justifyContent: 'center', flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: '#E8D8AE', fontWeight: '700' }}>World tools</Text></Pressable>}
       {world !== 'hub' && <Pressable accessibilityRole="button" onPress={() => router.replace({ pathname: '/environment', params: { world: 'hub' } } as never)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: '#C6D6EB' }}>Portal chamber</Text></Pressable>}
     </View>
@@ -119,6 +129,7 @@ export default function Environment() {
       <Text style={{ color: '#F1DDAF', fontWeight: '700', fontSize: 12 }}>3D DEVELOPMENT PREVIEW</Text>
       <Text style={{ color: '#C5CEDB', fontSize: 11, lineHeight: 17 }}>Offline scene geometry only. Locked artwork, facial animation and final immersive set dressing are not yet approved or replaced.</Text>
     </View>
-    <View style={{ flex: 1 }}><WorldScene world={world} variant={variant} onAction={action} onGuardianArrival={onGuardianArrival} onGuardianModelReady={onGuardianModelReady} /></View>
+    <View style={{ flex: 1 }}><WorldScene world={world} variant={variant} readOnly={!user || user.is_demo} onAction={action} onGuardianArrival={onGuardianArrival} onGuardianModelReady={onGuardianModelReady} onGuardianUnavailable={onGuardianUnavailable} /></View>
+    {conversation && focused && user && !user.is_demo && !user.cross_life_paused && <InRoomGuardian key={`${user.user_id}:${world}:${variant}`} portal={world === 'hub' ? null : WORLD_TO_BACKEND_PORTAL[world] ?? null} initialDraft={conversation.draft} onListening={setConversationActive} onClose={() => setConversation(null)} />}
   </SafeAreaView>;
 }
