@@ -8,10 +8,23 @@ import httpx
 from fastapi import HTTPException
 
 MODEL = 'gpt-4o-mini-tts'
+ATLAS_VOICE = {
+    'voice': 'cedar',
+    'instructions': (
+        'Speak as ATLAS, an original advanced intelligence and personal Guardian. '
+        'Use a refined contemporary British English accent, a rich masculine medium-low register, '
+        'precise articulation, controlled resonance and quiet authority. '
+        'Use natural breathing, purposeful pauses, measured conversational pacing and restrained dry wit. '
+        'Be decisive for operational tasks, analytical for strategy, reassuring for personal support, '
+        'and calm and direct during urgent situations. Avoid exaggerated robotic effects, theatrical '
+        'delivery, excessive enthusiasm and generic customer-service intonation. Maintain a distinctive '
+        'original voice; do not imitate an actor or fictional performance.'
+    ),
+}
 PROFILES = {
-    'atlas': {'voice': 'cedar', 'instructions': 'Speak in a natural contemporary British accent. Masculine, composed, quietly assertive, articulate and warm. Use measured conversational pacing and subtle understated wit. This is an original character; do not imitate an actor or fictional performance.'},
+    'atlas': dict(ATLAS_VOICE),
     'kaia': {'voice': 'marin', 'instructions': 'Speak in a natural warm feminine voice. Soft, elegant, assured and emotionally present, with restrained playful wit. Use smooth conversational pacing, never exaggerated. This is an original character; do not imitate any celebrity.'},
-    'guardian': {'voice': 'cedar', 'instructions': 'Speak naturally, with a composed protective presence and clear measured delivery. Do not imitate an actor or fictional performance.'},
+    'guardian': dict(ATLAS_VOICE),
 }
 PREVIEWS = {
     'atlas': "I'm Atlas. Welcome to STAARWARDD. You set the direction; I'll keep an eye on the details. Kaia and I share the same capabilities, with our own approach. Choose a world and let's begin. This is an AI voice preview.",
