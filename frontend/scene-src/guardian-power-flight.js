@@ -187,7 +187,8 @@ export function createPowerFlight({ flight, guardian, parent, camera, groundY = 
         brake: null,
       };
     };
-    return { kind: 'depart', duration, state, sampleCenter: t => state(clamp(t, 0, duration)).center, launchPoint: new T.Vector3(0, 0, 0) };
+    return { kind: 'depart', duration, state, sampleCenter: t => state(clamp(t, 0, duration)).center, launchPoint: new T.Vector3(0, 0, 0),
+      target: target.clone(), T0, fly, height: H };
   }
 
   // ───────── playback ─────────
@@ -235,4 +236,37 @@ export function createPowerFlight({ flight, guardian, parent, camera, groundY = 
   }
   function dispose() { parent.remove(fx); fx.traverse(o => { o.geometry?.dispose?.(); o.material?.map?.dispose?.(); o.material?.dispose?.(); }); }
   return { arrive, depart, play, rest, dispose, height: H, pivot };
+}
+
+/** B277 chase camera for the portal dive, so the dive reads clearly from the hub camera: the camera swings in behind
+ * the Guardian and off to one side as he launches, follows him round the hub and into the dive, brakes short of the
+ * portal while he plunges in, holds on the flash, then hands back to the orbit camera. Pure function of `t` on a
+ * `depart` sequence; returns positions in the sequence's (stage mount) frame and `w`, the blend weight from the orbit
+ * camera (0) to the chase (1). `side` (+1 / -1) is which side of his line the camera rides: pick it with
+ * diveChaseSide so the swing starts on the side the orbit camera is already on.
+ */
+// Offsets are in Guardian heights. The camera stays above him at about the hub camera's own downward tilt (~21
+// degrees), so the skyline backdrop keeps its sky and he reads against the floor rings.
+export const DIVE_CHASE = { blendIn: .7, hold: .5, blendOut: .8, back: 1.9, side: .9, up: .85, brakeAt: .86 };
+const UP = new T.Vector3(0, 1, 0);
+function chaseDir(seq, tc, out) {
+  const H = seq.height, a = seq.sampleCenter(Math.max(0, tc - .3)), b = seq.sampleCenter(tc + .05);
+  const first = seq.sampleCenter(seq.T0 + seq.fly * .2).sub(seq.sampleCenter(0)).setY(0).normalize().multiplyScalar(H * .25);
+  out.subVectors(b, a).add(first); out.y *= .25; // mostly level: the camera rides above his line, not under it
+  return out.lengthSq() < 1e-10 ? out.set(0, 0, 1) : out.normalize();
+}
+export function diveChaseSide(seq, cameraLocal) {
+  const d = chaseDir(seq, seq.T0, new T.Vector3()), s = new T.Vector3().crossVectors(d, UP);
+  return s.dot(new T.Vector3().subVectors(cameraLocal, seq.sampleCenter(0))) >= 0 ? 1 : -1;
+}
+export function diveChase(seq, t, side = 1, out = { pos: new T.Vector3(), look: new T.Vector3(), w: 0 }) {
+  const C = DIVE_CHASE, H = seq.height, end = seq.T0 + seq.fly * C.brakeAt;
+  const tc = Math.min(t, end), c = seq.sampleCenter(tc), d = chaseDir(seq, tc, new T.Vector3());
+  const s = new T.Vector3().crossVectors(d, UP).normalize().multiplyScalar(side);
+  out.pos.copy(c).addScaledVector(d, -H * C.back).addScaledVector(s, H * C.side).addScaledVector(UP, H * C.up);
+  const p = clamp((t - seq.T0) / seq.fly);
+  // eyes on him (a little ahead) the whole way; only as he reaches the portal does the aim settle on it
+  out.look.copy(seq.sampleCenter(Math.min(t + .08, seq.duration))).lerp(seq.target, .3 * ramp(.7, .95, p) + .7 * ramp(.95, 1, p));
+  out.w = ramp(0, C.blendIn, t) * (1 - ramp(seq.duration + C.hold, seq.duration + C.hold + C.blendOut, t));
+  return out;
 }

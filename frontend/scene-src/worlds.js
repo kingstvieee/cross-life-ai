@@ -8,7 +8,7 @@ import {createGuardianIdle} from './guardian-idle.js';
 import ROOM_RELIEF from './room-relief.json';
 import {createGuardianGait, armRelax} from './guardian-gait.js';
 import {createGuardianRegalia} from './guardian-regalia.js';
-import {createPowerFlight} from './guardian-power-flight.js';
+import {createPowerFlight, diveChase, diveChaseSide} from './guardian-power-flight.js';
 import {inspectGuardianRigIntegrity} from './guardian-rig-integrity.js';
 import {createWorldPhysicsProbe} from './world-physics-qa.js';
 import { modelControls, hitControl } from './model-navigation.js';
@@ -752,7 +752,7 @@ if (renderer) {
           const flight = new T.Group(); hubStage.mount.add(flight); flight.add(guardian);
           hubGuardianFlight = {flight, guardian, active: !reduced, wingPose};
         } else if (roomGuardian) {
-          // Find his spot in this room's own geometry, then he flies in and lands there (roomGuardianArrival).
+          // Find his spot in this room's own geometry, then he walks in to it through a portal (roomGuardianArrival; B277: no flight in the rooms for now).
           const footprint=Math.max(dimensions.x,dimensions.z)*scale*.5;
           const spot=exactWalk?exactRoomGuardianSpot(footprint,dimensions.y*scale):roomGuardianSpot(footprint,walkableWorld?dimensions.y*scale:undefined);
           if(!spot){disposeModel(guardian);unavailable('no-standing-spot-in-room');return;}
@@ -952,6 +952,15 @@ if (renderer) {
     hubRig = createHubRig(ui, floorRef, rings);
     ui.bind(hubRig);
     hubRig.update(0);
+    if (window.STAAR_FLIGHT_QA === true) { // render/QA only, never set in the shipped scene: a plain stand-in figure (built by
+      // the QA page with this bundle's three) flies the power flight when no reviewed Guardian model can be loaded
+      window.__staarFlightStandIn = build => {
+        if (hubGuardianFlight || disposed) return false;
+        const guardian = build(T, {standHeight: 3.15, floorY: HUB_STAGE_TOP}), flight = new T.Group();
+        hubStage.mount.add(flight); flight.add(guardian);
+        hubGuardianFlight = {flight, guardian, active: false, wingPose: null}; hubGuardianArrival(); return true;
+      };
+    }
   }
 
   // ───────────────────────────── Immersive Portal Hub ─────────────────────────────
@@ -1435,6 +1444,11 @@ if (renderer) {
     return {flightJoints, knees, q};
   }
   const HUB_GUARDIAN_FLIGHT = {start: 2.0, seconds: 2.3, settle: .6};
+  // B277 where he dives: just short of the portal card's centre, in the stage mount's frame
+  function hubDiveTarget(portal) {
+    const w = new T.Vector3(); portal.lifted.getWorldPosition(w); w.y += portal.mid * 1.1;
+    return hubStage.mount.worldToLocal(w).multiplyScalar(.94);
+  }
   function hubGuardianArrival() {
     const {flight, guardian, wingPose} = hubGuardianFlight;
     const occupy = () => {
@@ -1462,13 +1476,20 @@ if (renderer) {
       if (window.STAAR_FLIGHT_QA === true) { // render/QA only: scrub any frame; never set in the shipped scene
         window.__staarFlight = {
           duration: {arrive: arrival.duration},
+          diveTarget: i => hubDiveTarget(hubPortals[i]).toArray(),
           portals: () => clickable.filter(n => String(n.userData?.action || '').startsWith('world:')).map(n => ({action: n.userData.action, local: hubStage.mount.worldToLocal(n.getWorldPosition(new T.Vector3())).toArray()})),
           scrub(kind, t, target) {
             hubGuardianFlight.active = false; occupy();
-            const seq = kind === 'depart' ? pf.depart(new T.Vector3(...target)) : arrival;
-            pf.play(seq, t); requestDraw();
+            const seq = kind === 'arrive' ? arrival : pf.depart(new T.Vector3(...target));
+            hubRig.setChase(null); hubRig.update(0); camera.updateMatrixWorld(true);
+            if (kind === 'dive') { // the hub camera's own chase, as a tap on a portal plays it
+              const side = diveChaseSide(seq, hubStage.mount.worldToLocal(camera.getWorldPosition(new T.Vector3())));
+              hubRig.setChase(diveChase(seq, t, side));
+            }
+            if (t < seq.duration) pf.play(seq, t); else { pf.play(seq, seq.duration - 1e-3); flight.visible = false; }
+            requestDraw();
             const cw = hubStage.mount.localToWorld(seq.sampleCenter(Math.min(t, seq.duration)).clone());
-            if (window.STAAR_FLIGHT_VIEW) { const o = window.STAAR_FLIGHT_VIEW; window.STAAR_FLIGHT_CAM = {pos: [cw.x + o[0], cw.y + o[1], cw.z + o[2]], look: [cw.x, cw.y, cw.z]}; } else window.STAAR_FLIGHT_CAM = null;
+            if (window.STAAR_FLIGHT_VIEW && kind !== 'dive') { const o = window.STAAR_FLIGHT_VIEW; window.STAAR_FLIGHT_CAM = {pos: [cw.x + o[0], cw.y + o[1], cw.z + o[2]], look: [cw.x, cw.y, cw.z]}; } else window.STAAR_FLIGHT_CAM = null;
             hubRig.update(0); camera.updateMatrixWorld(true);
             const c = cw.clone().project(camera);
             return {duration: seq.duration, ndc: [c.x, c.y]};
@@ -1711,7 +1732,6 @@ if (renderer) {
     best.footprint = footprint; best.hiddenPoints ??= 0; best.coveredControls ??= 0; best.floorLevel = floorLevel;
     return best;
   }
-  const ROOM_GUARDIAN_FLIGHT = {start: .8, seconds: 2.3, settle: .6};
   // B267 he is lit by the room he stands in, not by one studio light for every room: the picture's colours above and
   // below him, its brightest light as his key (usually behind him, so it rims him like a real backlight), a soft fill
   // from where the visitor stands, the picture's colour behind him wrapping his edges, and a reflection of the room
@@ -1802,38 +1822,12 @@ if (renderer) {
     };
     if (reduced) { land(); return; }
     if (portalWalkIn(state, land)) return; // B266: he walks into the room through a portal
-    flight.visible = false;
-    const {flightJoints, knees, q} = guardianFlightRig(flight, guardian);
-    const path = guardianArrivalSpline(false);
-    let begin = null;
-    animated.push(time => {
-      if (!state.active || disposed) return;
-      begin ??= Math.max(time, ROOM_GUARDIAN_FLIGHT.start);
-      if (time < begin) return;
-      flight.visible = true;
-      const progress = Math.min((time - begin) / ROOM_GUARDIAN_FLIGHT.seconds, 1);
-      if (progress < 1) {
-        wingPose?.(false, progress);
-        path.getPointAt(guardianFlightDistance(progress), flight.position);
-        const bank = Math.sin(Math.PI * progress) * (1 - progress);
-        flight.rotation.set(.16 * bank, -.32 * bank, .38 * bank);
-        const poseWeight = 1 - T.MathUtils.smoothstep(progress, .66, 1), steering = Math.sin(progress * Math.PI * 2);
-        for (const {joint, rest, pitch, spread, steer, pitchAxis, spreadAxis} of flightJoints) {
-          joint.quaternion.copy(rest)
-            .multiply(q.setFromAxisAngle(pitchAxis, pitch * poseWeight))
-            .multiply(q.setFromAxisAngle(spreadAxis, (spread + steer * steering) * poseWeight));
-        }
-        return;
-      }
-      flight.position.set(0, 0, 0); flight.rotation.set(0, 0, 0);
-      for (const {joint, rest} of flightJoints) joint.quaternion.copy(rest);
-      const u = Math.min((time - begin - ROOM_GUARDIAN_FLIGHT.seconds) / ROOM_GUARDIAN_FLIGHT.settle, 1);
-      if (u < 1) wingPose?.(true, u);
-      const give = Math.sin(Math.PI * u) * (1 - .35 * u);
-      flight.position.y = -.055 * give;
-      for (const {joint, rest, bend, pitchAxis} of knees) joint.quaternion.copy(rest).multiply(q.setFromAxisAngle(pitchAxis, bend * give));
-      if (u >= 1) land();
-    });
+    // B277 for now he walks in the rooms and never flies there (the power flight is the hub's): without his walk
+    // clips or the floor for steps he appears in a portal on his spot, and without even that he simply stands there.
+    const height = state.spot?.standHeight ?? new T.Box3().setFromObject(guardian).getSize(new T.Vector3()).y;
+    if (guardianFaceHome?.home && !TRAVEL.busy) { portalAppear(state, land, height); return; }
+    report('guardian-travel', {phase: 'arrive', walked: false, reason: 'stood-on-spot'});
+    land();
   }
 
   // B266 room-to-room travel. Every room is its own scene, so moving between rooms is a walk through a portal:
@@ -2259,6 +2253,9 @@ if (renderer) {
     const ray = new T.Raycaster(), ndc = new T.Vector2(), probe = new T.Vector3();
     const shown = object => { for (let o = object; o; o = o.parent) if (!o.visible) return false; return true; };
     const draw = () => { if (hubLoopReady) requestDraw(); };
+    const chaseLook = new T.Vector3(), chaseFrom = new T.Vector3(), chaseTo = new T.Vector3();
+    // the dive chase pose, from the stage mount's frame into world space
+    const hubChase = c => ({pos: hubStage.mount.localToWorld(c.pos.clone()), look: hubStage.mount.localToWorld(c.look.clone()), w: c.w});
 
     function focus(i, velocity = 0) {
       i = ((i % N) + N) % N; st.focus = i; st.target = yawFor(i, st.yaw);
@@ -2270,16 +2267,18 @@ if (renderer) {
       const portal = hubPortals[i]; portal.flash = 1; if (!reduced) st.push = 0;
       if (hubPowerFlight && !reduced && !st.diving && hubGuardianFlight && !hubGuardianFlight.active && hubStage.guardian) { // B277: the Guardian dives into the portal, then the app opens the world
         st.diving = true;
-        const w = new T.Vector3(); portal.lifted.getWorldPosition(w); w.y += portal.mid * 1.1;
-        const target = hubStage.mount.worldToLocal(w); target.multiplyScalar(.94);
-        const seq = hubPowerFlight.pf.depart(target); let t0 = null, sent = false;
+        const seq = hubPowerFlight.pf.depart(hubDiveTarget(portal)); let t0 = null, sent = false;
+        // the hub camera follows him from behind and to the side (the side it is already on), then returns
+        const side = diveChaseSide(seq, hubStage.mount.worldToLocal(camera.getWorldPosition(new T.Vector3())));
+        const pose = {pos: new T.Vector3(), look: new T.Vector3(), w: 0};
         animated.push(function dive(time) {
           t0 ??= time; const t = time - t0;
           if (t < seq.duration) hubPowerFlight.pf.play(seq, t);
+          st.chase = hubChase(diveChase(seq, t, side, pose));
           if (!sent && t >= seq.duration - .15) { sent = true; report('select', {action: 'world:' + portal.id}); }
           if (t >= seq.duration + 1.4) { // if the app did not leave the hub, he returns to the pedestal
             const k = animated.indexOf(dive); if (k >= 0) animated.splice(k, 1);
-            hubPowerFlight.pf.rest(); hubPowerFlight.occupy(); st.diving = false; draw();
+            st.chase = null; hubPowerFlight.pf.rest(); hubPowerFlight.occupy(); st.diving = false; draw();
           }
         });
         draw(); return;
@@ -2457,7 +2456,14 @@ if (renderer) {
         trackPortal(st.dragging ? live : st.focus);
       }
       camera.position.set(Math.sin(yaw) * dist, height, Math.cos(yaw) * dist);
-      camera.lookAt(0, lookY, 0);
+      if (st.chase?.w > 0) { // B277 dive chase: blend from the orbit pose to behind-and-beside the Guardian
+        // swing round the aim point (direction and distance blended apart) so the camera never cuts through him
+        const w = st.chase.w, look = chaseLook.set(0, lookY, 0).lerp(st.chase.look, w);
+        const from = chaseFrom.subVectors(camera.position, look), to = chaseTo.subVectors(st.chase.pos, st.chase.look);
+        const reach = T.MathUtils.lerp(from.length(), to.length(), w);
+        from.normalize().lerp(to.normalize(), w); if (from.lengthSq() < 1e-6) from.set(0, .4, 1);
+        camera.position.copy(look).addScaledVector(from.normalize(), reach); camera.lookAt(look);
+      } else camera.lookAt(0, lookY, 0);
       if (window.STAAR_FLIGHT_QA === true && window.STAAR_FLIGHT_CAM) { camera.position.set(...window.STAAR_FLIGHT_CAM.pos); camera.lookAt(...window.STAAR_FLIGHT_CAM.look); }
       const time = hubTime.value, ease = rate => reduced ? 1 : 1 - Math.exp(-rate * dt);
       const ringPower = st.intro ? hubClamp((st.introT - .15) / .9, 0, 1) : 1;
@@ -2465,7 +2471,7 @@ if (renderer) {
       rings.floor.glowMat.uniforms.uGain.value = ringPower; rings.floor.core.material.opacity = ringPower;
       rings.halo.glowMat.uniforms.uGain.value = haloPower; rings.halo.core.material.opacity = haloPower;
       const stage = hubStage;
-      stage.mount.rotation.y += hubWrap(yaw - stage.mount.rotation.y) * ease(5); // the Guardian turns to face you
+      if (!st.diving && !st.chase) stage.mount.rotation.y += hubWrap(yaw - stage.mount.rotation.y) * ease(5); // the Guardian turns to face you (held still while he dives: his path is in its frame)
       const beamGrow = Math.max(.001, hubEaseOut(st.power));
       stage.beam.scale.y = beamGrow; stage.beam.position.y = HUB_STAGE_TOP + 7.5 * beamGrow;
       const occupied = stage.guardian ? .22 : 1; // a dimmer beam once the Guardian stands in it
@@ -2487,13 +2493,14 @@ if (renderer) {
       }
     }
     function busy() {
-      if (st.intro || st.dragging || st.yaw !== st.target || st.push < 1 || st.pulse > .005) return true;
+      if (st.intro || st.dragging || st.diving || st.chase || st.yaw !== st.target || st.push < 1 || st.pulse > .005) return true;
       if (Math.abs(st.dist - st.distTarget) > 1e-3 || Math.abs(st.look - st.lookTarget) > 1e-3) return true;
       return hubPortals.some(portal => portal.flash > .01 ||
         Math.abs(portal.focus - (1 - hubSmooth(0, HUB_STEP * .9, Math.abs(hubWrap(st.yaw - portal.yaw))))) > .002);
     }
     if (!st.intro) { ui.show(); ui.announce(0); }
-    return {update, busy, focus, step, enterFocused, reset: () => focus(0)};
+    return {update, busy, focus, step, enterFocused, reset: () => focus(0),
+      setChase: c => { st.chase = c ? hubChase(c) : null; }}; // QA scrub: the dive chase pose for a frame
   }
 
   // Subtle bloom: chrome highlights, glowing seams and halos bleed soft light the way
