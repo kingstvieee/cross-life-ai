@@ -789,7 +789,7 @@ async def guardian_speak(body: SpeakIn, authorization: Optional[str] = Header(No
     if not coord:
         raise HTTPException(status_code=404, detail="coordination_not_found")
     text = coord.get("spoken_summary") or "Coordination plan prepared. No external action was sent."
-    return await _tts_cached_line(text, private_user_id=user["user_id"])
+    return await _tts_cached_line(text, private_user_id=user["user_id"], companion="atlas")
 
 
 GREETING_TEXT = "Welcome. I am your Guardian. Seven worlds, one presence. Let us begin."
@@ -943,7 +943,7 @@ async def guardian_speak_line(body: SpeakLineIn, authorization: Optional[str] = 
     """Speak a short Guardian line (e.g., a remembered preference). Auth + rate limited."""
     user = await require_account_user(authorization)
     rate_limit(f"tts:{user['user_id']}", 30, 60)
-    return await _tts_cached_line(body.text, private_user_id=user["user_id"])
+    return await _tts_cached_line(body.text, private_user_id=user["user_id"], companion="atlas")
 
 
 @api_router.get("/companion/voice-preview/{companion}")
