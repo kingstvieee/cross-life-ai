@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { IN_ROOM_TOOL_ROUTES } from "@/components/staarwardd/in-room-panel";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
@@ -48,7 +49,10 @@ export default function RootLayout() {
                         animation: "fade",
                         contentStyle: { backgroundColor: "#080B14" },
                       }}
-                    />
+                    >
+                      {/* B279: tools open over the live room, not on a separate flat page. */}
+                      {IN_ROOM_TOOL_ROUTES.map(name => <Stack.Screen key={name} name={name} options={{ presentation: "transparentModal", animation: "slide_from_bottom", contentStyle: { backgroundColor: "transparent" } }} />)}
+                    </Stack>
                     <DemoTimerBadge />
                     <GuardianNotifications />
                     <GuardianVoiceDock />

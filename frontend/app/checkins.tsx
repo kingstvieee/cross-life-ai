@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, Text, TextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// B279: tools open as glass over the room they belong to.
+import { InRoomPanel as SafeAreaView } from '@/components/staarwardd/in-room-panel';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/src/auth';
 import { bindCheckinAccount, cancelCheckins, canDeliverCheckin, checkinStatus, scheduleCheckin, type CheckinStatus } from '@/src/checkins';

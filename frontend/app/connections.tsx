@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// B279: tools open as glass over the room they belong to.
+import { InRoomPanel as SafeAreaView } from '@/components/staarwardd/in-room-panel';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CONNECTIONS } from '@/lib/staarwardd/connections';

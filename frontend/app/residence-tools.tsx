@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// B279: tools open as glass over the room they belong to.
+import { InRoomPanel as SafeAreaView } from '@/components/staarwardd/in-room-panel';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@/src/auth';
 import { residenceTool, type ResidenceToolId } from '@/lib/staarwardd/residence-tools';
