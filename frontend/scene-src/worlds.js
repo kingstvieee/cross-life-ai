@@ -1469,7 +1469,7 @@ if (renderer) {
     if (reduced) { land(); return; }
     flight.visible = false;
     if (!wingPose) { // B277: the wingless Guardian flies the Marvel-style power flight (option C)
-      const pf = createPowerFlight({flight, guardian, parent: hubStage.mount, camera, groundY: HUB_STAGE_TOP, reduced});
+      const pf = createPowerFlight({flight, guardian, parent: hubStage.mount, camera, groundY: HUB_STAGE_TOP, reduced, relax: guardianArmRelax});
       const arrival = pf.arrive(guardianArrivalSpline(false));
       let begin = null;
       hubPowerFlight = {pf, occupy, land};

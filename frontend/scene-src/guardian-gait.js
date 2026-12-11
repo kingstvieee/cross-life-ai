@@ -16,15 +16,22 @@ import {Quaternion, Vector3} from 'three';
  */
 const RIG = 'B230_QA_Joint_';
 const DEG = Math.PI / 180;
-const GAIN = Object.freeze({arm: .9, elbow: 9 * DEG, hipYaw: .22, chestYaw: .14, hipDrop: 3.2 * DEG});
+const GAIN = Object.freeze({arm: .9, elbow: 5 * DEG, forwardElbow: .45, hipYaw: .22, chestYaw: .14, hipDrop: 3.2 * DEG});
+// B278 a living rest pose for the arms (founder: "his arms shouldn't be hitched at his side like a robot"). A relaxed
+// man's arms do not hang dead straight against his body: the upper arm hangs a little out (more in armour) and a
+// touch forward, the elbow is softly bent and the wrist curls in. Angles in the character frame; negative pitch is
+// forward / flexed, as the walk clips use it.
+export const ARM_HANG = Object.freeze({upperOut: 8 * DEG, foreOut: 10 * DEG, forward: -3.5 * DEG, elbow: -15 * DEG, wrist: -7 * DEG});
 const NAMES = ['Pelvis', 'Spine', 'Chest', 'UpperArm_L', 'UpperArm_R', 'Forearm_L', 'Forearm_R', 'Thigh_L', 'Thigh_R', 'Calf_L', 'Calf_R'];
 
-/** Arms that hang relaxed. A captured rest pose often holds the arms out from the body (a T- or A-pose habit);
- * a relaxed man's arms hang close to his sides. Measured once from the rig: how far each upper arm leans out from
- * straight down in the character frame, and the turn about the frame's forward axis that brings it to 3.5 degrees
- * (never more than 14 degrees). Returned per side; 0 where the arms already hang close. Used by idle and gait. */
+/** Arms that hang relaxed. A captured rest pose often holds the arms out from the body (a T- or A-pose habit).
+ * Measured once from the rig: how far each upper arm leans out from straight down in the character frame, and the
+ * turn about the frame's forward axis that brings it in to ARM_HANG.upperOut (never more than 14 degrees), and the
+ * forearm to ARM_HANG.foreOut so the hands hang clear of his thighs. B278: these used to turn the arms slightly
+ * past vertical, into his armour, which pinned them to his sides. Returned per side; 0 where the arms already hang
+ * close; also carries the rest bend (hang forward, elbow, wrist). Used by idle and gait. */
 export function armRelax(root, frame) {
-  const out = {L: 0, R: 0, foreL: 0, foreR: 0};
+  const out = {L: 0, R: 0, foreL: 0, foreR: 0, forward: ARM_HANG.forward, elbow: ARM_HANG.elbow, wrist: ARM_HANG.wrist};
   if (!root || !frame) return out;
   frame.updateWorldMatrix(true, true); root.updateWorldMatrix(true, true);
   for (const s of ['L', 'R']) {
@@ -32,19 +39,19 @@ export function armRelax(root, frame) {
     if (!up || !fore) continue;
     const a = frame.worldToLocal(up.getWorldPosition(new Vector3())), b = frame.worldToLocal(fore.getWorldPosition(new Vector3()));
     const out_ = Math.atan2(Math.abs(b.x - a.x), Math.max(1e-4, a.y - b.y));
-    const sign = -Math.sign(a.x || 1), upper = Math.min(14 * DEG, Math.max(0, out_ + 2 * DEG));
+    const sign = -Math.sign(a.x || 1), upper = Math.min(14 * DEG, Math.max(0, out_ - ARM_HANG.upperOut));
     out[s] = sign * upper;
     // the forearm (its bone runs along local +Y) often angles further out at the elbow: that is what holds the hands
-    // away from the body. Bring it to about 4 degrees out as well, after the upper arm's own turn.
+    // out like a gunslinger's. Bring it to ARM_HANG.foreOut, after the upper arm's own turn.
     const q = new Quaternion(), fq = new Quaternion(); frame.getWorldQuaternion(fq).invert();
     const dir = new Vector3(0, 1, 0).applyQuaternion(fq.multiply(fore.getWorldQuaternion(q)));
     const foreOut = Math.atan2(Math.abs(dir.x), Math.max(1e-4, -dir.y)) - upper;
-    out['fore' + s] = sign * Math.min(12 * DEG, Math.max(0, foreOut + 1 * DEG));
+    out['fore' + s] = sign * Math.min(12 * DEG, Math.max(0, foreOut - ARM_HANG.foreOut));
   }
   return out;
 }
 
-export function createGuardianGait(root, frame, {reducedMotion = false, animated = new Set(), relax = {L: 0, R: 0}} = {}) {
+export function createGuardianGait(root, frame, {reducedMotion = false, animated = new Set(), relax = {L: 0, R: 0, forward: 0, elbow: 0}} = {}) {
   const none = {ready: false, apply() {}, snapshot: () => ({schema: 'staar-guardian-gait-v1', ready: false})};
   if (!root || !frame || reducedMotion) return none;
   const J = {}, fi = new Quaternion(), wq = new Quaternion(), p = new Vector3();
@@ -70,7 +77,7 @@ export function createGuardianGait(root, frame, {reducedMotion = false, animated
     if (!j.clip && !j.touched) { j.joint.quaternion.copy(j.rest); j.touched = true; } // unanimated joints start from rest
     j.joint.quaternion.multiply(step.setFromAxisAngle(j[axis], angle));
   };
-  let weight = 0, meanL = 0, meanR = 0, amp = .2, prevF = 0, swing = 0, peakL = .3, peakR = .3, frames = 0;
+  let weight = 0, meanL = 0, meanR = 0, amp = .2, prevF = 0, swing = 0, peakL = .3, peakR = .3, frames = 0, armF = 0;
   return {
     ready: true,
     apply(dt, phase) {
@@ -82,7 +89,10 @@ export function createGuardianGait(root, frame, {reducedMotion = false, animated
         if (!moving) for (const name of ['Pelvis', 'Head']) { const j = J[name]; if (j && !j.clip && j.dirty) { j.joint.quaternion.copy(j.rest); j.dirty = false; } }
         return;
       }
-      // relaxed arms at full strength whenever a clip holds the body (the idle layer holds them the same way)
+      // relaxed arms at full strength whenever a clip holds the body, written exactly as the idle layer holds them
+      // (the soft bend, then the turn in, in that order) so standing and walking hand over without a pop
+      add(J.UpperArm_L, 'x', relax.forward || 0); add(J.UpperArm_R, 'x', relax.forward || 0);
+      add(J.Forearm_L, 'x', relax.elbow || 0); add(J.Forearm_R, 'x', relax.elbow || 0);
       add(J.UpperArm_L, 'z', relax.L || 0); add(J.UpperArm_R, 'z', relax.R || 0);
       add(J.Forearm_L, 'z', relax.foreL || 0); add(J.Forearm_R, 'z', relax.foreR || 0);
       if (weight < .002) return;
@@ -110,11 +120,13 @@ export function createGuardianGait(root, frame, {reducedMotion = false, animated
       add(J.Spine, 'y', -hipYaw * .5); add(J.Spine, 'z', -drop * .7);
       add(J.Chest, 'y', -hipYaw * .5 + chestYaw); add(J.Chest, 'z', -drop * .3);
       if (J.Head) { add(J.Head, 'y', -chestYaw * .8); J.Head.dirty = true; }
-      // arms swing against the legs, elbows softly bent, a little more on the forward swing
-      const armL = GAIN.arm * f * w, armR = -GAIN.arm * f * w;
+      // arms swing against the legs like pendulums: a beat behind the legs (follow-through), elbows bending more
+      // on the forward swing
+      armF += (f - armF) * (1 - Math.exp(-dt / .07));
+      const armL = GAIN.arm * armF * w, armR = -GAIN.arm * armF * w;
       add(J.UpperArm_L, 'x', armL); add(J.UpperArm_R, 'x', armR);
-      add(J.Forearm_L, 'x', -(GAIN.elbow + .35 * Math.max(0, -armL)) * w);
-      add(J.Forearm_R, 'x', -(GAIN.elbow + .35 * Math.max(0, -armR)) * w);
+      add(J.Forearm_L, 'x', -(GAIN.elbow + GAIN.forwardElbow * Math.max(0, -armL)) * w);
+      add(J.Forearm_R, 'x', -(GAIN.elbow + GAIN.forwardElbow * Math.max(0, -armR)) * w);
     },
     snapshot: () => ({schema: 'staar-guardian-gait-v1', ready: true, weight: +weight.toFixed(3), strideAmplitude: +amp.toFixed(3),
       kneePeaks: [+(peakL / DEG).toFixed(1), +(peakR / DEG).toFixed(1)], leftSide: side, armRelaxDeg: [relax.L, relax.R, relax.foreL, relax.foreR].map(v => +((v || 0) / DEG).toFixed(1)), faceDriven: false}),

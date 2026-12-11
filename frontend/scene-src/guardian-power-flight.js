@@ -44,7 +44,13 @@ function glowTexture(inner, outer) {
 }
 const additive = { transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false };
 
-export function createPowerFlight({ flight, guardian, parent, camera, groundY = 0, reduced = false }) {
+export function createPowerFlight({ flight, guardian, parent, camera, groundY = 0, reduced = false, relax = null }) {
+  // B278 every pose sits on his relaxed arm hang (see armRelax), so he lands already standing the way the idle layer
+  // holds him: no snap of the arms when the flight hands over.
+  const BASE = !relax ? {} : {
+    UpperArm_L: [relax.forward || 0, relax.L || 0], UpperArm_R: [relax.forward || 0, relax.R || 0],
+    Forearm_L: [relax.elbow || 0, relax.foreL || 0], Forearm_R: [relax.elbow || 0, relax.foreR || 0],
+  };
   // Measure him standing, in the flight frame.
   flight.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(guardian);
@@ -67,7 +73,7 @@ export function createPowerFlight({ flight, guardian, parent, camera, groundY = 
 
   function applyPose(weights) { // weights: {cruise, crouch, hero} each 0..1
     for (const { name, joint, rest, pitchAxis, spreadAxis } of joints) {
-      let pitch = 0, spread = 0;
+      let pitch = BASE[name]?.[0] || 0, spread = BASE[name]?.[1] || 0;
       for (const key of ['cruise', 'crouch', 'hero']) {
         const w = weights[key] || 0, target = POSES[key][name];
         if (w && target) { pitch += target[0] * w; spread += target[1] * w; }
@@ -231,7 +237,7 @@ export function createPowerFlight({ flight, guardian, parent, camera, groundY = 
   }
   function rest() {
     flight.position.set(0, 0, 0); flight.quaternion.identity(); flight.visible = true;
-    for (const { joint, rest: r } of joints) joint.quaternion.copy(r);
+    applyPose({}); // his relaxed standing arms (BASE), exactly what the idle layer holds next frame
     fx.visible = false; flight.updateMatrixWorld(true);
   }
   function dispose() { parent.remove(fx); fx.traverse(o => { o.geometry?.dispose?.(); o.material?.map?.dispose?.(); o.material?.dispose?.(); }); }
