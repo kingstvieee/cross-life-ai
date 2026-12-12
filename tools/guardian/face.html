@@ -1,0 +1,16 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#3a3a3a}</style><canvas id=c width=520 height=520></canvas>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type=module>
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.setSize(520,520,false);r.toneMapping=T.ACESFilmicToneMapping;
+const s=new T.Scene();s.background=new T.Color('#3a3a3a');s.add(new T.HemisphereLight('#ffffff','#777777',2.2));const k=new T.DirectionalLight('#ffffff',2.4);k.position.set(1,1.5,3);s.add(k);
+const cam=new T.PerspectiveCamera(20,1,.05,20);
+new GLTFLoader().load('/model.glb',g=>{s.add(g.scene);g.scene.updateMatrixWorld(true);
+ let head,face;g.scene.traverse(o=>{if(o.isBone&&o.name==='Head')head=o;if(o.isSkinnedMesh&&o.morphTargetDictionary)face=o;});
+ window.info={morphs:face?Object.keys(face.morphTargetDictionary):null};
+ window.shot=({weights={},ang=0,dist=.7,dx=0,dy=0,dz=0})=>{
+  if(face)face.morphTargetInfluences.fill(0);for(const [n,v] of Object.entries(weights))face.morphTargetInfluences[face.morphTargetDictionary[n]]=v;
+  g.scene.updateMatrixWorld(true);const hp=new T.Vector3();head.getWorldPosition(hp);hp.add(new T.Vector3(dx,dy,dz));
+  const a=ang*Math.PI/180;cam.position.set(hp.x+Math.sin(a)*dist,hp.y,hp.z+Math.cos(a)*dist);cam.lookAt(hp);r.render(s,cam);return hp.toArray();};
+ window.ready=true;});
+</script>
