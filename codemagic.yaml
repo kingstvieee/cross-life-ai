@@ -351,6 +351,9 @@ workflows:
           # a pasted key often carries a trailing line break: only the 64 hex characters count
           STAAR_GUARDIAN_V2_KEY="$(printf %s "$STAAR_GUARDIAN_V2_KEY" | tr -d '[:space:]')"; export STAAR_GUARDIAN_V2_KEY
           echo "key length: ${#STAAR_GUARDIAN_V2_KEY}; fingerprint: $(printf %s "$STAAR_GUARDIAN_V2_KEY" | shasum -a 256 | cut -c1-8)"
+          echo "lowercase fingerprint: $(printf %s "$STAAR_GUARDIAN_V2_KEY" | tr 'A-Z' 'a-z' | shasum -a 256 | cut -c1-8)"
+          echo "non-hex characters: $(printf %s "$STAAR_GUARDIAN_V2_KEY" | tr -d '0-9a-f' | wc -c | tr -d ' ')"
+          i=0; while [ $i -lt 64 ]; do echo "chunk $((i/8)): $(printf %s "${STAAR_GUARDIAN_V2_KEY:$i:8}" | shasum -a 256 | cut -c1-4)"; i=$((i+8)); done
           mkdir -p out
           openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 -in private-encrypted/guardian-v2-pearl-gold.glb.enc -out out/guardian-v2-pearl-gold.glb -pass env:STAAR_GUARDIAN_V2_KEY
           echo "d57d05c0bef7322a4e2fa786664d8a9c8ab0161985039d42aa02ecccf254f491  out/guardian-v2-pearl-gold.glb" | shasum -a 256 -c -
