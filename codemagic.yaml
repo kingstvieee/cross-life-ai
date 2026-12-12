@@ -144,7 +144,7 @@ workflows:
             echo 'Guardian v2 key not configured: the hub keeps the B255 winged Guardian.'
             exit 0
           fi
-          STAAR_GUARDIAN_V2_KEY="$(printf %s "$STAAR_GUARDIAN_V2_KEY" | tr -d '[:space:]')"; export STAAR_GUARDIAN_V2_KEY
+          STAAR_GUARDIAN_V2_KEY="$(printf %s "$STAAR_GUARDIAN_V2_KEY" | tr -d '[:space:]' | tr 'lIO' '110')"; export STAAR_GUARDIAN_V2_KEY  # a hex key never contains l, I or O: read them as 1, 1, 0
           target=frontend/scene-src/assets/guardian-v2/guardian-v2-pearl-gold.glb
           mkdir -p "$(dirname "$target")"
           openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 \
@@ -350,7 +350,7 @@ workflows:
           test -n "${STAAR_GUARDIAN_V2_KEY:-}" || { echo 'STAAR_GUARDIAN_V2_KEY is not configured'; exit 1; }
           mkdir -p out
           # a pasted key often carries a trailing line break: only the 64 hex characters count
-          STAAR_GUARDIAN_V2_KEY="$(printf %s "$STAAR_GUARDIAN_V2_KEY" | tr -d '[:space:]')"; export STAAR_GUARDIAN_V2_KEY
+          STAAR_GUARDIAN_V2_KEY="$(printf %s "$STAAR_GUARDIAN_V2_KEY" | tr -d '[:space:]' | tr 'lIO' '110')"; export STAAR_GUARDIAN_V2_KEY  # a hex key never contains l, I or O: read them as 1, 1, 0
           echo "key length: ${#STAAR_GUARDIAN_V2_KEY}; fingerprint: $(printf %s "$STAAR_GUARDIAN_V2_KEY" | shasum -a 256 | cut -c1-8)"
           echo "lowercase fingerprint: $(printf %s "$STAAR_GUARDIAN_V2_KEY" | tr 'A-Z' 'a-z' | shasum -a 256 | cut -c1-8)"
           echo "non-hex characters: $(printf %s "$STAAR_GUARDIAN_V2_KEY" | tr -d '0-9a-f' | wc -c | tr -d ' ')"
