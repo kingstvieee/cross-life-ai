@@ -144,6 +144,7 @@ workflows:
             echo 'Guardian v2 key not configured: the hub keeps the B255 winged Guardian.'
             exit 0
           fi
+          STAAR_GUARDIAN_V2_KEY="$(printf %s "$STAAR_GUARDIAN_V2_KEY" | tr -d '[:space:]')"; export STAAR_GUARDIAN_V2_KEY
           target=frontend/scene-src/assets/guardian-v2/guardian-v2-pearl-gold.glb
           mkdir -p "$(dirname "$target")"
           openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 \
@@ -347,8 +348,9 @@ workflows:
           set -euo pipefail
           umask 077
           test -n "${STAAR_GUARDIAN_V2_KEY:-}" || { echo 'STAAR_GUARDIAN_V2_KEY is not configured'; exit 1; }
-          echo "stored key length: ${#STAAR_GUARDIAN_V2_KEY}"
-          echo "stored key fingerprint: $(printf %s "$STAAR_GUARDIAN_V2_KEY" | shasum -a 256 | cut -c1-8)"
+          # a pasted key often carries a trailing line break: only the 64 hex characters count
+          STAAR_GUARDIAN_V2_KEY="$(printf %s "$STAAR_GUARDIAN_V2_KEY" | tr -d '[:space:]')"; export STAAR_GUARDIAN_V2_KEY
+          echo "key length: ${#STAAR_GUARDIAN_V2_KEY}; fingerprint: $(printf %s "$STAAR_GUARDIAN_V2_KEY" | shasum -a 256 | cut -c1-8)"
           mkdir -p out
           openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 -in private-encrypted/guardian-v2-pearl-gold.glb.enc -out out/guardian-v2-pearl-gold.glb -pass env:STAAR_GUARDIAN_V2_KEY
           echo "d57d05c0bef7322a4e2fa786664d8a9c8ab0161985039d42aa02ecccf254f491  out/guardian-v2-pearl-gold.glb" | shasum -a 256 -c -
