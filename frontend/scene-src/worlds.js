@@ -394,6 +394,7 @@ if (renderer) {
     if(!initialGround.supported)return walkUnavailable('spawn-not-on-floor');
     if(signedWorkRoom||lockedInteriorRequired)workLandingNavigation={triangles,groundIndex,groundOptions};
     marker.position.set(current.x,initialGround.height+.045*scale,current.z);
+    marker.visible=false; // B282: the walker's spot is never drawn as a disc on the floor of a 3D room
     scene.add(marker);
     worldPhysicsQa?.placement({scale:model.scale.x,position:model.position.toArray(),rotationX:model.rotation.x,
       spawnPoint:{x:current.x,y:initialGround.height,z:current.z}});
