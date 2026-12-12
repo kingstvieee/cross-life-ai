@@ -308,7 +308,8 @@ cyl(0.5, 40, tx, ty, 126, CHROME, 6, r2=0.1)
 ring(1.4, 0.2, tx, ty, 150, MAGENTA)
 
 # ---------- trees, lamps, benches ----------
-for x, y in ((-7.5, 27), (7.6, 27), (-15, 26), (16, 27), (0, 31), (-21, 19), (-12, 3), (11, -2)):
+TREES = ((-7.5, 27), (7.6, 27), (-15, 26), (16, 27), (0, 31), (-21, 19), (-12, 3), (11, -2))
+for x, y in TREES:
     cyl(0.18, 3.2, x, y, 0, BARK, 8)
     cyl(1.3, 0.5, x, y, 0, PEARL, 24)
     for k in range(3):
@@ -338,9 +339,35 @@ for name, objs in by_mat.items():
     bpy.context.view_layer.objects.active = objs[0]
     if len(objs) > 1: bpy.ops.object.join()
     bpy.context.object.name = 'health-' + name
+# walking contract read by the app (scene.extras -> gltf.scene.userData); the route runs from the spawn toward the pedestal
+scene['staarNavigationCandidate'] = {'coordinateSystem': 'XZ_Y_UP', 'testedFreeStart': [0.0, 2.0], 'capsuleRadiusM': 0.35,
+                                     'routePointsM': [[0.0, 2.0], [0.0, -1.0]]}
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.shade_auto_smooth() if hasattr(bpy.ops.object, 'shade_auto_smooth') else None
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', export_image_quality=82,
-                          export_apply=True, export_yup=True)
+                          export_apply=True, export_yup=True, export_extras=True)
 tris = sum(len(p.vertices) - 2 for o in scene.objects if o.type == 'MESH' for p in o.data.polygons)
 print('B280 health plaza', OUT, os.path.getsize(OUT), 'bytes', tris, 'triangles', len(by_mat), 'materials')
+
+# ---------- collision proxy (separate GLB, never drawn): floor to walk on, solids to walk around ----------
+COLLISION_OUT = OUT[:-4] + '-collision.glb' if OUT.endswith('.glb') else OUT + '-collision.glb'
+for o in list(scene.objects): bpy.data.objects.remove(o, do_unlink=True)
+if 'staarNavigationCandidate' in scene: del scene['staarNavigationCandidate']
+def col(kind, role, x, y, w, d, h, rot=0.0, z0=0.0):
+    if kind == 'box': bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z0 + h / 2)); o = bpy.context.object; o.scale = (w, d, h)
+    else: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=w, depth=h, location=(x, y, z0 + h / 2)); o = bpy.context.object
+    o.rotation_euler[2] = rot
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    o['staarCollisionRole'] = role; o.name = 'col-' + role
+col('cyl', 'walkable', 0, 10, 42, 0, 0.1, z0=-0.1)
+col('cyl', 'solid', 0, 12, 4.4, 0, 1.2)
+for _, x, y, _a in PAVILIONS: col('cyl', 'solid', x, y, 3.5, 0, 4.5)
+col('box', 'solid', mx, my, 11, 8, 10, myaw)
+col('cyl', 'solid', ex, ey, er, 0, 14)
+col('box', 'solid', bx, by, 7, 3, 22, byaw)
+col('box', 'solid', sx_, sy_, 13, 2.6, 3.3, syaw)
+for side in (-1, 1): col('cyl', 'solid', side * 7.5, 36, 0.5, 0, 11)
+for x, y in TREES: col('cyl', 'solid', x, y, 0.4, 0, 4)
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.export_scene.gltf(filepath=COLLISION_OUT, export_format='GLB', export_extras=True, export_apply=True, export_yup=True)
+print('B281 collision proxy', COLLISION_OUT, os.path.getsize(COLLISION_OUT), 'bytes')
