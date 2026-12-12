@@ -347,6 +347,8 @@ workflows:
           set -euo pipefail
           umask 077
           test -n "${STAAR_GUARDIAN_V2_KEY:-}" || { echo 'STAAR_GUARDIAN_V2_KEY is not configured'; exit 1; }
+          echo "stored key length: ${#STAAR_GUARDIAN_V2_KEY}"
+          echo "stored key fingerprint: $(printf %s "$STAAR_GUARDIAN_V2_KEY" | shasum -a 256 | cut -c1-8)"
           mkdir -p out
           openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 -in private-encrypted/guardian-v2-pearl-gold.glb.enc -out out/guardian-v2-pearl-gold.glb -pass env:STAAR_GUARDIAN_V2_KEY
           echo "d57d05c0bef7322a4e2fa786664d8a9c8ab0161985039d42aa02ecccf254f491  out/guardian-v2-pearl-gold.glb" | shasum -a 256 -c -
