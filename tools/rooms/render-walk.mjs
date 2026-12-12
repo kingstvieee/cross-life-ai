@@ -8,7 +8,8 @@ const ts = await readFile(path.join(repo, 'frontend/generated/world-runtime.ts')
 const html = JSON.parse(ts.match(/^const html=(".*");$/m)[1]);
 const g = await readFile(glb), c = await readFile(col);
 const asset = {glbBase64: g.toString('base64'), collisionGlbBase64: c.toString('base64'), modelSha256: createHash('sha256').update(g).digest('hex'), internalQaOnly: true, productionApproved: false};
-const config = `window.STAAR_WORLD="wellbeing";window.STAAR_VARIANT="health";window.STAAR_SCENE_SESSION="walk-qa";window.STAAR_GUARDIAN_QA=false;window.STAAR_WORLD_COLLISION_QA=true;window.STAAR_PRIVATE_WORLDS_QA={'wellbeing-health':${JSON.stringify(asset)}};`;
+const [WORLD, VARIANT] = (process.env.ROOM_KEY || 'wellbeing-health').split('-');
+const config = `window.STAAR_WORLD="${WORLD}";window.STAAR_VARIANT="${VARIANT}";window.STAAR_SCENE_SESSION="walk-qa";window.STAAR_GUARDIAN_QA=false;window.STAAR_WORLD_COLLISION_QA=true;window.STAAR_PRIVATE_WORLDS_QA={'${WORLD}-${VARIANT}':${JSON.stringify(asset)}};`;
 await mkdir(out, {recursive: true});
 const page = path.join(out, 'walk.html');
 await writeFile(page, html.replace('/*STAAR_WORLD_CONFIG*/', () => config));
