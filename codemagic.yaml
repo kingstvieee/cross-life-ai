@@ -331,6 +331,27 @@ workflows:
         # Upload to App Store Connect for internal testing only; do not request external beta review.
         submit_to_testflight: false
 
+  staar-guardian-v2-export-once:
+    name: STAAR Guardian v2 - one-time private export for re-keying (no app build, no upload)
+    instance_type: linux_x2
+    max_build_duration: 15
+    triggering:
+      events: []
+    environment:
+      groups:
+        - staar-private-110
+        - staar-winged-review
+    scripts:
+      - name: Decrypt Guardian v2 with the stored key and keep it as a private build artifact
+        script: |
+          set -euo pipefail
+          umask 077
+          test -n "${STAAR_GUARDIAN_V2_KEY:-}" || { echo 'STAAR_GUARDIAN_V2_KEY is not configured'; exit 1; }
+          mkdir -p out
+          openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 -in private-encrypted/guardian-v2-pearl-gold.glb.enc -out out/guardian-v2-pearl-gold.glb -pass env:STAAR_GUARDIAN_V2_KEY
+          echo "d57d05c0bef7322a4e2fa786664d8a9c8ab0161985039d42aa02ecccf254f491  out/guardian-v2-pearl-gold.glb" | sha256sum -c -
+    artifacts:
+      - out/guardian-v2-pearl-gold.glb
   staar-hub-signed-archive-only:
     name: STAAR Hub — signed archive verification only (no upload)
     instance_type: mac_mini_m2
